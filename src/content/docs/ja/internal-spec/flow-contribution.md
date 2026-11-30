@@ -3,8 +3,8 @@ title: "フロー寄与バンドル — `Rigor::FlowContribution`"
 description: "rigortype/rigor docs/internal-spec/flow-contribution.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/internal-spec/flow-contribution.md"
 sourcePath: "docs/internal-spec/flow-contribution.md"
-sourceSha: "3b758aa0e30cb535f7c631ae7de020a812f9618b6fc65170652ebfc0959fcbc2"
-sourceCommit: "e12ab45fa55707ed2acc0eae2e273b99a72dc077"
+sourceSha: "a71ef89e544600c4fd0950b49102cfe3fe4c73a88edaf96ab90c36c0602506a1"
+sourceCommit: "543cb31f361057b3e6021301e40b3d9dc7eb2f63"
 sourceDate: "2026-09-26T06:06:29+09:00"
 translationStatus: "translated"
 sidebar:
@@ -13,7 +13,7 @@ sidebar:
 
 ステータス: **公開リード形（v0.0.9グループB）**。このドキュメントは、内部のフローコントリビューションプロデューサー（組み込みナローイング（narrowing）ルールおよび`RBS::Extended`アノテーション）が単一の呼び出しエッジで運ぶバンドル形を固定します。これらのバンドルを消費するマージポリシーは[ADR-2 § "Plugin Contribution Merging"](../../adr/2-extension-api/)が所有します。v0.0.9ではバンドル構造体のみを出荷しました;マージャーはv0.1.0でプラグインAPIとともに着地し、[flow-contribution-merger.md](../flow-contribution-merger/)で規定されています。
 
-**プラグインはこのバンドルをもう構築しません**。ADR-37はプラグイン作者向けのバンドルフックを、狭い`dynamic_return`（素の`Type`を返す）と`narrowing_facts`（ファクト（fact）を返す）のDSLに置き換え、ADR-52 WD3は基底の`flow_contribution_for`フックを完全に削除しました。プラグインの`dynamic_return`の結果は、マージャーに到達する前に**エンジン**（`MethodDispatcher#collect_gated_contributions`）が`FlowContribution`にラップします。したがってこのバンドルは、プラグイン作者向けのサーフェス（surface）ではなく、マージティア用のアナライザー内部キャリア（carrier）です。
+**プラグインはこのバンドルをもう構築しません**。ADR-37はプラグイン作者向けのバンドルフックを、狭い`dynamic_return`（素の`Type`を返す）と`narrowing_facts`（ファクト（fact）を返す）のDSLに置き換え、ADR-52 WD3は基底の`flow_contribution_for`フックを完全に削除しました。プラグインの`dynamic_return`の結果は、マージャーに到達する前に**エンジン**（`MethodDispatcher::PluginContribution.collect_gated_contributions`）が`FlowContribution`にラップします。したがってこのバンドルは、プラグイン作者向けのサーフェス（surface）ではなく、マージティア用のアナライザー内部キャリア（carrier）です。
 
 ## 公開サーフェス
 

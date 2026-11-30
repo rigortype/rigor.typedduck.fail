@@ -3,12 +3,14 @@ title: "ドキュメントレビュー —— L3の肥大検出器（反転）"
 description: "rigortype/rigor docs/notes/20260711-docs-review-bloat.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/notes/20260711-docs-review-bloat.md"
 sourcePath: "docs/notes/20260711-docs-review-bloat.md"
-sourceSha: "e6a4cc33c6285d55b928b6415c6ac3aa3f23ca69c1a7ba509b57535fca89919b"
-sourceCommit: "4c03f62d04f594030bd79aa00f3a5978e0457d4c"
+sourceSha: "889b01ef24841a4acccba9bd4caae1eb27fc1c833ff9e31dc313ea5335ec970d"
+sourceCommit: "543cb31f361057b3e6021301e40b3d9dc7eb2f63"
 translationStatus: "translated"
 sidebar:
   order: 20266711
 ---
+
+> **履歴メモ**（2026-11-20付記）: 構造的な削減は`ebd9ae626`で適用されました。記録のために残されていますが、デフォルトの`rg`はスキップします（[notes README](../#historical-notes)を参照）。
 
 レンズ: **肥大のみ**をフラグする（重複、非目標違反、テーブルにすべき散文、章内冗長）。薄い散文は決してフラグせず、材料の追加は決して推奨しない。第一の基準はREADMEが宣言する分担——**型モデル → ハンドブック、運用 → マニュアル**——であり、したがって最も価値の高い発見は両方のコーパスに登場するコンテンツである。
 

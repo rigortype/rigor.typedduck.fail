@@ -3,12 +3,14 @@ title: "CLIエディタモード — ディスクバック`ProjectScan`スナッ
 description: "rigortype/rigor docs/design/20260518-cli-disk-snapshot-cache.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/design/20260518-cli-disk-snapshot-cache.md"
 sourcePath: "docs/design/20260518-cli-disk-snapshot-cache.md"
-sourceSha: "2bc1c7fdf024ff9e11bd361f94f63e1a8f3e03e1d1b56dc55596dd2de6a5f62a"
-sourceCommit: "dd1240d88f635b570b72ca36d1fccddc8df8ccd1"
+sourceSha: "66fbff1deff88bc29a9f992af1f8463b750cbe4dedf506349691a3c1c5394637"
+sourceCommit: "543cb31f361057b3e6021301e40b3d9dc7eb2f63"
 translationStatus: "translated"
 sidebar:
   order: 20265518
 ---
+
+> **履歴メモ**（2026-11-20付記）: v0.1.6以降手付かずの先送りされた計画です。現在はADR-46スナップショット上の`--incremental --tmp-file`とADR-85シードバンドルがそのケースをカバーしており、計測値も古くなっています。[ADR-46](../../adr/46-incremental-dependency-graph/)、[ADR-85](../../adr/85-seed-bundles-and-lazy-def-node-handles/)により置き換えられました。記録のために残されていますが、デフォルトの`rg`はスキップします（[notes README](../../notes/#historical-notes)を参照）。
 
 **ステータス:**設計ノート。2026-05-18に著作。具体的なエディタ拡張需要が表面化するまで実装は**先送り**。LSPパス（インメモリ`ProjectContext` + `Analysis::ProjectScan`、v0.1.6で着地）はすでに典型的なエディタケースに対処する;このノートはCLIシェルアウトニッチの実装パスを記録し、次の実装者が冷たい状態から拾い上げられるようにする。
 

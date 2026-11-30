@@ -3,12 +3,14 @@ title: "`@extrbs`の裁定に基づくZARD初稿へのフィードバック"
 description: "rigortype/rigor docs/notes/20260919-zard-first-draft-feedback.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/notes/20260919-zard-first-draft-feedback.md"
 sourcePath: "docs/notes/20260919-zard-first-draft-feedback.md"
-sourceSha: "fb407b812d28a0877fe9f1df3be3af82b3c045422a009220984e48824f60c533"
-sourceCommit: "2d66acadc4b2f6a7bd12f4b731d28b396c355af8"
+sourceSha: "a80025f4cad0e61a906b6218a7b1f92e5b83ddbb274a1b26b51414384dbe2817"
+sourceCommit: "543cb31f361057b3e6021301e40b3d9dc7eb2f63"
 translationStatus: "translated"
 sidebar:
   order: 20266919
 ---
+
+> **履歴メモ**（2026-11-20付記）: ZARDドラフトに関する一回限りのメモです。その裁定は現在ADR-112、ADR-113、およびlens仕様で拘束力を持ちます。[ADR-112](../../adr/112-extrbs-comment-channel/)、[ADR-113](../../adr/113-rigor-lens/)、[`internal-spec/lens.md`](../../internal-spec/lens/)により置き換えられました。記録のために残されていますが、デフォルトの`rg`はスキップします（[notes README](../#historical-notes)を参照）。
 
 ステータス：レビューメモ、2026-09-19。ZARDの初稿向けに書かれました。拘束力を持つ決定事項は[ADR-112](../../adr/112-extrbs-comment-channel/)、およびそれぞれが着地した後の[`docs/type-specification/rbs-extended.md`](../../type-specification/rbs-extended/)です。ZARDの`8e5816b`（`CONTEXT.md`、ADR-0001〜ADR-0003）に対してレビューされました。
 

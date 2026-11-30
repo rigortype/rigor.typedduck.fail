@@ -3,8 +3,8 @@ title: "オプトイン依存関係ソース推論"
 description: "rigortype/rigor docs/internal-spec/dependency-source-inference.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/internal-spec/dependency-source-inference.md"
 sourcePath: "docs/internal-spec/dependency-source-inference.md"
-sourceSha: "83b7f1946498402a06f5facd527b5108a78845a9b63311930671be95442e01e8"
-sourceCommit: "a8a58149bbbed5f850866905324fab02b678990c"
+sourceSha: "94b63083d5bb918993489665534f6130c7f195ba7728187ba5c565f4349ca7d4"
+sourceCommit: "543cb31f361057b3e6021301e40b3d9dc7eb2f63"
 sourceDate: "2026-10-11T19:39:13+09:00"
 translationStatus: "translated"
 sidebar:
@@ -56,7 +56,7 @@ dependencies:
 | `when_missing` | レシーバークラス / メソッドペアに利用可能なシグネチャ契約がない場合のみgemソースを辿る。RBS / RBS::Inline / 生成スタブ / プラグイン契約は常に勝つ。**推奨デフォルト**。 |
 | `full` | RBSも存在する場合でも常にgemソースを辿る。ユーザーがgemソースがバンドルされたRBSより正確と判断したケース向け; ADR-10 §「決定」に従い既知のチャーンリスクを伴う。 |
 
-v0.1.3のディスパッチャーティアは`when_missing`と`full`を同じように実装します——両方とも同じ`try_dependency_source`サイトを通じます。ディスパッチャーでのモード区別挙動（例: `full`がRBSをオーバーライド、RBS競合診断）は後続スライスのためにキューに入れられています;設定サーフェスは今固定されているため、コンシューマーは後で`.rigor.yml`の書き直しなしに最終的な区別を表現できます。
+v0.1.3のディスパッチャーティアは`when_missing`と`full`を同じように実装します——両方とも同じ`MethodDispatcher::DependencySource.try_dispatch`サイトを通じます。ディスパッチャーでのモード区別挙動（例: `full`がRBSをオーバーライド、RBS競合診断）は後続スライスのためにキューに入れられています;設定サーフェスは今固定されているため、コンシューマーは後で`.rigor.yml`の書き直しなしに最終的な区別を表現できます。
 
 ### ハード除外
 
@@ -147,7 +147,7 @@ Builder.build(dependencies)        ▼
 
 テーブル自体はウォーカーの下行（descent）からは構築されない（issue #1814）: `Walker.walk`は各ファイルを、プロジェクトウォークの国勢調査（census、`build_methods_and_def_nodes`）のリファインメントテーブルである`Inference::ScopeIndexer.refinement_table`を通じて読み取り、プロジェクトの畳み込み（fold）が行うのと同様にファイルごとのテーブルをユニオンする。計算されたターゲットはその名前をワイルドカードクラスの下に記録し、名前が不完全な本体は名前ワイルドカード行を記録し、メソッド内の`refine`または`:refine`リテラルはそれが実行されるモジュールのターゲットワイルドカード行を記録する（ADR-121 WD7）── まさにプロジェクトファイルにおける挙動と同様である。したがって囲むモジュールのない`refine`は、プロジェクトウォークが記録するのと同様に、いかなる`using`も名指さないモジュール名`""`の下に記録される。`walker_walk_census_parity_spec.rb`は同じソースに対して2つのウォークを1つのテーブルに束縛する。センサスが帰属させることができない`:refine`リテラルをソース内に保持するgem（`rspec-support`の`Module.private_method_defined?(:refine)`）は、その行を持つプロジェクトファイルが残すのと同様に`"*"`モジュール行を残し、これがすべてのモジュールを不透明にする（#1829）。
 
-定数の書き込みがバインドするrefineターゲット（このgem、別のオプトインgem、またはプロジェクトにおける`K = String; refine(K)`）は、その書き込みが保持するどのような値をも名指すが、ウォーカーはそれを解決できない。それらの行はセンサスが記録したとおりに残る（`K`および`M::K`）;各ファイルにわたるウォークのパスは、クラスやモジュールを宣言することなく定数書き込みがバインドする名前（代入、演算子書き込み、多重代入、ルート指定されたパス書き込み）も収集する（`Point = Struct.new(:x)`は、プロジェクトウォーク自身の`meta_new_rvalue`読み取りを通じてクラスやモジュールを宣言する）。素の書き込みはその名前を周囲の`class` / `module`ヘッダーの字句的ネストの下でバインドし（`module Shared; Target = String; end`に対しては`Shared::Target`、ブロックはこれを変更しない）、ネストされたコンパクトヘッダーが指し示しうるすべての名前の下でバインドする（`module W; module Shared::Inner`は`W::Shared::Inner`または`Shared::Inner`を開く）。`Walker::Outcome#bound`はそれらの名前を保持し、`#bound_segments`はウォークがその所有者を特定（spell）できない書き込みの最後のセグメントを保持し（ルート指定されていないパス書き込み──`Wrap::K = …`はインクルードされたモジュールの`Wrap`の下でバインドする可能性があり、ブロック内の`self::K = …`はブロックの`self`の下でバインドするため; `class << …`の下の書き込み;その値がクラスを作成しない限りリテラル名を持つ`const_set`）、`Index#bound_constant?(name)`は辿られたgem全体で両方をユニオンする: gemがバインドする名前、または特定できない所有者の下でgemがその最後のセグメントをバインドする名前についてtrueとなる。リーダーは読み取り時にキーを決定する（`InEffectRefinements.class_wildcard_key?`、ADR-121 WD7）: 全体としていかなるクラスもRBSも知らないキーは、そのいずれかのセグメントがプロジェクトのセンサスがバインドする定数である場合、あるいはそのいずれかのプレフィックス（先頭の`Object::`は除外）が辿られたgemがバインドする名前である場合、クラス不明となる。したがって、あるgemの`module Shared; Target = String; end`がプロジェクト内または別のgem内の`refine(Shared::Target)`の隣にある場合、およびプレフィックスエイリアス（`Enc = ::Encoding; refine(Enc::Converter)`）は、いかなるレシーバーにも一致しない行を保持する代わりに、すべてのレシーバーにおいてその本体の名前を辞退する（#1815項目5）。gemの書き込みを、その最後のセグメントではなくそれがバインドする名前によって照合することにより、単にコアクラスの名前を共有しているだけのgem定数（`RBS::BuiltinNames`が書き込む`String`、`Array`、…）が、`module Ext`内のプロジェクトの`refine String`も記録する兄弟スペル（`Ext::String`）を動かしてしまうことを防ぐ。gem自身のモジュールは不透明なままであるため（#1811）、それを`using`している下ではスパンはいずれにせよ辞退する;これらの行はプロジェクトモジュールの`using`およびモジュールを名指さない`using`に到達する。
+定数の書き込みがバインドするrefineターゲット（このgem、別のオプトインgem、またはプロジェクトにおける`K = String; refine(K)`）は、その書き込みが保持するどのような値をも名指すが、ウォーカーはそれを解決できない。それらの行はセンサスが記録したとおりに残る（`K`および`M::K`）;各ファイルにわたるウォークのパスは、クラスやモジュールを宣言することなく定数書き込みがバインドする名前（代入、演算子書き込み、多重代入、ルート指定されたパス書き込み）も収集する（`Point = Struct.new(:x)`は、プロジェクトウォーク自身の`DeclarationWalk::Rules.meta_new_rvalue`読み取りを通じてクラスやモジュールを宣言する）。素の書き込みはその名前を周囲の`class` / `module`ヘッダーの字句的ネストの下でバインドし（`module Shared; Target = String; end`に対しては`Shared::Target`、ブロックはこれを変更しない）、ネストされたコンパクトヘッダーが指し示しうるすべての名前の下でバインドする（`module W; module Shared::Inner`は`W::Shared::Inner`または`Shared::Inner`を開く）。`Walker::Outcome#bound`はそれらの名前を保持し、`#bound_segments`はウォークがその所有者を特定（spell）できない書き込みの最後のセグメントを保持し（ルート指定されていないパス書き込み──`Wrap::K = …`はインクルードされたモジュールの`Wrap`の下でバインドする可能性があり、ブロック内の`self::K = …`はブロックの`self`の下でバインドするため; `class << …`の下の書き込み;その値がクラスを作成しない限りリテラル名を持つ`const_set`）、`Index#bound_constant?(name)`は辿られたgem全体で両方をユニオンする: gemがバインドする名前、または特定できない所有者の下でgemがその最後のセグメントをバインドする名前についてtrueとなる。リーダーは読み取り時にキーを決定する（`InEffectRefinements.class_wildcard_key?`、ADR-121 WD7）: 全体としていかなるクラスもRBSも知らないキーは、そのいずれかのセグメントがプロジェクトのセンサスがバインドする定数である場合、あるいはそのいずれかのプレフィックス（先頭の`Object::`は除外）が辿られたgemがバインドする名前である場合、クラス不明となる。したがって、あるgemの`module Shared; Target = String; end`がプロジェクト内または別のgem内の`refine(Shared::Target)`の隣にある場合、およびプレフィックスエイリアス（`Enc = ::Encoding; refine(Enc::Converter)`）は、いかなるレシーバーにも一致しない行を保持する代わりに、すべてのレシーバーにおいてその本体の名前を辞退する（#1815項目5）。gemの書き込みを、その最後のセグメントではなくそれがバインドする名前によって照合することにより、単にコアクラスの名前を共有しているだけのgem定数（`RBS::BuiltinNames`が書き込む`String`、`Array`、…）が、`module Ext`内のプロジェクトの`refine String`も記録する兄弟スペル（`Ext::String`）を動かしてしまうことを防ぐ。gem自身のモジュールは不透明なままであるため（#1811）、それを`using`している下ではスパンはいずれにせよ辞退する;これらの行はプロジェクトモジュールの`using`およびモジュールを名指さない`using`に到達する。
 
 `Builder`はすべてのgemのテーブルを`Index#refinements`へとユニオンし、ランナーはそれをプロジェクトの`discovered_refinements`シード（issue #1120の`call.undefined-method`リファインメントチェックが読み取るテーブル）へとユニオンする。したがって、gemのリファインするモジュールを`using`するプロジェクトファイルは、その字句領域においてgemのリファインされた呼び出しを解決し、他の場所では引き続きそれを報告する。インデックスは毎回の実行が行う事前パスによって再構築されるため、ウォーム実行で再解析されたファイルにはコールド実行がシードするのと同じテーブルがシードされる。変更されていないファイルのキャッシュ結果は、カタログの貢献と同様にgemの名前、バージョン、およびモードでキー付けされるため（「キャッシュスライス」参照;実行結果キーとインクリメンタルスナップショットのフィンガープリントはissue #1814以降その行を運ぶ）、バージョンバンプなしにgemのrefine本体を編集しても、そのファイルが再解析されるまでは反映されない。カタログはgemごとのバジェットで停止し、バジェットがトリップしたためにウォークが到達しなかったファイルは行もバインドされた定数も貢献しない。ADR-121 WD3により、gemのrefine本体は推論されない: その中へのリファインされた呼び出しは`Dynamic[top]`として型付けされる（現在は未解決メソッドフォールバックを通じて;リファインされたディスパッチアーム#1664はその答えを維持する）。
 
@@ -168,16 +168,16 @@ Builder.build(dependencies)        ▼
 シェイプ / カーネル / イテレータ / ブロックフォールド精度ティア
 RbsDispatch.try_dispatch                              ── RBS / RBS::Inline / スタブ / プラグイン
                                                          ↓ （契約なし）
-try_dependency_source(receiver_type, method_name)     ── ADR-10（このティア）
+DependencySource.try_dispatch                         ── ADR-10（このティア）
                                                          ↓ （エントリーなし）
-try_user_class_fallback                               ── Kernel / Module組み込み
+UserClassFallback.try_dispatch                        ── Kernel / Module組み込み
                                                          ↓
 call.undefined-method                                 ── 最終
 ```
 
-`try_dependency_source`はレシーバーがカタログエントリーとクラス名 + メソッド名がマッチする`Type::Nominal` / `Type::Singleton`を持つ場合、`Type::Combinator.untyped`（つまり`Dynamic[top]`）を返します。このティアは**プラグインより厳密に下位に**座ります: プラグイン契約はADR-10 WD6に従って競合時に勝ちます（プラグインは作成済み契約; gem-source推論は日和見的）。
+`DependencySource.try_dispatch`はレシーバーがカタログエントリーとクラス名 + メソッド名がマッチする`Type::Nominal` / `Type::Singleton`を持つ場合、`Type::Combinator.untyped`（つまり`Dynamic[top]`）を返します。このティアは**プラグインより厳密に下位に**座ります: プラグイン契約はADR-10 WD6に従って競合時に勝ちます（プラグインは作成済み契約; gem-source推論は日和見的）。
 
-スライス2b-iiは`Dynamic[top]`で意図的に停止します。メソッドごとの戻り値型精度（つまり非`top`静的ファセットを持つ`Dynamic[T]`）は後のスライスにキューに入れられており、まだ`try_dependency_source`エンベロープを通じて表面化しません。現在の可視のペイオフは、オプトインgemメソッドコール上の`call.undefined-method`の不在です（Rigorが`Nominal[T]`でレシーバーを認識できる場合、通常ユーザーがRBSスケルトンを作成したか、RBSがコンストラクタコールを解決したため）。
+スライス2b-iiは`Dynamic[top]`で意図的に停止します。メソッドごとの戻り値型精度（つまり非`top`静的ファセットを持つ`Dynamic[T]`）は後のスライスにキューに入れられており、まだ`DependencySource.try_dispatch`エンベロープを通じて表面化しません。現在の可視のペイオフは、オプトインgemメソッドコール上の`call.undefined-method`の不在です（Rigorが`Nominal[T]`でレシーバーを認識できる場合、通常ユーザーがRBSスケルトンを作成したか、RBSがコンストラクタコールを解決したため）。
 
 ## 予算強制（スライス4）
 

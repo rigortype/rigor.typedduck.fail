@@ -3,12 +3,14 @@ title: "L1忠実度レビュー —— カバレッジ / CLI（2026-07-11）"
 description: "rigortype/rigor docs/notes/20260711-docs-review-fidelity-coverage.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/notes/20260711-docs-review-fidelity-coverage.md"
 sourcePath: "docs/notes/20260711-docs-review-fidelity-coverage.md"
-sourceSha: "d318c39e6c1c2b21700be4e0546f8974468ec8d34550b5c59f0a1b8d8f9a2270"
-sourceCommit: "4c03f62d04f594030bd79aa00f3a5978e0457d4c"
+sourceSha: "fc9a727e831db0f6b0c05bbcbcbf5ee83875531fba1aafc758ef1b66d8c33922"
+sourceCommit: "543cb31f361057b3e6021301e40b3d9dc7eb2f63"
 translationStatus: "translated"
 sidebar:
   order: 20266711
 ---
+
+> **履歴メモ**（2026-11-20付記）: 忠実度の修正はPR #69（`6ac28341d`）で適用されました。記録のために残されていますが、デフォルトの`rg`はスキップします（[notes README](../#historical-notes)を参照）。
 
 レンズ: L1意味的忠実度、領域A（カバレッジ / CLI）。スコープ: `docs/manual/02-cli-reference.md`
 （coverage + check）、`15-type-protection-coverage.md`、`17-driving-improvement.md`、

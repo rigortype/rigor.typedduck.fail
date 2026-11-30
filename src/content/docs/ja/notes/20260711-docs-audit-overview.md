@@ -3,12 +3,14 @@ title: "概要ドキュメントの忠実度監査 —— 2026-07-11"
 description: "rigortype/rigor docs/notes/20260711-docs-audit-overview.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/notes/20260711-docs-audit-overview.md"
 sourcePath: "docs/notes/20260711-docs-audit-overview.md"
-sourceSha: "1dcdda1e6b939732a460432fbf52433e2ce3765a5965532276608cfde5e27314"
-sourceCommit: "4c03f62d04f594030bd79aa00f3a5978e0457d4c"
+sourceSha: "9bb67242251a9f85565006693342ceed7fab87b0c6cd78f7dfafabb8ab948a08"
+sourceCommit: "543cb31f361057b3e6021301e40b3d9dc7eb2f63"
 translationStatus: "translated"
 sidebar:
   order: 20266711
 ---
+
+> **履歴メモ**（2026-11-20付記）: 3つの不正確さはすべて`e6ea82018`で修正されました。記録のために残されていますが、デフォルトの`rg`はスキップします（[notes README](../#historical-notes)を参照）。
 
 Rigorのユーザー向け**概要**ドキュメント（フロントドア＋ワンページャー＋カタログ）を忠実度のレンズで見て、ブランチ`docs/consistency-audit-0.2.9`（`Rigor::VERSION = 0.2.8`、`[Unreleased]`＝0.2.9カット）の現在のツリーと突き合わせた。対象は`README.md`、`docs/types.md`、`docs/compatibility.md`、`docs/install.md`、`plugins/README.md`、`examples/README.md`。
 

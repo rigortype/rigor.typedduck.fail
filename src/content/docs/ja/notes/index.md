@@ -3,8 +3,8 @@ title: "リサーチ・サーベイノート"
 description: "rigortype/rigor docs/notes/README.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/notes/README.md"
 sourcePath: "docs/notes/README.md"
-sourceSha: "14a8fac1cc09370bcba9b80b7aaed0abc4f219f82114bbd94ad11755054a6971"
-sourceCommit: "f6764bdb6e31ef848e10dccabd863adf0de6f519"
+sourceSha: "4fbd6c73beee7fb440bb910be0b6f4711941f01f4eab8cc5bf1e3c3499e0173d"
+sourceCommit: "543cb31f361057b3e6021301e40b3d9dc7eb2f63"
 sourceDate: "2026-11-04T17:04:50+09:00"
 translationStatus: "translated"
 sidebar:
@@ -60,7 +60,7 @@ sidebar:
 | Date | Note |
 | --- | --- |
 | 2026-05-03 | [Steep 2.0 cross-check triage](20260503-steep-cross-check-triage/) |
-| 2026-05-21 | [Mastodon survey — Cluster 4 (flow-folding warnings) triage](20260521-mastodon-cluster4-flow-folding-triage/) |
+| 2026-05-21 | [Mastodon survey — Cluster 4 (flow-folding warnings) triage](20260521-mastodon-cluster4-flow-folding-triage/) *(historical)* |
 | 2026-05-21 | [Mastodon v4.5.x regression sweep — baseline-drift over a release line](20260521-mastodon-v45-regression-sweep/) |
 | 2026-05-21 | [Redmine 6.x regression sweep — baseline-drift over a release line](20260521-redmine-6x-regression-sweep/) |
 | 2026-05-21 | [Redmine per-commit detection probe — does Rigor catch real bugs?](20260521-redmine-per-commit-detection-probe/) |
@@ -120,7 +120,7 @@ sidebar:
 | Date | Note |
 | --- | --- |
 | 2026-05-20 | [Ractor worker pool crash — CRuby concurrent-Ractor use-after-free](20260520-ractor-pool-cruby-uaf/) |
-| 2026-05-28 | [Upstream `ruby/rbs` PR — `Resolv::DNS` typeclass-narrowed return](20260528-rbs-upstream-pr-resolv-typeclass/) |
+| 2026-05-28 | [Upstream `ruby/rbs` PR — `Resolv::DNS` typeclass-narrowed return](20260528-rbs-upstream-pr-resolv-typeclass/) *(historical)* |
 | 2026-06-03 | [プラグインファイルを`Plugin::Base`契約に対して型付けする — スパイク調査の所見](20260603-plugin-contract-self-typing-spike/) |
 | 2026-06-03 | [セッションレポート — プラグイン契約を型付けする（6コミットの着地）](20260603-plugin-contract-typing-session-report/) |
 | 2026-07-30 | [sig-genライターの更新パスに`RBS::Rewriter`を使う —— 評価](20260730-rbs-rewriter-sig-gen-writer-evaluation/) |
@@ -139,7 +139,7 @@ sidebar:
 | 2026-06-13 | [プラグインインターフェイス最終レビュー — v1.0凍結前のBC-break機会監査](20260613-plugin-interface-bc-review/) |
 | 2026-06-27 | [Corpus cold/warm re-profile — v0.2.6 new-bottleneck check](20260627-corpus-cold-warm-reprofile/) |
 | 2026-07-18 | [CIテスト時間の伸び — 要因分解（instance gacha vsテスト増加vs binpacker）、カテゴリー分割・有料runnerの否定、md-only PRスキップの落としどころ](20260718-ci-test-time-growth-attribution/) |
-| 2026-07-25 | [`rigor check lib`アロケーション帰属 — 55%は一度きりのRBS環境ビルド、#101ルールは0.24%](20260725-check-allocation-attribution/) |
+| 2026-07-25 | [`rigor check lib`アロケーション帰属 — 55%は一度きりのRBS環境ビルド、#101ルールは0.24%](20260725-check-allocation-attribution/) *(historical)* |
 | 2026-07-30 | [参照型スタブのパス1 —— 静的検出はビルダーと一致し（コールドラン比−32.8%）、スタブ合成の実バグを2件検出](20260730-stub-pass1-static-detection-evaluation/) |
 | 2026-09-09 | [CIウォールタイム371秒 → 220秒 — シャードのばらつきは分割の問題ではなかった；1つのマトリクスアームに固定された作業、ワーカーごとの予算を超過した1ファイル、そしてspec分割が引き起こす3つの罠](20260909-ci-wall-time-shard-rebalance/) |
 | 2026-09-12 | [v0.3.9リリースゲートの`lib peak_rss_kb`帰属 —— +10.5%は保持ではなく一時的なピークであり、約95件のマージに分散している](20260912-v039-rss-attribution/) |
@@ -175,3 +175,13 @@ sidebar:
 1. 執筆日を使ってファイルを`YYYYMMDD-<slug>.md`と名付けます。
 2. `Status:`行（例: *「research note, no design commitments.」*）で始め、観測がどのRigorバージョンに対して行われたかを示します。
 3. 上記の該当セクションに行を追加します（または新しいセクションを起こします）。
+
+## 履歴ノート {#historical-notes}
+
+役割を終えたノート ── 実行済みまたは取り下げられた計画、修正が着地した監査、ADRや仕様に昇格したドラフト、後続の計測に置き換えられた計測結果 ── は、それへのすべてのリンクが引き続き解決するよう、移動するのではなく履歴（historical）としてマークします。同じ規則が[`docs/design/`](../design/)にも適用されます。
+
+1. タイトルの次の行にバナーを置きます: `> **Historical** (marked YYYY-MM-DD): <why it is spent>. Superseded by <link>.`元の`Status:`行と本文はそのまま残します;それらはこのノートがどの種類のノートであったかを引き続き語っています。バナーは上に追加された日付付きメタデータであるため、ノートは[ADR-98](../adr/98-development-flow-document-roles/)が呼ぶ凍結された記録のままに保たれます。
+2. ルートの[`.ignore`](https://github.com/rigortype/rigor/blob/master/.ignore)の`# BEGIN historical`ブロックにパスをソート済みで追加します。これによりデフォルトの`rg`がそのファイルをスキップし、`.ignore`を読むツール（`ag`、VS Code検索）も同様にスキップします。git、リンク、および`spec/docs/`は影響を受けません。そのようなパスはすべてそのブロックの内部に留めてください: 下記のスペックは`.ignore`内の他の何も検査せず、`docs/notes/`や`docs/design/`を名指しする他のあらゆる行を拒否します。
+3. 上記の索引に行がある場合は、その末尾に*(historical)*を追記します。
+
+[`spec/docs/historical_notes_spec.rb`](https://github.com/rigortype/rigor/blob/master/spec/docs/historical_notes_spec.rb)は、バナーと`.ignore`ブロックが食い違うと失敗します。履歴ノートも検索するには、`.ignore`規則をスキップしてパスを絞ります: `rg --no-ignore-dot <term> docs/`（`.gitignore`は引き続き適用されます）。ノートを履歴としてマークするのは、今日そのトピックを検索するエージェントが誤導されるか時間を浪費する場合のみにしてください。却下の根拠が依然として最新の判断であるもの、何かの最新の計測値であるもの、あるいは他のどこにも記録されていないオープンなフォローアップはそのまま残します。ノートの部分のみを再計測する後続ノートは、その部分のみを置き換えます。

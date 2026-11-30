@@ -3,14 +3,16 @@ title: "Mastodonサーベイ — クラスタ4（フローフォールディン�
 description: "rigortype/rigor docs/notes/20260521-mastodon-cluster4-flow-folding-triage.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/notes/20260521-mastodon-cluster4-flow-folding-triage.md"
 sourcePath: "docs/notes/20260521-mastodon-cluster4-flow-folding-triage.md"
-sourceSha: "55d1ab574e941144226811d09119cace592eff875e234539a1738a5081429c43"
-sourceCommit: "626e04cb1ce26d1b1500ed80d078dac891053fd2"
+sourceSha: "ef1ffc7e5495cf969b15f6f138563e6d4826a5462bb8ba227fe3683d52b37008"
+sourceCommit: "543cb31f361057b3e6021301e40b3d9dc7eb2f63"
 sourceDate: "2026-05-21T01:22:03+09:00"
 sourceLanguage: "en"
 translationStatus: "translated"
 sidebar:
   order: 20266521
 ---
+
+> **履歴メモ**（2026-11-20付記）: そのG1/G2ギャップは`MutationWidening`によって閉じられたため、「キューに留める」判定は古くなっています。2026-08-31の監査が残りを引き継いでいます。[`lib/rigor/inference/mutation_widening.rb`](https://github.com/rigortype/rigor/blob/master/lib/rigor/inference/mutation_widening.rb)、[セルフチェック監査](../20260831-self-check-type-coverage-audit/)により置き換えられました。記録のために残されていますが、デフォルトの`rg`はスキップします（[notes README](../#historical-notes)を参照）。
 
 **日付:** 2026-05-21。[`20260519-oss-library-survey.md`](../20260519-oss-library-survey/)
 Mastodonフォルスポジティブパスのうちまだトリアージされていない最後のクラスタをクローズ。

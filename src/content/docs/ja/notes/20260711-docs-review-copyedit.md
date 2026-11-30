@@ -3,12 +3,14 @@ title: "ドキュメントレビュー —— L4コピーエディット + 規�
 description: "rigortype/rigor docs/notes/20260711-docs-review-copyedit.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/notes/20260711-docs-review-copyedit.md"
 sourcePath: "docs/notes/20260711-docs-review-copyedit.md"
-sourceSha: "c581272b754c16f4dc99e32c8c37a81482239048a093d4393ab303c003f5cadb"
-sourceCommit: "4c03f62d04f594030bd79aa00f3a5978e0457d4c"
+sourceSha: "b6d83ba87eda2a9ba851a1c3ef2732c9c04098a7b6006958ee5b6c5b48525a64"
+sourceCommit: "543cb31f361057b3e6021301e40b3d9dc7eb2f63"
 translationStatus: "translated"
 sidebar:
   order: 20266711
 ---
+
+> **履歴メモ**（2026-11-20付記）: コピーエディットの修正はPR #69（`127be6f1b`）で適用されました。記録のために残されていますが、デフォルトの`rg`はスキップします（[notes README](../#historical-notes)を参照）。
 
 `rigor-docs-review`バッテリーの最終レイヤー。サーフェスレベルのみを対象とする——
 英語の品質、`interface`命名規則、相互参照/用語の衛生、リンクテキストの品質。

@@ -3,8 +3,8 @@ title: "ADR-128 — 構造的インターフェースとしてのプラグイン
 description: "rigortype/rigor docs/adr/128-plugin-hook-surface-interfaces.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/adr/128-plugin-hook-surface-interfaces.md"
 sourcePath: "docs/adr/128-plugin-hook-surface-interfaces.md"
-sourceSha: "53a2bc3009a32660474cbd0ed46279a0ef47ac9a73d6eb47255d640b095e9e46"
-sourceCommit: "2d66acadc4b2f6a7bd12f4b731d28b396c355af8"
+sourceSha: "dfc3368b3adbbe809fda913627962f3c18d87b5ff67bbe43c5a6f43c21bef43f"
+sourceCommit: "543cb31f361057b3e6021301e40b3d9dc7eb2f63"
 sourceDate: "2026-11-14T02:41:33+09:00"
 translationStatus: "translated"
 sidebar:
@@ -99,7 +99,7 @@ end
 
 - `call_node`、`root`、`node`は具象Prismクラスを取る。Prismは自身のRBS（prism gem内の`sig/`）を出荷している。
 - `node_rule`ブロックは`(node, scope, path, file_context, context)`を受け取る（`base.rb` ~L614）。`context`は`Plugin::NodeContext`であり、スライス1でRBS宣言を得る。
-- `dynamic_return`ブロックは`Rigor::Type::t?`を返す。
+- `dynamic_return`ブロックは`Rigor::Type::t?`を返す。（2026-11-25改訂、#3322: または加算的な`#optimistic_nil_free`応答である`Rigor::Plugin::OptimisticReturn`を返す;素の型も引き続き有効である。）
 - `narrowing_facts`ブロックは`narrowing_facts_for`が収集するfact配列を返す（`base.rb` ~L644）;スライス1はその要素型を宣言する。
 - 診断フックは`Array[Rigor::Analysis::Diagnostic]`を返す。
 - `services`は`_Services`になる: `fact_store`、`configuration`、`reflection`、`type`。`fact_store`と`configuration`はプラグインが呼ぶメンバーに絞られる; `reflection`と`type`は`singleton(Rigor::Reflection)`と`singleton(Rigor::Type::Combinator)`になる。両者とも公開名前空間として列挙されており、より狭いインターフェースにすると定数パスよりも約束が少なくなるためである（スライス1の承認キュー項目`adr128-plugin-interfaces`、PR #2714）。

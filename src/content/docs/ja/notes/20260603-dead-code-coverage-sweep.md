@@ -3,12 +3,14 @@ title: "デッドコード／カバレッジスイープ — 2026-06-03"
 description: "rigortype/rigor docs/notes/20260603-dead-code-coverage-sweep.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/notes/20260603-dead-code-coverage-sweep.md"
 sourcePath: "docs/notes/20260603-dead-code-coverage-sweep.md"
-sourceSha: "b63c6881568d3c31b756e1c3c13ef1d05af6f56ad19119f21c810f3b39d8e688"
-sourceCommit: "37d70ab9071b4a25e954d0157818f0b6ae88e2c2"
+sourceSha: "2504e605f91ea01dde4cf850b86dc5ce398dfda866884d4d03c1ac897d0c539f"
+sourceCommit: "543cb31f361057b3e6021301e40b3d9dc7eb2f63"
 translationStatus: "translated"
 sidebar:
   order: 20266603
 ---
+
+> **履歴メモ**（2026-11-20付記）: 一回限りの作業ログです: デッドコードは見つからず、不足していたテストは`9fae4cba`で着地しました。記録のために残されていますが、デフォルトの`rg`はスキップします（[notes README](../#historical-notes)を参照）。
 
 ## 動機
 

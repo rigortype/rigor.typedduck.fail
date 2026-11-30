@@ -3,12 +3,14 @@ title: "ADR-67 WD3 + WD5 — 呼び出しサイトのパラメータ推論（実
 description: "rigortype/rigor の docs/notes/20260616-adr67-wd3-param-inference-singlelevel.md から取り込み。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/notes/20260616-adr67-wd3-param-inference-singlelevel.md"
 sourcePath: "docs/notes/20260616-adr67-wd3-param-inference-singlelevel.md"
-sourceSha: "e89f7e6a24e385737f6f85bb3ffa043a3823288107cd2364e3203a46d1047102"
-sourceCommit: "7c189bd84c14aa0f88b13306f3796c488c52a8b0"
+sourceSha: "ff4bed8ee203e9f14a2822c99dd20f82551f764310b67a7a029921cc8bd12e4c"
+sourceCommit: "543cb31f361057b3e6021301e40b3d9dc7eb2f63"
 translationStatus: "translated"
 sidebar:
   order: 20266616
 ---
+
+> **履歴メモ**（2026-11-20付記）: ADR-67のステータスが現在、WD3/WD5の数値、再議論禁止の注意書き、および後のWD6計測値を記録しています。[ADR-67](../../adr/67-parameter-type-inference/)により置き換えられました。記録のために残されていますが、デフォルトの`rg`はスキップします（[notes README](../#historical-notes)を参照）。
 
 2026-06-16。[ADR-67](../../adr/67-parameter-type-inference/)の基盤（WD1＋WD3シングルレベル（single-level）、続いてWD5の上限付き不動点）を実装し、計測した。このノートはそのアーキテクチャ、計測されたデルタ、そして──ここが肝心だが──*挙げられた2つのコーパスがほとんど動かない理由*と、残る唯一のフォローアップが何かを記録する。挙げられたコーパスについての知見を蒸し返さないこと。それは計測済みである。
 

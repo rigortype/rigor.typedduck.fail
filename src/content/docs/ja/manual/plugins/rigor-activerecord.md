@@ -3,8 +3,8 @@ title: "rigor-activerecord"
 description: "rigortype/rigor docs/manual/plugins/rigor-activerecord.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/manual/plugins/rigor-activerecord.md"
 sourcePath: "docs/manual/plugins/rigor-activerecord.md"
-sourceSha: "b072284727924a0a4cae8d9e34ed941ce393cbacc5fa18240e2f8210ddb2b617"
-sourceCommit: "e4685d12ad7454982fdfed674e1cd0cd6f168fd8"
+sourceSha: "4c041193429e9ed0eba62c148a19da9c1fabc998f02d4809be66707484eb7c0f"
+sourceCommit: "543cb31f361057b3e6021301e40b3d9dc7eb2f63"
 sourceDate: "2026-10-10T06:50:22+09:00"
 translationStatus: "translated"
 sidebar:
@@ -64,6 +64,8 @@ plugins:
 ## 何を推論するか
 
 このプラグインは診断に加えて、呼び出し箇所の型も提供します。クラス側: `User.find(1)` → `User`、`User.find(1, 2)` → `Array[User]`、`User.find_by(...)` → `User | nil`、`User.find_by!(...)` → 非nullableの`User`。単一の引数は、それがArrayである場合（`User.find([1, 2])`）でも`User`のままであり、これにより`params[:id]`などの型なしの引数がモデル型を維持します。リレーションまたは関連（`user.posts.find(1, 2)`）も同様に応答します。ブロックを伴う場合、`find`はクラス上でもリレーション上でも同様にレコードに対する`Enumerable#find`となります: `User.find { |u| u.admin? }` → `User | nil`であり、idは取りません。ブロックのパラメータはリレーション上ではモデルとなり、クラス側では型なしのままとなります。インスタンス側: カラムの読み取り（`user.name`）はそのカラムの値型にナローイングされ、`user.admin?`は`bool`に、単数の関連（`post.user`）はターゲットモデルにナローイングされます。
+
+カラムの読み取りは、そのカラムが`NULL`を保持できる場合でも`nil`なしで型付けされるため、`user.email.downcase`は静かなままです。スキーマがそのカラムが非nullであることを証明しない場合（`null: false`、主キー、または`structure.sql`の`NOT NULL`）、Rigorはその値に対するチェックを常に真または常に偽とも扱いません: `if user.completed_at.present?`、`.blank?`、`.nil?`、または素の`if user.completed_at`は何も報告しません。
 
 リレーションを返す呼び出し箇所 ── `User.where(...)`、`User.all`、`User.order(...)`、`has_many`／`has_and_belongs_to_many`のアクセサ（`user.posts`）、ユーザー宣言の`scope`（`Post.published`）── は`ActiveRecord::Relation[Model]`にナローイングされます。チェーンされたクエリメソッドは要素型を保持し、イテレーション（`user.posts.each { |p| ... }`）はモデルを生み出します。型付きリレーションに対して呼び出されたユーザー定義のスコープ（`User.where(...).published`）が、誤った`call.undefined-method`を表面化させることはありません。
 

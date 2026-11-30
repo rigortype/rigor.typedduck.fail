@@ -3,8 +3,8 @@ title: "制御フロー解析"
 description: "rigortype/rigor docs/type-specification/control-flow-analysis.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/type-specification/control-flow-analysis.md"
 sourcePath: "docs/type-specification/control-flow-analysis.md"
-sourceSha: "8fecf4424ef14570b3c70e09fe8d0b3a197a76b26ff6f994b5b3bc028e1f31aa"
-sourceCommit: "f6764bdb6e31ef848e10dccabd863adf0de6f519"
+sourceSha: "7f9f1b5bed563e6f261b4d77d201bf7fbdd287ca729ea981a7f587d270e4f6b5"
+sourceCommit: "543cb31f361057b3e6021301e40b3d9dc7eb2f63"
 sourceDate: "2026-11-12T07:33:50+09:00"
 translationStatus: "translated"
 sidebar:
@@ -305,6 +305,8 @@ Rigorは等価ファクトを信頼レベルで分類すべきです（SHOULD）
 クラスガードは、`is_a?`、`kind_of?`、`instance_of?`、クラスまたはモジュール定数`C`に対する`C === x`、`case x when C`、および単独のクラスパターン`case x in C`（または`in C => y`）です。ガードの真値エッジでは、レシーバーはそれを満たすことができるその型のメンバーにナローイングされます。満たすことができるメンバーがない場合、メンバーが`C`と互いに素（disjoint）なクラスの`Nominal`である場合を含め、エッジは`bot`になります。
 
 漸進的（`Dynamic`）な値を保持していたローカル変数は、任意のレシーバーと同様に、真値エッジにおいて要求されたクラスの`Nominal`にナローイングされ、漸進的ナローイングとしてマークされます（[#2656](https://github.com/rigortype/rigor/issues/2656)）。漸進的な対象に対して`in C => y`キャプチャがバインドする変数も同様です。ディスパッチ、`call.undefined-method`、および`call.wrong-arity`は`Nominal`を読み取ります。`call.argument-type-mismatch`は、パラメータが名指すリテラルに対してではなく、そのクラスによってマークされたローカル変数を判定します: パラメータの各リテラルをそのクラスへ拡幅した上で、ナローイングされた型が拒絶される場合にのみ報告します。`Sink#mode: ("r" | "w") -> void`に対する`def f(x) = (Sink.new.mode(x) if x.is_a?(String))`は何も報告せず、`num: (1 | 2) -> void`に対する`Sink.new.num(x) if x.is_a?(String)`は依然として報告し、`x.upcase if x.is_a?(Integer)`は依然として`call.undefined-method`を報告します。漸進的なメンバーを持つユニオン型であるローカル変数（`h[:m] || "r"`、`c ? h[:m] : nil`）は、他のメンバーがリテラルまたは空にナローイングされる場合に同様にマークされ、そのナローイングされた型のリテラルメンバーはそれ自体として判定されます;他のメンバーがクラスにナローイングされるユニオン（`d`が`String`である`h[:m] || d`）はマークされません。マークされたローカル変数に対するその後のガード（`return if x.nil?`、`x != ""`、2回目のクラスガード、任意の`when`のもとでのそれに対する`case`）は、マークを終了させることなくそれをナローイングします。ローカル変数への書き込みはマークを終了させます: 代入（`x = x`を含む）、複合書き込み、多重代入や`for`のターゲット、およびそれに書き込んだアームとのjoin。ローカル変数に書き込むブロックはマークなしでエントリーします。ブロックの後の実行がその書き込みを読み取るためです。別のローカル変数へのコピー（`y = x`）やその上の呼び出し（`mode(x.dup)`、`mode(x.strip)`）はマークを保持しないため、設計どおり依然として報告されます。
+
+`else`のない主題付き`case`は、どの`when`テストも一致しないとき`nil`としてフォールスルーしますが、節が主題を網羅している場合は例外です: 主題がナローイング可能なローカル変数、インスタンス変数、グローバル変数、または定数であり、最後の節の偽値エッジ上で`bot`を読み取るとき、不在の`else`に値が到達しないため、caseの値は`nil`を含んではならず（MUST NOT）、すべての節が代入するローカル変数にnilを注入してはなりません（MUST NOT、文位置および値位置の両方で同様、[#3445](https://github.com/rigortype/rigor/issues/3445)）。`dice: int<1, 6>`に対する`case dice when 1..3 then "low" when 4..6 then "high" end`は`"high" | "low"`です。推論されたパラメータである主題は、その型がこれまでに見られた呼び出しサイトのみであるため`nil`アームを保持します。`bot`に到達する偽値エッジは、クラスガード、Integerを根とする主題に対するIntegerリテラル、Integerを根とする主題に対するInteger端点のInteger範囲、および信頼できるリテラルの有限ユニオンである主題に対するSymbolリテラルのものです。失敗した`(a..b) === n`は`...`および始端なし・終端なしの範囲を尊重しつつ各Integerメンバーから`[a, b]`を除去するため、`int<1, 6>`から`3..4`を引くと`int<1, 2> | int<5, 6>`になります。その他の範囲条件（`String`やFloatの範囲、あるいは`Integer?`のような非Integerメンバーを持つ主題）は真値エッジを端点のクラスにナローイングしますが偽値エッジは元のまま残します（失敗した`===`は値が範囲外であることしか証明しないため: `s: String`に対する`case s when "a".."m" then 1 end`は`1 | nil`です）。`Symbol`または`Dynamic`の主題はSymbolリテラルによってナローイングされないため、`nil`アームを保持します。
 
 そのような`Nominal`は、プログラムが厳密には保持しない慣用的な期待値である可能性があります（[ADR-117](../../adr/117-standard-streams-typed-by-idiom/)決定ポイント3、[#1429](https://github.com/rigortype/rigor/issues/1429)）。`$stdout`は`IO`と型付けされており、テストは`IO`のサブクラスではない`StringIO`で同じコードを実行するため、`$stdout.is_a?(StringIO) ? $stdout.string : nil`および`case io when StringIO then io.string end`は正しいコードです。そのようなガードに対して:
 - **アーム**。アーム内ではレシーバーは`bot`として読み取られるため、その上の呼び出しはチェックされず、アームがその後のコードと合流する場所にも何も追加しません。アームの残りの部分は通常どおりチェックされます。これはすべての位置にある`if`、`unless`、三項演算子、ならびにエバリュエータがそれを実行する場所（文、文レベルの書き込みの値、あるいはそれ自体が文またはそのような書き込みの値である呼び出しのブロック）およびエバリュエータがエントリーしない値位置（配列要素、引数、レシーバーなど）の両方の`case`に当てはまります: `[case io when StringIO then io.string end]`は静かです（[#1484](https://github.com/rigortype/rigor/issues/1484)）。

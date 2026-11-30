@@ -3,8 +3,8 @@ title: "フロー寄与マージャー（スライス3）"
 description: "rigortype/rigor docs/internal-spec/flow-contribution-merger.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/internal-spec/flow-contribution-merger.md"
 sourcePath: "docs/internal-spec/flow-contribution-merger.md"
-sourceSha: "3e2ca695f740c4c68feaf1e0cd74e8ef1a17ae9a0c6311ba909f1c6788142fae"
-sourceCommit: "d19c9306f46b59d84bde8ac1a5a43f54be23c023"
+sourceSha: "af01139df8ebf49384e690bbf36e861c5ed9ccd8bfc7327230074ed966eb4267"
+sourceCommit: "543cb31f361057b3e6021301e40b3d9dc7eb2f63"
 sourceDate: "2026-09-26T06:06:29+09:00"
 translationStatus: "translated"
 sidebar:
@@ -99,7 +99,7 @@ sidebar:
 | 2    | `:plugin`、`plugin.<id>` | プラグインコントリビューション。 |
 | 3    | その他すべて              | 不明 — 報告されますが最低ティアとして扱われます。 |
 
-ティア0は受け入れられたRBSの権威を名指しますが、RBSの戻り値型はマージ入力ではありません: `MethodDispatcher#resolve`は`RbsDispatch`の前にプラグインティアを参照するため、プラグインの`dynamic_return`が応答した場合、マージされたプラグインの回答がその呼び出しの型となり、RBSの戻り値は決して参照されません（[ADR-2](../../adr/2-extension-api/) §「2026-09-26修正条項」、[plugin.md](../plugin/)）。ティアはマージャーが実際に認識する寄与を順序付けます。
+ティア0は受け入れられたRBSの権威を名指しますが、RBSの戻り値型はマージ入力ではありません: `MethodDispatcher#resolve_site`は`RbsDispatch`の前にプラグインティアを参照するため、プラグインの`dynamic_return`が応答した場合、マージされたプラグインの回答がその呼び出しの型となり、RBSの戻り値は決して参照されません（[ADR-2](../../adr/2-extension-api/) §「2026-09-26修正条項」、[plugin.md](../plugin/)）。ティアはマージャーが実際に認識する寄与を順序付けます。
 
 ティア内では、コントリビューションは決定論的な順序でマージされます。来歴が提供する`plugin_id`のアルファベット順（nil plugin idは先頭にソートされ、`:rbs_extended` / `:generated`のプレプラグインコントリビューションを安定させます）、その後は元の入力位置が最終的なタイブレークになります。
 

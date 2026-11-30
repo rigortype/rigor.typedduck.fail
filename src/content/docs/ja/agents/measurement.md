@@ -3,8 +3,8 @@ title: "Rigorの測定"
 description: "rigortype/rigor docs/agents/measurement.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/agents/measurement.md"
 sourcePath: "docs/agents/measurement.md"
-sourceSha: "5f25f2c341772c7e5f76ad588ebce7348cafc572c2fbc73542dbc0e16c59f00b"
-sourceCommit: "f6764bdb6e31ef848e10dccabd863adf0de6f519"
+sourceSha: "1be837f545ba5908fc3ddea1a72808e7df062509177a6d54fc96e5a71c12f50b"
+sourceCommit: "543cb31f361057b3e6021301e40b3d9dc7eb2f63"
 sourceDate: "2026-11-14T04:00:31+09:00"
 translationStatus: "translated"
 sidebar:
@@ -47,7 +47,7 @@ worktreeから実行する場合は、その`vendor/bundle`が存在するよう
 
 ## コミット間の型付けセンサス
 
-`tool/typing_census.rb --base REV --head REV --corpus-dir DIR [--target PATH]... [--classes REGEX] [--json FILE]`は各エンジンを丸ごとアーカイブし、`ExpressionTyper#try_user_method_inference`にモジュールをprependした新規プロセス（`rigor check --no-cache --workers 0`）でそれぞれを実行して、baseが少なくとも1回型付けしheadが一度も型付けしなかった（class, method）ペアを、両側の型付けされた呼び出しと型付けされなかった呼び出しの合計とともに出力します。これはエンジンの独自のスコープから取得された、インスタンス型付けサイトに対するADR-119 WD7（f）の「`Dynamic`と答える読み取りのセンサス」です。重いジョブであるため、`bundle exec`で1回に1つずつ実行してください。
+`tool/typing_census.rb --base REV --head REV --corpus-dir DIR [--target PATH]... [--classes REGEX] [--json FILE]`は各エンジンを丸ごとアーカイブし、ユーザーメソッドのラング（`CallLadder::UserMethod.infer`、またはADR-116 WD12のスライスS6より前のエンジンでは`ExpressionTyper#try_user_method_inference`）にモジュールをprependした新規プロセス（`rigor check --no-cache --workers 0`）でそれぞれを実行して、baseが少なくとも1回型付けしheadが一度も型付けしなかった（class, method）ペアを、両側の型付けされた呼び出しと型付けされなかった呼び出しの合計とともに出力します。これはエンジンの独自のスコープから取得された、インスタンス型付けサイトに対するADR-119 WD7（f）の「`Dynamic`と答える読み取りのセンサス」です。重いジョブであるため、`bundle exec`で1回に1つずつ実行してください。
 
 ## 嘘をつくプローブ
 
@@ -77,7 +77,7 @@ worktreeから実行する場合は、その`vendor/bundle`が存在するよう
 - **裸の`analyze(source)`はプロジェクトのディスカバリーを決して広げない**ため、センサスやシードに依存する挙動はプロジェクト実行時とは異なる答えを返します（例は`RunnerHelpers#analyze`にあります）。プレパスがシードするものについては`analyze(files: { "code.rb" => source })`を使用してください。
 - **子Rubyプロセスは`bundler/setup`を継承します**。スイートの`RUBYOPT`と`Gemfile`の`gemspec`行は実行前に子プロセス内で`Rigor`を定義するため、いくつかの環境変数をクリアしてもそれは取り消されません。`RubyRun.capture`（`spec/support/ruby_run.rb`）または`Bundler.with_unbundled_env`経由でスポーンしてください。
 - **辞退アサーション（`to be_nil`）は、同様にnilを返すあらゆる構築エラーでパスします**。成功しなければならない隣接ケースと組み合わせてください。
-- **ローカルのフォーマッタフックが編集したばかりの`.rb`ファイルを書き換えることがあります**。 `.claude/settings.json`は追跡されていませんが、ローカルのものが`.rb`ファイルのEditまたはWriteのたびに`rubocop --autocorrect`を実行することがあり、safe-onlyのautocorrectであってもフィクスチャの記述を変えてしまいます: 複数行の`->(x) do`は`lambda do |x|`（`Style/Lambda`）になり、`/a\-b/`はエスケープを失い（`Style/RedundantRegexpEscape`）、無効なリテラルや未使用の代入は削除されます（`Lint/Void`、`Lint/UselessAssignment`）。書き換えられたコードも依然として実行でき、パスしてしまいます。以前のRuboCopでは`tuple(*Array.new(65) { … })`から`*`が取り除かれて1要素のタプルになり、その結果その例は主張していた64ペア上限ではなくシェイプ辞退をテストする形になり、そのまま出荷されてしまいました（fb4aca115）。`Lint/RedundantSplatExpansion`は今も`tuple(*[a, b])`や`[*Array.new(n) { … }]`の展開を取り除きます。構文に敏感なフィクスチャや再現コードはシェルヒアドキュメント経由（または`.txt`として書いてコピー）で書き込み、`.rb`ファイルのEditまたはWriteの後は必ずその領域を再読し、取り除かれるもののない構築（`tuple(*array)`ではなく`Rigor::Type::Tuple.new(array)`）を優先してください。
+- **ローカルのフォーマッタフックが編集したばかりの`.rb`ファイルを書き換えることがあります**。`.claude/settings.json`は追跡されていませんが、ローカルのものが`.rb`ファイルのEditまたはWriteのたびに`rubocop --autocorrect`を実行することがあり、safe-onlyのautocorrectであってもフィクスチャの記述を変えてしまいます: 複数行の`->(x) do`は`lambda do |x|`（`Style/Lambda`）になり、`/a\-b/`はエスケープを失い（`Style/RedundantRegexpEscape`）、無効なリテラルや未使用の代入は削除されます（`Lint/Void`、`Lint/UselessAssignment`）。書き換えられたコードも依然として実行でき、パスしてしまいます。以前のRuboCopでは`tuple(*Array.new(65) { … })`から`*`が取り除かれて1要素のタプルになり、その結果その例は主張していた64ペア上限ではなくシェイプ辞退をテストする形になり、そのまま出荷されてしまいました（fb4aca115）。`Lint/RedundantSplatExpansion`は今も`tuple(*[a, b])`や`[*Array.new(n) { … }]`の展開を取り除きます。構文に敏感なフィクスチャや再現コードはシェルヒアドキュメント経由（または`.txt`として書いてコピー）で書き込み、`.rb`ファイルのEditまたはWriteの後は必ずその領域を再読し、取り除かれるもののない構築（`tuple(*array)`ではなく`Rigor::Type::Tuple.new(array)`）を優先してください。
 - **ファイルを単独で実行するとパスする失敗はスペックの実行順序が原因です**。`--order defined`でペアを再実行して共有状態を汚染したスペックを特定してください；v0.4.3の`lens_spec`は、プラグインを直接requireしたスペックの後でのみ失敗しました（これによりプラグインローダーのgem-to-idメモが未記録のまま残されていました）。
 
 ## サイレントに誤った答えを返すシェルコマンド
@@ -109,7 +109,7 @@ worktreeから実行する場合は、その`vendor/bundle`が存在するよう
 - **コスト測定ハーネスには、精度以上にゼロワークガードが必要である**。設定の相対パス`paths:`は設定ファイル自身のディレクトリに対して解決されるため、tmpdirに書き出されたバリアント設定は何も解析せず、0.18秒で完了して改善を報告してしまいました。両アームが正の、かつ同一のファイル数を解析しなければならず、そうでなければ実行をアボートさせます。
 - **実時間はノイズであり、アロケーションこそがシグナルである**。重いプロジェクトを連続して実行すると、後のプロジェクトがスロットリングされます。パフォーマンスの仮説は、決定論的なアロケーション差分と保持された診断数によって判定されます。
 - **アロケーションは保持（retention）を捉えられず、報告される`Memory peak`はシーケンシャルな実行でしかそれを捉えられない**。キャッシュしたものを決して解放しないメモ化はアロケーション軸上では不可視です：`ExpressionTyper#class_graph_buckets`を1スロットに制限したところ、保持ヒープが28.7 MB削減されましたが、`lib`のアロケーションは−368オブジェクトしか動かず、実質ゼロでした。手元にある2つのRSS測定値は単にノイズが多いどころの話ではありません。`RunStats.peak_rss_bytes`はmacOS上に`/proc`がないため`ps -o rss=`（初回使用時に読み取られる*この*プロセスの現在のRSS: `--coverage`のスキャンや出力の前の、解析直後、#1529）にフォールバックしますが、`Runner::PoolCoordinator`はフォークした子プロセスですべてのスライスを解析するため、`--workers=N`のもとではワーカーの保持をまったく見ることができません：デフォルトの`parallel.workers: 0`では明確に分離した同一のA/Bが、`--workers=4`では両アームで約257 MBを報告しました。`tool/bench.rb`の`peak_rss_kb`はLinux以外では`nil`であるため、ローカルの`make bench-perf`は実時間とアロケーションをゲートし、LinuxのCI実行はRSSもゲートします（`bench/thresholds.yml`の`rss_pct`）。保持の仮説は、実行が依然として何を「保持しているか」に基づいて判定してください：`--workers=0`でインプロセス解析を行い、`GC.start(full_mark: true, immediate_sweep: true)`を数回実行してから`GC.stat(:heap_live_slots)`および`ObjectSpace.memsize_of_all`（`require "objspace"`）を読み取ります。報告される`Memory peak`がアームあたり約7%変動し、5%を分離するのに十数回の交互反復を要するのに対し、これら2つは反復を通じて数百スロットおよび0.2 MB以内に収まり、効果の内側2桁の精度があります。保持の変更は独自のspecも必要とします：回答は正しいままであり残余のみが異なるため、いかなる診断アサーションも失敗し得ません。ストレージの形状を固定し（`spec/rigor/inference/class_graph_memo_slot_spec.rb`）、信頼する前に無制限アームに対してspecが失敗することを確認してください。
-- **エンジンA/Bはすでに存在する**。`tool/engine_alloc_ab.rb --base REV --head REV|WORKTREE`は、1つのフリーズされたコーパス（デフォルトではbaseのツリー）に対して2つのエンジンを、それぞれロードパス証明を伴う新規プロセスで実行し、アロケーション差分を出力します。CIはすべてのアドバイザリーな「Engine allocations」ジョブとしてすべてのエンジンPRでこれを実行します。手作業でアームを構築する前にこれを使い、マージベースを`--base`として渡してください: `origin/master`を指定すると、ブランチが切られて以降にマージされたすべてのエンジン変更がそのブランチに請求されてしまいます。これが答えられない問い（別のコーパス、CPUプロファイル）については、これと同様にアームを構築してください: 各エンジンの`lib data plugins`を`git archive`し、bundleが解決するようにリポジトリルートから実行します。
+- **エンジンA/Bはすでに存在する**。`tool/engine_alloc_ab.rb --base REV --head REV|WORKTREE`は、1つのフリーズされたコーパス（デフォルトではbaseのツリー）に対して2つのエンジンを、それぞれロードパス証明を伴う新規プロセスで実行し、アロケーション差分を出力します。CIはすべてのアドバイザリーな「Engine allocations」ジョブとしてすべてのエンジンPRでこれを実行します。手作業でアームを構築する前にこれを使い、マージベースを`--base`として渡してください: `origin/master`を指定すると、ブランチが切られて以降にマージされたすべてのエンジン変更がそのブランチに請求されてしまいます。これが答えられない問い（別のコーパス、CPUプロファイル）については、これと同様にアームを構築してください: 各エンジンの`lib data plugins`を`git archive`し、bundleが解決するようにリポジトリルートから実行します。これは数百オブジェクト単位で安定しているわけではありません: `lib`上で1つのベースエンジンを5回実行したところ、2億100万オブジェクトのうち約15,000オブジェクトの幅がありました（2026-11-19、#3364）。ゼロ付近が予想される変更については3回実行し、1つの差分ではなく範囲を報告してください。
 - **ウォール時間はここではなく、CI Linux上で決定される**。「Engine wall A/B」ワークフロー（`engine-wall.yml`、`tool/engine_wall_ab.rb`）は、このホストから離れた場所で2つのエンジンをABBA順で交互に実行し、それらの範囲が偶然を超えて分離しているかどうかを報告します: アームあたり2回の実行では差がまったくなくても3分の1の確率で分離するため、判定にはアームあたり5回が必要です。`bench/README.md`にディスパッチ行があります。ローカルのウォール時間A/Bはスモークテストに過ぎません。
 - **ウォームおよびインクリメンタルのレイテンシには独自のハーネスがある**。`tool/engine_warm_ab.rb`（Mastodon上で`engine-warm.yml`によってディスパッチされる）は、デフォルトキャッシュおよび`--incremental`に対するnull実行、リーフ編集、およびハブ編集の実行時間を計測します。各編集実行がミスであり各インクリメンタル実行がウォームであることを確認し、各ウォームの回答を素の`--no-cache`実行と比較します。これが回避するように構築された2つの罠: `--incremental --no-cache`はインクリメンタルスナップショットや実行結果スロットの読み書きを行わないコールドなフル解析であり（#1525）、ウォーム実行に対する有効なオラクル（神託）ではあるもののウォームのレイテンシについては何も語りません。そして`--verify-incremental`の「N/M files re-analyzed」はツリーの固定された半分であり、編集のクロージャではありません（#1526）。同じ理由から、素の`--verify-incremental`がOKであっても無効化エッジについては何も証明しません（#1967）：編集をリプレイしないためです。編集後のウォーム対コールドの比較のみがそれを証明します ── すなわち、ベースラインと再チェックの間で編集を行うセッションスペック、またはサンプリングされたファイルごとに最大4つの編集（空にする、クラス/モジュールスケルトンに縮小する、およびクラス/モジュール本体の文を1つ削除する操作を最大2つ、可視性呼び出しを優先、#2277）をリプレイする`--verify-incremental-edits=N`であり、したがって削除のみをカバーします；追加によってのみ行使されるエッジはテストされません。
   `lib`（607ファイル）では、2つの編集でサンプリングされたファイルあたり約95〜105秒かかりました。最初にサンプリングされたファイルで4つの編集（#2277）を用いて測定したところ、`--verify-incremental-edits=0`で113秒、`=1`で267秒となり、4回のリプレイで153秒（1回あたり約38秒）でした。コールドツール（`bench-perf`、各種A/B）はすべて`--no-cache`を渡し、ウォーム実行については何も語りません。
@@ -121,7 +121,7 @@ worktreeから実行する場合は、その`vendor/bundle`が存在するよう
 ### アロケーション差分の帰属
 
 - **`ObjectSpace.each_object`のトレースは`T_IMEMO`を見逃します**。GCを無効にした状態で各アームをインプロセスで実行し、`Rigor::CLI.new(["check", "--no-cache", "--workers=0", ...]).run`の前後で`ObjectSpace.count_objects`と`ObjectSpace.count_imemo_objects`の差分を取ってください。`imemo_ifunc`と`imemo_memo`が対になって増加している場合、ホットパス上でブロックを受け取るC実装のEnumerableメソッドを意味します。
-- **アロケートするホットパスのイディオム**。ブロック付きの`reduce`/`inject`（Symbolではないもの）は空のArrayに対してもアロケートします（`empty?`でガードするか`each`を使用してください）；`when *CONST`は評価のたびに配列をコピーします；`rigor_each_child`ブロックからの`return`は巻き戻すフレームごとに1回アロケートし、呼び出し元が各レベルでスキャンを再度要求すると二乗で増加します（代わりに`found ||= scan?(child)`と書いてください）。docstringの「allocation-free」は、深い合成入力に対して`GC.stat(:total_allocated_objects)`がそう示す場合にのみ成り立ちます。
+- **アロケートするホットパスのイディオム**。ブロック付きの`reduce`/`inject`（Symbolではないもの）は空のArrayに対してもアロケートします（`empty?`でガードするか`each`を使用してください）；`when *CONST`は評価のたびに配列をコピーします；`rigor_each_child`ブロックからの`return`は巻き戻すフレームごとに1回アロケートし、呼び出し元が各レベルでスキャンを再度要求すると二乗で増加します（代わりに`found ||= scan?(child)`と書いてください）。Ruby 4.0.5では、素の`each`ブロックからの`return`についても同じことが成り立ちます: 応答する呼び出しごとに1オブジェクトをアロケートします。`MethodDispatcher`のティア配列をその方法でウォークすると`lib`のチェックあたり約170,000オブジェクトのコストがかかり、`while`を使ったインデックスウォークがそれを除去しました（#3364）。`**changes`を取るコピーメソッド（`CallContext#with`）はコピーに加えてキーワードHashもアロケートするため、ホットな再突入は代わりに位置引数コンストラクタで構築します（#3366）。docstringの「allocation-free」は、深い合成入力に対して`GC.stat(:total_allocated_objects)`がそう示す場合にのみ成り立ちます。
 - **診断差分がゼロであっても、変更が何もしなかったとは限りません**。オーバーロードやファセット選択への変更は、診断に到達することのない何百もの選択を反転させ得ます：アームのコピー上で`OverloadSelector`または`FacetDistribution`にENVゲート付きログを入れて反転回数をカウントしてください。sig-genおよびeffect-summaryの変更については、`check`の診断の代わりにアームごとに`rigor sig-gen --format=json`と`rigor effects --full --format json`の差分を取ってください。ホストのRubyはデフォルトでUS-ASCIIであるため、スイープJSONは`encoding: "UTF-8"`で読み取ってください。
 
 ### セルフタイピングのラチェット
@@ -143,7 +143,7 @@ base=$(git merge-base HEAD origin/master) && rm -rf tmp/ratchet-base && mkdir -p
   bundle exec exe/rigor coverage --config .rigor.gates.yml --format json lib > tmp/ratchet-head.json
 ```
 
-失敗メッセージも同じコマンドを出力します。Flake内で実行してください: 2回のスキャンはそれぞれ`make coverage`と同じ時間がかかります。#3356より古いマージベースには呼び出しサイトフィールドがないため、そこでは精度のみを比較します。次に:
+#3362が修正されるまでは、同じ方法で`git archive HEAD`からheadアームを構築してください。チェックアウトからスキャンすると、headがbaseアームにない未追跡ファイルや無視されたファイルを拾ってしまい、`lsp_command.rb`のような行がそれに一切触れていないPR上で動いてしまいます。失敗メッセージも同じコマンドを出力します。Flake内で実行してください: 2回のスキャンはそれぞれ`make coverage`と同じ時間がかかります。#3356より古いマージベースには呼び出しサイトフィールドがないため、そこでは精度のみを比較します。次に:
 
 1. 差分が変更自身のものなら、それが型なしのまま残したものを`sig/`に宣言してください。`rigor sig-gen --print PATH`がそれを提案します。
 2. そうでなければ、あるいは低下が意図的なもの（型を広げる健全性修正）であれば、ピンを悪い方向へ動かします。それはコミットメッセージの理由ではなくゲート行の決定であり、クラス`gate-row`の`approval-queue.d/`エントリーを必要とします。[`contribution-flow.md`](../contribution-flow/) §「Decisions and the approval queue」は「同じ種類の前例が存在しない場合（同じゲートファイル、同じ種類の理由）の残余ピンの引き上げ」を重大な決定に挙げています。そのため`tool/coverage_ratchet.yml`における最初のそのような移動はメンテナーを待ち、同じ種類の理由による後続のものはそれを前例として引用します。

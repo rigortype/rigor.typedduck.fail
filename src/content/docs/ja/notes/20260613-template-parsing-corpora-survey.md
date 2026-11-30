@@ -3,12 +3,14 @@ title: "テンプレートエンジン／パーサコーパス調査（一般コ
 description: "8つの実在テンプレートエンジン・パーサgemに対する読み取り専用のエンジン挙動調査。新規メカニズム3件と既知バケットの集計。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/notes/20260613-template-parsing-corpora-survey.md"
 sourcePath: "docs/notes/20260613-template-parsing-corpora-survey.md"
-sourceSha: "66732617c0eafabc80a13b64226512b271399765369bce59e124d36cdf7bbd7d"
-sourceCommit: "636f8725dd79aab2f711249ace6357a98b7e73a4"
+sourceSha: "0c51e696fb3e9dda3144015bd3615965807cc19353d7184af592f80580f0c9ba"
+sourceCommit: "543cb31f361057b3e6021301e40b3d9dc7eb2f63"
 translationStatus: "translated"
 sidebar:
   order: 20266613
 ---
+
+> **履歴メモ**（2026-11-20付記）: ランク付けされたT1/T2/T3の作業はすべて着地し（`09ee108ab`、`e1b9a9f65`、`26fcb29a2`）、同じコーパスが2026-09-01に再計測されました。[コーパス不透明性の帰属](../20260901-corpus-opacity-attribution/)により置き換えられました。記録のために残されていますが、デフォルトの`rg`はスキップします（[notes README](../#historical-notes)を参照）。
 
 2026-06-13。`/Users/megurine/repo/ruby/rigor-survey/`配下の、実在する8つのテンプレートエンジン／パーサgemに対する読み取り専用のエンジン挙動調査。**`lib/`（rigor）への変更はなし**。[CRuby標準ライブラリ](../20260612-cruby-stdlib-survey/)、[アルゴリズムコーパス](../20260612-algorithm-corpora-survey/)、[Railsモノレポ](../20260612-rails-monorepo-survey/)の各調査に続く、キャンペーン第4弾の姉妹編である。これらのライブラリはすべて本番で出荷され、レンダリングのたびに実行されるため、各`error`は本物のバグを捉えていない限り偽陽性（FP）候補となる。ミッションの枠組みに従い、メタプログラミングと重いジェネリクスは免責とする。価値があるのは素の一般コード上の**新規メカニズム**であり、先行3調査のバケットと、`docs/CURRENT_WORK.md`の2026-06-12アーク（ADR-57/58着地、モジュール特異クラス完了、case/else網羅性完了、正規表現グローバル変数＝FP約0の測定アーティファクト、メソッド戻り値の純粋に保守的なnil＝需要ゲート付きWD1b）に対して重複排除済みである。
 

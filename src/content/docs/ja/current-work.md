@@ -3,8 +3,8 @@ title: "現在の作業 — セッションハンドオフ"
 description: "rigortype/rigor docs/CURRENT_WORK.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/CURRENT_WORK.md"
 sourcePath: "docs/CURRENT_WORK.md"
-sourceSha: "2157e34f242483d1513ef75acc9d851b5d52877dcff51219b10a21e9b9865be7"
-sourceCommit: "f6764bdb6e31ef848e10dccabd863adf0de6f519"
+sourceSha: "4762bc90f0af19430463d4db8ce2c6348c4411ab09308f49e46eca34452ac11e"
+sourceCommit: "543cb31f361057b3e6021301e40b3d9dc7eb2f63"
 sourceDate: "2026-11-14T05:07:42+09:00"
 translationStatus: "translated"
 sidebar:
@@ -32,12 +32,12 @@ sidebar:
 
 - **ADR-116の再構築キャンペーンは純粋な移動の時点で終了した**（ADR-116 §「着地点、2026-11-18」）。最後に残っていた項目も着地した（#3349: `make verify-quick`は`tool/spec_costs.tsv`からの時間予算によってミラーディレクトリのspecを選択する）。`lib/rigor/`配下で計画を立てる前に`docs/agents/code-map.md`を読むこと。`spec/docs/lib_file_budgets.yml`はファイルサイズを保持しており、`inference/statement_evaluator.rb`は予算の1行下にあるため、そこでの新しいロジックは独立したモジュールに置く。3つの大きなファイルの再設計はファイルごとに起票され、個別に扱われる: #3344（`StatementEvaluator`）、#3345（`ExpressionTyper`）、#3346（`ScopeIndexer`）。
 - **Rigor自身のソースの型付け（#3315）は2つの終点で終了した**。
-  - セルフチェックは`parameter_inference: true`（`.rigor.dist.yml`）かつissueに紐づく抑制なしで実行される。`spec/rigor/self_check_suppressions_spec.rb`は`lib/`配下のすべての`# rigor:disable`を表記された理由および現在も発火していることに固定する。`make coverage`、`check-incremental`、メモ監査、および`type_of`シャドウは`.rigor.gates.yml`を通じてこのキーをオフのまま維持する（`spec/rigor/self_check_gates_config_spec.rb`がこの分割を固定する; `acceptance-gates`に新しいrigor実行ステップを追加する場合はどちらか一方に置かなければならない）。
+  - セルフチェックは`parameter_inference: true`（`.rigor.dist.yml`）かつissueに紐づく抑制なしで実行される。`spec/rigor/self_check_suppressions_spec.rb`は`lib/`配下のすべての`# rigor:disable`を表記された理由および現在も発火していることに固定する。`make coverage`、`check-incremental`、メモ監査、および`type_of`シャドウは`.rigor.gates.yml`を通じてこのキーをオフのまま維持する（`spec/rigor/self_check_gates_config_spec.rb`がこの分割を固定する; `acceptance-*`ジョブに新しいrigor実行ステップを追加する場合はどちらか一方に置かなければならない）。
   - `make coverage`は式の精度とDynamic呼び出し箇所の割合を`tool/coverage_ratchet.yml`の一方向ピンに固定する（キーオフ）: #3356時点で59.58%と49.83%。キーオンでは手動計測で64.75%と43.89%。向上は`make coverage-tighten`で記録し、ピンを悪い方向へ動かす場合は承認キューのエントリーとなる。`docs/agents/measurement.md` §「セルフタイピングのラチェット」。
   - `sig/`内の手書きパラメータは`def`に対する形状が検査され（#3348）、戻り値がレンダー不能な間は残余とは別にカウントされる（#3329）。`docs/agents/type-authoring.md`。
   - 残りは利得順のバックログである: #3355（最大のDynamicルートの背後にある4つの推論ギャップ ── メモHashの読み戻しだけで宣言1バッチ分を上回る）、#3357（移動によって作られたモジュールの宣言; #3354が実例で、1バッチ約265呼び出し箇所）、#3307。
 - **途中で見つかったエンジン不具合は起票済みであり、この作業の所有ではない**: #3327（ADR-67 WD6bの穴）、#3331〜#3334、#3336、#3343（ループ内容の結合）、#3351（既知の制限: エンジンがリンクしないエイリアスを通じたミューテーション後に非空ファクトが陳腐化する）、#3352、#3342、および#3350（ツール）。
-- **この作業からの承認キューエントリーは批准待ち**: `statement-evaluator-clusters.md`、`expression-typer-clusters.md`、`verify-quick-time-budget.md`、`non-empty-fact-invalidation.md`、`self-check-parameter-inference-gates.md`、`self-typing-ratchet.md`。
+- **この作業からの承認キューエントリーは批准待ち**: `statement-evaluator-clusters.md`、`expression-typer-clusters.md`（プロセス、スコープ、および非空ファクトのエントリーは2026-11-27に批准された）。
 
 ## 次に取り組むこと
 

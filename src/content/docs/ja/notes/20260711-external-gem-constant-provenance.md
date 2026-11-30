@@ -3,12 +3,14 @@ title: "外部gemの由来: ディスパッチではなく定数ミスをラベ�
 description: "rigortype/rigor docs/notes/20260711-external-gem-constant-provenance.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/notes/20260711-external-gem-constant-provenance.md"
 sourcePath: "docs/notes/20260711-external-gem-constant-provenance.md"
-sourceSha: "2f9319e2595e0383be7b15d71eaf4837990f1c34861017504278e6552f983bfc"
-sourceCommit: "4c03f62d04f594030bd79aa00f3a5978e0457d4c"
+sourceSha: "0c301793533e71cc8e81faead26800ca0e912f56c792a603c7e7adf202dfd730"
+sourceCommit: "543cb31f361057b3e6021301e40b3d9dc7eb2f63"
 translationStatus: "translated"
 sidebar:
   order: 20266711
 ---
+
+> **履歴メモ**（2026-11-20付記）: WD9の設計ドラフトです。ADR-82 WD9が現在同じ決定を完全に記録しています。[ADR-82](../../adr/82-dynamic-provenance-wiring/)により置き換えられました。記録のために残されていますが、デフォルトの`rg`はスキップします（[notes README](../#historical-notes)を参照）。
 
 設計ノート、2026-07-11。GitLabプランの**P2項目7**
 （[`20260708-gitlab-type-coverage-improvement-plan.md`](../20260708-gitlab-type-coverage-improvement-plan/)）、

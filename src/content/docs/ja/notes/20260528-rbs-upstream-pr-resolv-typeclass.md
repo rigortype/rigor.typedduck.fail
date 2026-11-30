@@ -3,12 +3,14 @@ title: "upstream `ruby/rbs` PR — `Resolv::DNS`のタイプクラスによる�
 description: "rigortype/rigor docs/notes/20260528-rbs-upstream-pr-resolv-typeclass.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/notes/20260528-rbs-upstream-pr-resolv-typeclass.md"
 sourcePath: "docs/notes/20260528-rbs-upstream-pr-resolv-typeclass.md"
-sourceSha: "9ca7ce3f81587b16a4d6ddfa6075c87945f3e8135c527dcd74bf7149c5759f4a"
-sourceCommit: "1881619b60b29439a03e7a1f8fee266031c9ca10"
+sourceSha: "cacd0799111651bdcf414d2776a635e7042211eb861e5003ee9eff1e49053348"
+sourceCommit: "543cb31f361057b3e6021301e40b3d9dc7eb2f63"
 translationStatus: "translated"
 sidebar:
   order: 20266528
 ---
+
+> **履歴メモ**（2026-11-20付記）: 上流PR向けの一回限りのハンドオフです。Rigorは代わりに独自の`Resolv`オーバーレイを出荷しました。[`data/core_overlay/resolv.rbs`](https://github.com/rigortype/rigor/blob/master/data/core_overlay/resolv.rbs)により置き換えられました。記録のために残されていますが、デフォルトの`rg`はスキップします（[notes README](../#historical-notes)を参照）。
 
 upstreamのPRを準備する並行セッション（`/Users/megurine/repo/ruby/rbs`）への引き継ぎメモ。Mastodon解析サイクル（2026-05-28、789→2エラー）では、upstreamのPRが解消する一つのユーザー向けstdlib RBSギャップが残りました。CURRENT_WORKで参照されていたもう一つのギャップ（`StringScanner#[]`）はupstreamにすでにマージ済みであることが判明しました。
 

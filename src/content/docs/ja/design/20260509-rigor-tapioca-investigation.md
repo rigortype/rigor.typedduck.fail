@@ -3,12 +3,14 @@ title: "`rigor-tapioca`？ — TapiocaのDSL-RBIカバレッジ調査"
 description: "rigortype/rigor docs/design/20260509-rigor-tapioca-investigation.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/design/20260509-rigor-tapioca-investigation.md"
 sourcePath: "docs/design/20260509-rigor-tapioca-investigation.md"
-sourceSha: "db3a1d1f3b15fc441a016218a93fe467cb4edefe396903c10971705c38a897fe"
-sourceCommit: "203008e9741e8ffd61448e32cf9b89c19f1339da"
+sourceSha: "65a71dfac78cd27c1a07db7b8139f666fb37a57773c775400dbb3dfd0423740f"
+sourceCommit: "543cb31f361057b3e6021301e40b3d9dc7eb2f63"
 translationStatus: "translated"
 sidebar:
   order: 20265509
 ---
+
+> **履歴メモ**（2026-11-20付記）: その推奨事項（`rigor-tapioca`を作らず、`rigor-sorbet`でギャップを埋める）はADR-11スライス8として着地し、同スライスがその根拠を記録しています。[ADR-11](../../adr/11-sorbet-input-adapter/)により置き換えられました。記録のために残されていますが、デフォルトの`rg`はスキップします（[notes README](../../notes/#historical-notes)を参照）。
 
 ステータス: **investigation, 2026-05-09**。[`20260509-rigor-tapioca-comparison.md`](../20260509-rigor-tapioca-comparison/)の補足。Tapioca生成のDSL RBIを消費するために専用の`rigor-tapioca`プラグインが正当化されるか、それとも既存の`rigor-sorbet`プラグイン内でギャップを閉じる方が良いかを問う。
 

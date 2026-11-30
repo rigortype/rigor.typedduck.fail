@@ -3,12 +3,14 @@ title: "ドキュメント監査 —— ツリー全体のリンク整合性（2
 description: "rigortype/rigor docs/notes/20260711-docs-audit-link-integrity.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/notes/20260711-docs-audit-link-integrity.md"
 sourcePath: "docs/notes/20260711-docs-audit-link-integrity.md"
-sourceSha: "6516d252753a8c3c4029fe594db0b564af21b10e6d2b9cadd368693bb412e31d"
-sourceCommit: "4c03f62d04f594030bd79aa00f3a5978e0457d4c"
+sourceSha: "6fdd503fdc1b3b8bc6d0d442a98e62c17da9de40368d1cab7aca6e72e1965f9b"
+sourceCommit: "543cb31f361057b3e6021301e40b3d9dc7eb2f63"
 translationStatus: "translated"
 sidebar:
   order: 20266711
 ---
+
+> **履歴メモ**（2026-11-20付記）: ゲートの拡張は`322bd7ab6`で着地し、アーカイブを壊れたまま保つ決定はlink-integrityスペックにあります。[`spec/docs/link_integrity_spec.rb`](https://github.com/rigortype/rigor/blob/master/spec/docs/link_integrity_spec.rb)により置き換えられました。記録のために残されていますが、デフォルトの`rg`はスキップします（[notes README](../#historical-notes)を参照）。
 
 包括的な「その他ドキュメント」の整合性監査（ステップ2のフォローアップ）の一部です。L0の`link_integrity_spec`はこれまで`docs/handbook/`＋`docs/manual/`しかカバーしていませんでした。`docs/`ツリー全体＋トップレベルのREADMEにわたる相対マークダウンリンクをすべて洗い出しました。
 

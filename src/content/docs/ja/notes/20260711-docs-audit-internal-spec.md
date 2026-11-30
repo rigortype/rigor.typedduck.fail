@@ -3,12 +3,14 @@ title: "ドキュメント監査 —— `docs/internal-spec/`の忠実度 + 内�
 description: "rigortype/rigor docs/notes/20260711-docs-audit-internal-spec.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/notes/20260711-docs-audit-internal-spec.md"
 sourcePath: "docs/notes/20260711-docs-audit-internal-spec.md"
-sourceSha: "c169991a1ca15695c6f1d78c2c4536787659c031787cd144692f972f7631cb7b"
-sourceCommit: "4c03f62d04f594030bd79aa00f3a5978e0457d4c"
+sourceSha: "8d992f0957679c7e7c1fbfb401ea9937d59b3b6eed5f05e6fc29267f41e84ee5"
+sourceCommit: "543cb31f361057b3e6021301e40b3d9dc7eb2f63"
 translationStatus: "translated"
 sidebar:
   order: 20266711
 ---
+
+> **履歴メモ**（2026-11-20付記）: 指摘事項は対処され、ADR-92とその2026-07-25スイープがこのレンズを引き継ぎました。[ADR-92](../../adr/92-normative-status-fidelity/)、[ステータス忠実度スイープ](../20260725-internal-spec-status-fidelity-sweep/)により置き換えられました。記録のために残されていますが、デフォルトの`rg`はスキップします（[notes README](../#historical-notes)を参照）。
 
 レンズ: 解析器内部の各契約主張を実際のエンジンコード（`lib/rigor/type/*`、`lib/rigor/inference/*`、`lib/rigor/scope*`）と突き合わせて検証し、internal-specコーパスの自己整合性を確認する。今サイクルの重点: ADR-53のディスカバリインデックス、ADR-82/ADR-75の由来サイドテーブル、ADR-80の`type_specifier`→`narrowing_facts`。
 

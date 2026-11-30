@@ -3,12 +3,14 @@ title: "L2 —— Rubyのみの読者レンズレビュー（2026-07-11）"
 description: "rigortype/rigor docs/notes/20260711-docs-review-ruby-reader.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/notes/20260711-docs-review-ruby-reader.md"
 sourcePath: "docs/notes/20260711-docs-review-ruby-reader.md"
-sourceSha: "57216e1c1ef3bf0a031ca6bf72c49ae3c2007ed06631cd3afed87b7c1f2ae586"
-sourceCommit: "4c03f62d04f594030bd79aa00f3a5978e0457d4c"
+sourceSha: "3a4bf10fd64c83ffbe57ba83f3cc4ee2629ccc43a1e9445d4249c01cc03ff774"
+sourceCommit: "543cb31f361057b3e6021301e40b3d9dc7eb2f63"
 translationStatus: "translated"
 sidebar:
   order: 20266711
 ---
+
+> **履歴メモ**（2026-11-20付記）: 修正が同日`2c8950650`で着地したRubyリーダー視点ドキュメントレビューです。記録のために残されていますが、デフォルトの`rg`はスキップします（[notes README](../#historical-notes)を参照）。
 
 **レンズ:** `String`／`Array`／`Hash`／`Data`を実在のクラスとして知っており、`nil`に対する`NoMethodError`にも遭遇したことがあるが、**型宣言のメンタルモデルを持たず**、「型」と「クラス」を混同している現役のRubyプログラマー。RBS・TypeScript・Sorbetの経験はない。
 

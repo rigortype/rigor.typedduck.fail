@@ -3,8 +3,8 @@ title: "タプルとハッシュシェイプ"
 description: "rigortype/rigor docs/handbook/04-tuples-and-shapes.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/handbook/04-tuples-and-shapes.md"
 sourcePath: "docs/handbook/04-tuples-and-shapes.md"
-sourceSha: "d44a30cce658e012a6cfbfd98fbf586576c5188f6ed6c640e9ae6f0ea5e933c3"
-sourceCommit: "74970d1ece5a858d82c9b2c8f1a5deb57831f984"
+sourceSha: "f84436662dc278cd2c658e3a37411207c3b1b3c56c064316742681ad561c906e"
+sourceCommit: "543cb31f361057b3e6021301e40b3d9dc7eb2f63"
 sourceDate: "2026-09-22T06:34:33+09:00"
 translationStatus: "translated"
 sidebar:
@@ -50,8 +50,10 @@ arr = [1, "two", :three]
 arr[0]   # Constant<1>
 arr[1]   # Constant<"two">
 arr[-1]  # Constant<:three>
-arr[5]   # Constant<nil>（範囲外）
+arr[5]   # Constant<"two"> | Constant<1> | Constant<:three> — 範囲外
 ```
+
+範囲外のインデックスは現在`nil`として読み取られません: Rubyではそこで`nil`を返しますが、Rigorは`Array[...]`の読み取りと同様にタプルの要素のユニオンを返します（[#3333](https://github.com/rigortype/rigor/issues/3333)）。
 
 `[start, length]`や`[range]`でのスライス（slice）は、一致する要素のタプルを生成します:
 

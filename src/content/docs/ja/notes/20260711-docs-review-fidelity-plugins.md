@@ -3,12 +3,14 @@ title: "L1忠実度レビュー —— エリアC（プラグイン）、2026-07
 description: "rigortype/rigor docs/notes/20260711-docs-review-fidelity-plugins.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/notes/20260711-docs-review-fidelity-plugins.md"
 sourcePath: "docs/notes/20260711-docs-review-fidelity-plugins.md"
-sourceSha: "e79ff7e4437cd00e631ad26a9286e23ef94d702c147ac4130324990c45e3ad43"
-sourceCommit: "4c03f62d04f594030bd79aa00f3a5978e0457d4c"
+sourceSha: "b33135bacd11c4b6ba9a0a3c6dfc7d872ad105e21ac3bd292ac0e373a6e865af"
+sourceCommit: "543cb31f361057b3e6021301e40b3d9dc7eb2f63"
 translationStatus: "translated"
 sidebar:
   order: 20266711
 ---
+
+> **履歴メモ**（2026-11-20付記）: 忠実度の修正はPR #69（`6ac28341d`）で適用されました。記録のために残されていますが、デフォルトの`rg`はスキップします（[notes README](../#historical-notes)を参照）。
 
 レビュアー: L1忠実度レンズ（プラグイン）。範囲: `docs/manual/07-plugins.md`、
 `docs/manual/plugins/*.md`、`docs/handbook/09-plugins.md`。手法: ユーザー向けの各

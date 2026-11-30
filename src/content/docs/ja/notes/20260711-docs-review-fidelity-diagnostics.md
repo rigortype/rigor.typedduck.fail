@@ -3,12 +3,14 @@ title: "L1忠実度レビュー —— 診断 / エンジンの振る舞い（�
 description: "rigortype/rigor docs/notes/20260711-docs-review-fidelity-diagnostics.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/notes/20260711-docs-review-fidelity-diagnostics.md"
 sourcePath: "docs/notes/20260711-docs-review-fidelity-diagnostics.md"
-sourceSha: "fb128ba6628c84b138949ef37d1d92ca82f8d8e2913641dd89f077a0d28a1e9d"
-sourceCommit: "4c03f62d04f594030bd79aa00f3a5978e0457d4c"
+sourceSha: "cad63d3b511cf7c5ac93ac909cdeadcc3b86805190b10260b4f41e7818055527"
+sourceCommit: "543cb31f361057b3e6021301e40b3d9dc7eb2f63"
 translationStatus: "translated"
 sidebar:
   order: 20266711
 ---
+
+> **履歴メモ**（2026-11-20付記）: 忠実度の修正はPR #69（`6ac28341d`）で適用されました。記録のために残されていますが、デフォルトの`rg`はスキップします（[notes README](../#historical-notes)を参照）。
 
 日付: 2026-07-11
 レンズ: L1意味的忠実度、エリアB（診断＋エンジンの振る舞い）

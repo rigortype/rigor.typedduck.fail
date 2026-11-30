@@ -3,8 +3,8 @@ title: "マクロ／DSL展開基板"
 description: "rigortype/rigor docs/internal-spec/macro-substrate.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/internal-spec/macro-substrate.md"
 sourcePath: "docs/internal-spec/macro-substrate.md"
-sourceSha: "c080485c826c8ee356ec1bc7548e06add955652b4e97dcafaa9e29b66b2f7688"
-sourceCommit: "2d66acadc4b2f6a7bd12f4b731d28b396c355af8"
+sourceSha: "3ee48f835f6493ca75d968f5be4c9e1005465f817c8791ef4776cda1a8edd99c"
+sourceCommit: "543cb31f361057b3e6021301e40b3d9dc7eb2f63"
 sourceDate: "2026-10-22T14:26:09+09:00"
 translationStatus: "translated"
 sidebar:
@@ -113,7 +113,7 @@ floor/ceiling配信ポリシーとティアごとの根拠はADRにある。
   ivar、メンバーレイアウト ── は、捏造された`C::D`ではなくクラスなしの下にそのファクトを
   登録し、宣言／発見プロデューサー（`discovered_classes`、`class_sources`、
   `declared_types`、`local_constant_names`）も`C::D`/`C::K`を登録しない ── さもなければ
-  `known_namespace?`があらゆる`D`ファミリーの解決を相互汚染してしまう。そこでは
+  `ScopeIndexer::ConstantTables.known_namespace?`があらゆる`D`ファミリーの解決を相互汚染してしまう。そこでは
   素のヘッダーまたは書き込み（および`self::`基底）のみが命名不能である: 明示的な
   基底を持つすべてのパス ── `::T`、`C::D`、`Foo::Bar`、`::K =`、`C::K =` ── はその
   基底を字句的に解決し、非シングルトンウォークが用いるのと同じコンパクトヘッダー

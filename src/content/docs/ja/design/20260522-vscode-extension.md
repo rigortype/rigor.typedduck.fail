@@ -3,12 +3,14 @@ title: "VSCode拡張機能 — `rigor lsp`のファーストパーティーマ�
 description: "rigortype/rigor docs/design/20260522-vscode-extension.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/design/20260522-vscode-extension.md"
 sourcePath: "docs/design/20260522-vscode-extension.md"
-sourceSha: "208ebf33faea2bd08fd37126974cde182ba47d1940f8f96c539cbcdce3ad907f"
-sourceCommit: "203008e9741e8ffd61448e32cf9b89c19f1339da"
+sourceSha: "7749daf9c31eed7c4e552dd7765529736ed810db1407f63ef0d617f8f173907c"
+sourceCommit: "543cb31f361057b3e6021301e40b3d9dc7eb2f63"
 translationStatus: "translated"
 sidebar:
   order: 20265522
 ---
+
+> **履歴メモ**（2026-11-20付記）: 構築前のドラフトです。拡張機能は`editors/vscode/`に出荷され、その後多くのPRを経て変更されています。[`editors/vscode/README.md`](https://github.com/rigortype/rigor/blob/master/editors/vscode/README.md)により置き換えられました。記録のために残されていますが、デフォルトの`rg`はスキップします（[notes README](../../notes/#historical-notes)を参照）。
 
 **ステータス:**ドラフト。まだスライスされていない。将来ADRが開かれた場合にのみそれによって置き換えられる。
 

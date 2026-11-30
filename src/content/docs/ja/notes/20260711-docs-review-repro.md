@@ -3,12 +3,14 @@ title: "L2の手順再現レビュー —— 01-installation.md + 14-rails-quick
 description: "rigortype/rigor docs/notes/20260711-docs-review-repro.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/notes/20260711-docs-review-repro.md"
 sourcePath: "docs/notes/20260711-docs-review-repro.md"
-sourceSha: "730df45d37f77d63a230ee37b2760630ac89faf5f5743c864014a6e506cd9a9f"
-sourceCommit: "fa100695fdad83b324fbb8d1f649cd432a91d887"
+sourceSha: "8263e799c0fc3a5e5bf7d9cf98b7413f36ea38bef9a9eaabfbaa65f03447e4e8"
+sourceCommit: "543cb31f361057b3e6021301e40b3d9dc7eb2f63"
 translationStatus: "translated"
 sidebar:
   order: 20266711
 ---
+
+> **履歴メモ**（2026-11-20付記）: 修正が同日`2c8950650`で着地した手順再現ドキュメントレビューです。記録のために残されていますが、デフォルトの`rg`はスキップします（[notes README](../#historical-notes)を参照）。
 
 日付: 2026-07-11。レンズ: 各手順を文章だけから再現し、外部知識なしには
 完了できないステップを洗い出す。動作確認したRigorのバージョン:

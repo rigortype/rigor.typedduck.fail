@@ -3,8 +3,8 @@ title: "Rigor MCPサーバー: AIエージェント統合"
 description: "rigortype/rigor docs/manual/10-mcp-server.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/manual/10-mcp-server.md"
 sourcePath: "docs/manual/10-mcp-server.md"
-sourceSha: "d35f035b4dd4ac2132b01da5084b45d890a45691f2436b40fdf9679e2433ff98"
-sourceCommit: "1c3a70e39d87479a4ca2c54e031bed7c3a56e652"
+sourceSha: "3dd5d03adeea03cec125613964397a4ea086ed853ba1a97cd8783d6d43f59c64"
+sourceCommit: "543cb31f361057b3e6021301e40b3d9dc7eb2f63"
 sourceDate: "2026-11-03T07:18:31+09:00"
 translationStatus: "translated"
 sidebar:
@@ -53,11 +53,12 @@ sidebar:
 ## CLI
 
 ```sh
-rigor mcp [--transport=stdio] [--config=PATH]
+rigor mcp [--transport=stdio] [--config=PATH] [--no-skills]
 ```
 
 - `--transport=stdio`: デフォルト;v1で受け付ける唯一の値。HTTPトランスポートはv2に先送り。
 - `--config=PATH`: セッションレベルのデフォルト設定パス。個々のツール呼び出しが独自の`config`引数を提供でき、それが優先されます。ファイルが存在しないパスは、セッションのデフォルトと呼び出しごとの`config`の双方において、デフォルトへの暗黙の切り替えではなくエラーとなります（呼び出しは`isError: true`を返します）。どちらもない場合、`Configuration.discover`がワーキングディレクトリから`.rigor.yml` / `.rigor.dist.yml`を探索します。
+- `--no-skills`: バンドルされたスキルを提供しません（[MCP経由でのバンドルされたスキル](#mcp経由でのバンドルされたスキル)を参照）;サーバーはその場合ツールのみを提供します。
 
 終了コード: 0（クリーンシャットダウン、stdin EOF）、64（不明な`--transport`）。
 
@@ -93,7 +94,13 @@ Claude Desktopを再起動します。`rigor_check`、`rigor_type_of`などの�
 
 ### Claude Code CLI
 
-Claude CodeはプロジェクトレベルのMCPサーバー定義をその設定から読み込みます。プロジェクトルートの`.claude/settings.json`に追加します:
+`claude mcp add`でサーバーを登録します。ユーザースコープにすると、すべてのプロジェクトで利用可能になります:
+
+```sh
+claude mcp add --scope user rigor -- rigor mcp
+```
+
+代わりにチームと共有するには、プロジェクトルートに`.mcp.json`をコミットします:
 
 ```json
 {
@@ -106,7 +113,7 @@ Claude CodeはプロジェクトレベルのMCPサーバー定義をその設定
 }
 ```
 
-または`~/.claude/settings.json`にグローバルに登録して、すべてのプロジェクトで利用可能にします。登録すると、Claude CodeはこれからRigorを使えます。
+登録すると、Claude Codeはこれから編集しようとするファイルに対して`rigor_check`を呼び出し、提案の裏付けに`rigor_type_of`を使い、クリーンアップ計画を提案する前にプロジェクトの診断の全体像を把握するために`rigor_triage`を実行できるようになります。また、サーバーからRigorのバンドルされたスキルも読み込みます;次のセクションを参照してください。
 
 ### Cursor
 
@@ -150,7 +157,25 @@ Clineパネル → MCPサーバー → サーバーを追加 → カスタムを
 
 ### 汎用 / カスタムMCPクライアント
 
-`rigor mcp`は[MCPstdioトランスポート](https://spec.modelcontextprotocol.io/specification/basic/transports/#stdio)を使います: 1行1つのJSON-RPC 2.0メッセージ、`\n`終端、`Content-Length`フレームなし。この規約に従うどのクライアントでも動作します。初期化シーケンス:
+`rigor mcp`は[MCPstdioトランスポート](https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/stdio)を使います: 1行1つのJSON-RPC 2.0メッセージ、`\n`終端、`Content-Length`フレームなし。この規約に従うどのクライアントでも動作します。
+
+以下すべての規範的な記述 ── エラ（era）、メソッド、エラーコード、ツールargvおよび結果ブロック ── は[`docs/internal-spec/mcp.md`](../../internal-spec/mcp/)にあります;このセクションはウォークスルーです。
+
+サーバーは2つのプロトコルエラを話し、リクエストのみからリクエストごとに1つを選択します:
+
+- **リビジョン2026-07-28**（ステートレス）。ハンドシェイクはありません。すべてのリクエストは`params._meta["io.modelcontextprotocol/protocolVersion"]`および`params._meta["io.modelcontextprotocol/clientCapabilities"]`を運び、すべての結果は`resultType: "complete"`を運びます。`server/discover`はサポートされているバージョン（`["2026-07-28"]`）、ケイパビリティ、および`_meta["io.modelcontextprotocol/serverInfo"]`配下のサーバー情報を返します。すべての結果もその`_meta`キー配下にサーバー情報を運びます。サーバーが話さないバージョンには`data.supported`および`data.requested`を伴うエラー`-32022`が返されます;バージョンなしの`server/discover`、または`clientCapabilities`なしのバージョン付きリクエストには`-32602`が返されます。Claude Codeはまず`server/discover`でプローブし、時間内に応答が来ない場合はレガシーハンドシェイクにフォールバックします。`nix develop`でラップされたものなど、起動が遅いローンチではレガシープロトコルに着地することがあります;ツールはどちらでも同じように動作します。
+- **レガシー**（`initialize`、`2024-11-05`で応答）。`_meta`バージョンフィールドを持たないその他のリクエストは、このリビジョンが存在する前とまったく同じように応答されるため、古いクライアントに変更はありません。
+
+2026-07-28のやり取り:
+
+```
+→  {"jsonrpc":"2.0","id":1,"method":"server/discover","params":{"_meta":{"io.modelcontextprotocol/protocolVersion":"2026-07-28","io.modelcontextprotocol/clientCapabilities":{}}}}
+←  {"jsonrpc":"2.0","id":1,"result":{"resultType":"complete","supportedVersions":["2026-07-28"],"capabilities":{"tools":{"listChanged":false}},"ttlMs":3600000,"cacheScope":"public","_meta":{"io.modelcontextprotocol/serverInfo":{"name":"rigor","version":"0.2.1"}}}}
+→  {"jsonrpc":"2.0","id":2,"method":"tools/list","params":{"_meta":{"io.modelcontextprotocol/protocolVersion":"2026-07-28","io.modelcontextprotocol/clientCapabilities":{}}}}
+←  {"jsonrpc":"2.0","id":2,"result":{"resultType":"complete","tools":[...],"ttlMs":3600000,"cacheScope":"public","_meta":{"io.modelcontextprotocol/serverInfo":{"name":"rigor","version":"0.2.1"}}}}
+```
+
+レガシー初期化シーケンス:
 
 ```
 →  {"jsonrpc":"2.0","id":0,"method":"initialize","params":{"protocolVersion":"2024-11-05","capabilities":{},"clientInfo":{"name":"my-agent","version":"1.0"}}}
@@ -161,6 +186,20 @@ Clineパネル → MCPサーバー → サーバーを追加 → カスタムを
 ```
 
 `notifications/*`以外のすべてのメッセージはレスポンスを必要とします。`notifications/*`は`id`を持たず、静かに消費されます。
+
+## MCP経由でのバンドルされたスキル
+
+Rigorはgem内にAgent Skills、すなわち`rigor skill`が一覧表示する`skills/`を同梱しています。`rigor mcp`はそれらをMCP Skills拡張（`io.modelcontextprotocol/skills`）経由でも提供します。この拡張を実装したクライアントはツールを実行するのと同じ`rigor`バイナリからスキルを読み込むため、スキルがインストールされているものとは異なるRigorバージョンを記述することはなく、追加でインストールまたは更新するものもありません。
+
+Claude Code（v2.1.331以降、MCPスキルが有効な環境）では、スキルは`rigor:<skill>`として表示されます（例: `/rigor:rigor-next-steps`）。これらはターミナルセッション、JetBrains IDE、およびローカルデスクトップセッションで提供されます。クラウドセッション、`claude -p`、`claude remote-control`サーバーモード、GitHub Actions、およびAgent SDKでは提供されません。Claude Codeはプラン、ログイン、モデル、接続によってもこれらを制限します（たとえばTeamおよびEnterprise組織では有効になっており、カスタム`ANTHROPIC_BASE_URL`やクラウドプロバイダでは提供されません）。その[MCPスキル利用要件](https://code.claude.com/docs/en/mcp#use-skills-from-mcp-servers)が一次情報です。
+
+要件と制御:
+
+- **インストールされた`rigor`を直接起動する**。Claude Codeがスキルに必要な新しいプロトコルリビジョンをstdioサーバーに問い合わせるのは、サーバーが高速に起動するときだけです; 3秒未満に収めることが推奨されています。`bundle exec`、`nix develop`、`npx`経由でサーバーを起動しないでください。起動が遅い場合、Claude Codeは古いプロトコルで接続し、7日間は再度問い合わせないことがあります。確認するには`/mcp`を開き、`rigor`サーバー上の**Protocol**行を探してください。より早く再度問い合わせるには、`MCP_PROTOCOL_NEGOTIATION=auto`を指定してClaude Codeを起動し、**Reconnect**を選択します。
+- **スキルをオフにする**。`rigor mcp --no-skills`はツールのみを提供します。Claude Codeではパーミッションルール`Skill(mcp__rigor__*)`を拒否することもできます。
+- **ローカルにもインストールされているスキル**。エージェントのスキルディレクトリにもスキルをインストールしている場合（たとえば`npx skills`などで）、Claude Codeはそれぞれを2回一覧表示します: `rigor-next-steps`と`rigor:rigor-next-steps`です。Claude CodeがMCPスキルを提供している場所では、`rigor:`のコピーを残し、ローカルのものを削除してください。`rigor:`のコピーは常にインストールされたバイナリと一致するためです。他のエージェント向け、およびMCPスキルを提供しない上記のClaude Codeサーフェス向けには、ローカルインストールを保持してください。
+
+サーバーは各スキルの`SKILL.md`および`references/*.md`ファイルのみを提供し、それぞれにクライアントが使用前にチェックするSHA-256ダイジェストとサイズが付与されます。規範的な契約は内部仕様の[`docs/internal-spec/mcp.md`](../../internal-spec/mcp/)です。
 
 ## ツールリファレンス
 
@@ -182,7 +221,7 @@ Clineパネル → MCPサーバー → サーバーを追加 → カスタムを
 
 | 引数 | 型 | 必須 | デフォルト |
 |---|---|---|---|
-| `paths` | `string[]` | はい | なし |
+| `paths` | `string[]` | いいえ | 設定済みパス |
 | `config` | `string` | いいえ | セッションデフォルト |
 
 **返り値:** JSON（`rigor check --format json`と同じ構造）。
@@ -404,7 +443,7 @@ RubyソースファイルからRBSスケルトンシグネチャを推論して�
 
 | 引数 | 型 | 必須 |
 |---|---|---|
-| `paths` | `string[]` | はい |
+| `paths` | `string[]` | いいえ |
 | `config` | `string` | いいえ |
 
 **返り値:** JSON（`rigor coverage --format json`と同じ）。
@@ -448,6 +487,14 @@ echo '{"jsonrpc":"2.0","id":0,"method":"initialize","params":{"protocolVersion":
 ```
 
 JSONレスポンスが返るはずです。何も返らないかシェルエラーが出る場合、`rigor`が`PATH`上にありません。まずインストールパスを修正してください（[Rigorのインストール](../01-installation/)を参照）。
+
+**Claude Codeに`rigor_*`ツールは表示されるが、`rigor:`スキルが表示されない**。
+
+以下の順序で確認してください:
+
+- `claude --version`が2.1.331以降であり、プラン、ログイン、モデル、およびセッションでMCPスキルが有効になっていること。`claude -p`やクラウドセッションでは提供されません;残りの条件はClaude Codeの[MCPスキル利用要件](https://code.claude.com/docs/en/mcp#use-skills-from-mcp-servers)に列挙されています。
+- `/mcp`に`rigor`の**Protocol**行が表示されていること。表示されていない場合、クライアントは古いプロトコルにフォールバックしており、通常は起動が遅かったことが原因です。インストールされた`rigor`を直接起動し、`MCP_PROTOCOL_NEGOTIATION=auto`で再接続してください（[MCP経由でのバンドルされたスキル](#mcp経由でのバンドルされたスキル)を参照）。
+- サーバーが`--no-skills`付きで起動されていないこと。
 
 **`rigor_check` / `rigor_triage`がエラーのあるプロジェクトで空の診断配列を返す、あるいは`rigor_lens`がすべてのファイルを`outside_project`と報告する**。
 

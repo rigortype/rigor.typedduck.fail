@@ -3,8 +3,8 @@ title: "はじめに"
 description: "rigortype/rigor docs/handbook/01-getting-started.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/handbook/01-getting-started.md"
 sourcePath: "docs/handbook/01-getting-started.md"
-sourceSha: "e59b039282301caa23b6a575a8af7a7179ec0c366d38677087e6f5c6ea1b75b5"
-sourceCommit: "4e0f2ee3ddb31c8789824069b3beaea80fec9875"
+sourceSha: "2a1548453b4e680c5435f1d33d75570906bc833d54856a2372786ff38d5360fa"
+sourceCommit: "543cb31f361057b3e6021301e40b3d9dc7eb2f63"
 sourceDate: "2026-11-07T17:28:44+09:00"
 translationStatus: "translated"
 sidebar:
@@ -148,7 +148,7 @@ def kind(x)
   when String  then :str
   end
 end
-assert_type(":int | :str | nil", kind(7))  # すべての case 分岐のユニオン
+assert_type(":int | :str", kind(7))  # case分岐のユニオン; 節が7をカバーするためnilはない
 ```
 
 ```ruby

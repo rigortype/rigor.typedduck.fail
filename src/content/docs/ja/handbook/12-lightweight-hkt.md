@@ -3,8 +3,8 @@ title: "軽量HKT（`JSON.parse`とその仲間たち）"
 description: "rigortype/rigor docs/handbook/12-lightweight-hkt.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/handbook/12-lightweight-hkt.md"
 sourcePath: "docs/handbook/12-lightweight-hkt.md"
-sourceSha: "21c83919d0b2fe8e76d08c8c16e4652bbe78d9779a41ab88370c7592a1198472"
-sourceCommit: "2d0ffe6f38d01cfd850527c57987b27487b414d4"
+sourceSha: "578e8e55f1a134e05ce07f41194cb232d2f7223a85b8516f7ecb5e48a62c0b5f"
+sourceCommit: "543cb31f361057b3e6021301e40b3d9dc7eb2f63"
 translationStatus: "translated"
 sidebar:
   order: 1012
@@ -229,7 +229,7 @@ Union[ nil, true, false, Integer, Float, String,
 | ボディ文字列文法パーサ | [`lib/rigor/inference/hkt_body_parser.rb`](https://github.com/rigortype/rigor/blob/master/lib/rigor/inference/hkt_body_parser.rb) |
 | ディレクティブパーサ（`hkt_register` / `hkt_define`） | [`lib/rigor/rbs_extended/hkt_directives.rb`](https://github.com/rigortype/rigor/blob/master/lib/rigor/rbs_extended/hkt_directives.rb) |
 | バンドルされた`json::value` + `METHOD_RETURN_OVERRIDES` | [`lib/rigor/builtins/hkt_builtins.rb`](https://github.com/rigortype/rigor/blob/master/lib/rigor/builtins/hkt_builtins.rb) |
-| ディスパッチャー層 | [`lib/rigor/inference/method_dispatcher.rb`](https://github.com/rigortype/rigor/blob/master/lib/rigor/inference/method_dispatcher.rb)（`try_hkt_builtin_return`） |
+| ディスパッチャー層 | [`lib/rigor/inference/method_dispatcher/hkt_builtin_return.rb`](https://github.com/rigortype/rigor/blob/master/lib/rigor/inference/method_dispatcher/hkt_builtin_return.rb)（`HktBuiltinReturn.try_dispatch`） |
 | 環境統合 | [`lib/rigor/environment.rb`](https://github.com/rigortype/rigor/blob/master/lib/rigor/environment.rb)（`#hkt_registry` + `HktRegistryHolder`） |
 | RBSスキャン | [`lib/rigor/environment/rbs_loader.rb`](https://github.com/rigortype/rigor/blob/master/lib/rigor/environment/rbs_loader.rb)（`each_class_decl_annotation`） |
 

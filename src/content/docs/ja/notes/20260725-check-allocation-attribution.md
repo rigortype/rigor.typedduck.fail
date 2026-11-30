@@ -3,12 +3,14 @@ title: "`rigor check lib`のアロケーション帰属 —— その32.4Mは実
 description: "rigortype/rigor docs/notes/20260725-check-allocation-attribution.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/notes/20260725-check-allocation-attribution.md"
 sourcePath: "docs/notes/20260725-check-allocation-attribution.md"
-sourceSha: "d57e4111cce08857d1715f6c894c3b8e6153e47a42597f0ea8d587696cf0a2a2"
-sourceCommit: "42402864a316beb0d5ba4357ec29454ab55f6657"
+sourceSha: "0da4463435adb8be94714be0cbe799c01a8350d235aae0794e718ebe92fea056"
+sourceCommit: "543cb31f361057b3e6021301e40b3d9dc7eb2f63"
 translationStatus: "translated"
 sidebar:
   order: 20266725
 ---
+
+> **履歴メモ**（2026-11-20付記）: v0.3.0のアロケーション数値です。後続ノートがその見出し（RBS環境構築で54%）はもはや成り立たないと述べています。[v0.3.7帰属](../20260908-v037-allocation-regression-attribution/)、[v0.4.0帰属](../20260927-v040-engine-allocation-attribution/)により置き換えられました。記録のために残されていますが、デフォルトの`rg`はスキップします（[notes README](../#historical-notes)を参照）。
 
 Status: 計測ノート。設計上のコミットメントはなし。観測は`master` @ `4c6b5912`（v0.3.0後）、macOS arm64、Ruby 4.0.5、`RIGOR_DISABLE_YJIT=1`、2026-07-25に対して取得。[#207](https://github.com/rigortype/rigor/issues/207)のフォローアップ。
 

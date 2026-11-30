@@ -3,12 +3,14 @@ title: "`rigor-dry-validation` — スライシング決定"
 description: "rigortype/rigor docs/design/20260517-dry-validation-slicing.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/design/20260517-dry-validation-slicing.md"
 sourcePath: "docs/design/20260517-dry-validation-slicing.md"
-sourceSha: "c7acacf9e9a814a0c66315257f3ed7a0464fc03ea24376d78ac3ed54426f8714"
-sourceCommit: "dd1240d88f635b570b72ca36d1fccddc8df8ccd1"
+sourceSha: "7e98d6382c0f74185df24fad721a32611e80226c1cc52b58643c7d9c92c53956"
+sourceCommit: "543cb31f361057b3e6021301e40b3d9dc7eb2f63"
 translationStatus: "translated"
 sidebar:
   order: 20265517
 ---
+
+> **履歴メモ**（2026-11-20付記）: スライスキューは完了しました: dry-schemaとdry-validationは出荷され、ADR-12は5つのdry-rbプラグインすべてを出荷済みとして記録しています。[ADR-12](../../adr/12-dry-rb-packaging/)、[`plugins/rigor-dry-validation/README.md`](../../manual/plugins/rigor-dry-validation/)により置き換えられました。記録のために残されていますが、デフォルトの`rg`はスキップします（[notes README](../../notes/#historical-notes)を参照）。
 
 **ステータス:**設計ノート。`rigor-dry-types`スライス4コミットで2026-05-17に著作。`rigor-dry-types`と`rigor-dry-struct`（両方ともv0.1.6で着地）を超えた次のdry-rbアダプタのスライス順序を決定する。
 

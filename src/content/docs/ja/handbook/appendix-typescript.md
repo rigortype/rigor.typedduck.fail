@@ -3,8 +3,8 @@ title: "付録: TypeScriptから来た場合"
 description: "rigortype/rigor docs/handbook/appendix-typescript.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/handbook/appendix-typescript.md"
 sourcePath: "docs/handbook/appendix-typescript.md"
-sourceSha: "ddf5d25de65edf86066960142977ab4cf32c5d3a9ed8a6a1188bd18757d743b7"
-sourceCommit: "04668e5f0d6205fdd5c8f44662041add7ab33ca3"
+sourceSha: "0c4217027d1cd1f2d71b8c919618b6bc76907b3c24201b79a6b0b6c6e47c4e11"
+sourceCommit: "543cb31f361057b3e6021301e40b3d9dc7eb2f63"
 sourceDate: "2026-09-08T23:15:10+09:00"
 translationStatus: "translated"
 sidebar:
@@ -22,12 +22,12 @@ sidebar:
 | --- | --- | --- |
 | アノテーションはどこに書くか？ | ソース内（`x: number`） | `.rb`の隣の`.rbs`ファイル |
 | 誰が書くか？ | コードの作者 | 作者OR推論 |
-| デフォルトは？ | `any`（TypeScript pre-strict）/ `unknown`（strict） | 精密に推論、不明なら`Dynamic[top]` |
+| デフォルトは？ | 未注釈のパラメータには`any`、`noImplicitAny`（TypeScript 6.0以降デフォルトで有効な`strict`の一部）がそれを報告する | 精密に推論、不明なら`Dynamic[top]` |
 | 型の同一性 | 構造的 | 名前的 + 構造的ファセット |
 | 「まだ分からない」のコスト | アノテーションするまで赤い波線 | 沈黙。`Dynamic[top]`は診断を出さない |
-| 診断が出るタイミング | 型が不健全なとき | Rigorが不健全さを**証明できる**ときだけ |
+| 診断が出るタイミング | チェッカーが自身のルール（意図的に健全ではない）の下で型エラーを見つけたとき | Rigorが不健全さを**証明できる**ときだけ |
 
-ふたつのシステムは目標を共有する（プログラムを実行する前にバグを見つける）が、そこへの道筋で意見が分かれる。TypeScriptは健全性（soundness）優先のオーサリングを好む（すべての値が検査された型を持ち、そうなるまでチェッカーが文句を言う）。Rigorはfalse-positiveなし推論を好む（証明できないものには沈黙し、推論が見通せない箇所でだけ`.rbs`を求める）。
+ふたつのシステムは目標を共有する（プログラムを実行する前にバグを見つける）が、そこへの道筋で意見が分かれる。TypeScriptは生産性のために健全性（soundness）をトレードオフにしている: その[Design Goals](https://github.com/microsoft/TypeScript/wiki/TypeScript-Design-Goals)は健全な型システムを非目標に挙げており、設計上いくつかの不健全なコードを受け入れる。`strict`（TypeScript 6.0以降のデフォルト）の下では、推論できないパラメータを暗黙の`any`として報告する。Rigorはfalse-positiveなし推論を好む（証明できないものには沈黙し、推論が見通せない箇所でだけ`.rbs`を求める）。
 
 ## 型語彙マッピング
 
@@ -120,10 +120,10 @@ def classify(n)
   :negative
 end
 
-result = classify(7)
+result = classify(7)          # Rigor: :negative | :positive
 ```
 
-両チェッカーとも同じ正確なunionを推論する。TypeScriptバージョンはパラメータ型と戻り値型のオーサードアノテーションが必要だが、Rigorバージョンはどちらも不要。
+両チェッカーとも`classify`の戻り値型に対して同じunionを推論する。TypeScriptバージョンはパラメータ型のアノテーションが必要である（これがないと`noImplicitAny`がパラメータを報告する）。この`const`束縛では戻り値アノテーションは任意であり`tsc`は完全なunionを保持するが、`let`束縛では`string`に広がる。Rigorバージョンはどちらも不要である。呼び出しサイトでは両者が異なる。TypeScriptは`result`を完全なunionとして型付けする。引数がリテラル`7`であることを知っているRigorは`:zero`を落とすが、`:negative`は保持するため、`:negative | :positive`は厳密な答え（`:positive`）のスーパーセットとなる。
 
 sigを書く必要があるとき（モジュール境界で、ボディが動的すぎるとき、パラメータシェイプを強制したいとき）、それは`.rb`ソースではなく`sig/<file>.rbs`に書く。この分離は意図的なもの（ADR-1とADR-5を参照）。
 
@@ -168,8 +168,8 @@ function length(s: string | null): number {
 
 | TypeScript | Rigor |
 | --- | --- |
-| `tsconfig.json`の`strict: true` | `severity_profile: strict` |
-| `tsconfig.json`の`noImplicitAny` | （対応なし。Rigorはアノテーションを要求しない） |
+| `tsconfig.json`の`strict: true`（TypeScript 6.0以降のデフォルト） | `severity_profile: strict` |
+| `tsconfig.json`の`noImplicitAny`（`strict`下で有効） | （対応なし。Rigorはアノテーションを要求しない） |
 | `tsconfig.json`の`strictNullChecks` | Rigorでは常にオン |
 | `// @ts-ignore` | `# rigor:disable <rule>` |
 | `// @ts-expect-error` | （現時点で対応なし） |
@@ -184,7 +184,7 @@ function length(s: string | null): number {
 - **マップ型**。`Pick`、`Omit`、`Partial`、`Required`、`Readonly`は、オプトインのプラグイン提供語彙として[`rigor-typescript-utility-types`](../../manual/plugins/rigor-typescript-utility-types/)経由で提供される。これらは、`HashShape`上のRigor正準シェイプ射影型関数`pick_of` / `omit_of` / `partial_of` / `required_of` / `readonly_of`（および`Tuple`上の`pick_of` / `omit_of`）にマップされる。テンプレートリテラル操作やその他のマップ型バリアント（`Uppercase<S>` / `Lowercase<S>` / `Capitalize<S>`）はRigorの表面の外にとどまる。
 - **型レベルの計算**。TypeScriptの型システムはチューリング完全。Rigorのものは意図的にそうではなく、だからアナライザーは実際のRubyプロジェクトで高速であり続ける。
 - **ソース内メソッドボディからの推論された戻り値型**。`tsc`は関数ボディから戻り値型を推論し、呼び出し元に公開する。Rigorはソース内`def`に対して同じことをするが、RBS宣言されたメソッドは宣言された戻りに呼び出し元をバインドする。これは意図的な境界<ruby>規律<rp>（</rp><rt>discipline</rt><rp>）</rp></ruby>の選択だ（ADR-5、ロバストネス原則を参照）。
-- **エディタIntelliSenseの同等性**。TypeScriptのツールには20年の投資がある。Rigorのエディタ統合はより若い。`rigor lsp`はインプロセスの言語サーバー（language server）を提供する（診断、ホバーによる型表示、アウトライン、型を考慮した補完。マニュアルのエディタ統合の章を参照）が、そのツールの充実度はいまだにTypeScriptに及ばない。
+- **エディタIntelliSenseの同等性**。TypeScriptのツールには10年以上の投資がある。Rigorのエディタ統合はより若い。`rigor lsp`はインプロセスの言語サーバー（language server）を提供する（診断、ホバーによる型表示、アウトライン、型を考慮した補完。マニュアルのエディタ統合の章を参照）が、そのツールの充実度はいまだにTypeScriptに及ばない。
 
 ## RigorにあってTypeScriptにないもの
 
@@ -194,7 +194,7 @@ function length(s: string | null): number {
 - **メソッド呼び出しを通じた定数folding**。`"foo".upcase`は`String`ではなく`Constant<"FOO">`。Rigorはどのビルトインメソッドが純粋かをカタログ化し、それらを通じてfoldする。
 - **false-positiveなしのスタンス**。Rigorは`Dynamic[top]`レシーバーには診断を出さずに沈黙する。「まあ、技術的にはチェッカーには分からない」が正解となる診断は決して出ない。
 - **アノテーション税なし**。`.rbs`ファイルがゼロのRubyプロジェクトで`rigor check`を実行でき、推論だけから有用な診断を得られる。`.rbs`ファイルの追加は段階的。スキップしたファイルは境界での診断ではなく`Dynamic[top]`になる。
-- **深刻度を意識した採用**。TypeScriptの「all-or-nothing」感（`strict`をflipすると千のエラーが現れる）は、Rigorの`lenient`/`balanced`/`strict`プロファイルとルールごとのオーバーライドとベースラインdiffによって平滑化される。
+- **深刻度を意識した採用**。TypeScriptの「all-or-nothing」感（`strict`を有効にするか、デフォルトとなったTypeScript 6へアップグレードしたプロジェクトでは千のエラーが現れる）は、Rigorの`lenient`/`balanced`/`strict`プロファイルとルールごとのオーバーライドとベースラインdiffによって平滑化される。
 
 ## マイグレーションvignette
 

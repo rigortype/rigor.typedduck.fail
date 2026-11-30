@@ -3,12 +3,14 @@ title: "モジュールシングルトンのファサード: クロスファイ�
 description: "rigortype/rigor docs/notes/20260710-module-singleton-cross-file-seed.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/notes/20260710-module-singleton-cross-file-seed.md"
 sourcePath: "docs/notes/20260710-module-singleton-cross-file-seed.md"
-sourceSha: "91ea82cbcf63f63cd77f79fb98593ea3b7b476b3f42b139e783563570830c069"
-sourceCommit: "a8b1d0b5be985ab476a08e5c8a48400f61e476cc"
+sourceSha: "00cc02e74985d3473061625f4475fae5f08ee67b64bcb31119a8053ec7c19478"
+sourceCommit: "543cb31f361057b3e6021301e40b3d9dc7eb2f63"
 translationStatus: "translated"
 sidebar:
   order: 20266710
 ---
+
+> **履歴メモ**（2026-11-20付記）: 設計ドラフトであり、その決定と計測された利得はADR-57 WD3が記録しています。[ADR-57](../../adr/57-self-call-return-adoption/)により置き換えられました。記録のために残されていますが、デフォルトの`rg`はスキップします（[notes README](../#historical-notes)を参照）。
 
 GitLab改善計画の**P2項目6**（[`20260708-gitlab-type-coverage-improvement-plan.md`](../20260708-gitlab-type-coverage-improvement-plan/)）のための設計ノートで、
 実装前の2026-07-10に書かれた。ここで決着する決定は

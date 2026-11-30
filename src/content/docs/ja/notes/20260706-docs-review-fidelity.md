@@ -3,12 +3,14 @@ title: "ドキュメントレビュー —— L1忠実度サイクル（マニ�
 description: "rigortype/rigor docs/notes/20260706-docs-review-fidelity.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/notes/20260706-docs-review-fidelity.md"
 sourcePath: "docs/notes/20260706-docs-review-fidelity.md"
-sourceSha: "625cd91d503bdd8f795821ada8c0fa6deecc1014e60d6cc811e885b9ca30a5c2"
-sourceCommit: "ee19f4b60fca3bd0ceb677ebb395593203f2ea48"
+sourceSha: "2711ada84183cc029086450a3e960b0f6bd9ab67c4ddeaaf679b66a1dcf12b48"
+sourceCommit: "543cb31f361057b3e6021301e40b3d9dc7eb2f63"
 translationStatus: "translated"
 sidebar:
   order: 20266706
 ---
+
+> **履歴メモ**（2026-11-20付記）: 修正が`0d87b52bc`で着地したドキュメントレビュー台帳です。記録のために残されていますが、デフォルトの`rg`はスキップします（[notes README](../#historical-notes)を参照）。
 
 ステータス: レビュー所見の記録台帳（[`rigor-docs-review`](https://github.com/rigortype/rigor/blob/master/.claude/skills/rigor-docs-review/SKILL.md)
 バッテリー、L1真レイヤー）。2026-07-06、Rigor v0.2.7（`[Unreleased]`）。これはドキュメントレビューバッテリーの**最初のサイクル**である —— L0の機械的ゲート（`make docs-check`）は着手時点でグリーンだった。

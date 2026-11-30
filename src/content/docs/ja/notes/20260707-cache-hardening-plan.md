@@ -3,12 +3,14 @@ title: "キャッシュのハードニング / コンパクション —— ア�
 description: "rigortype/rigor docs/notes/20260707-cache-hardening-plan.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/notes/20260707-cache-hardening-plan.md"
 sourcePath: "docs/notes/20260707-cache-hardening-plan.md"
-sourceSha: "07601fc28f8c67a92787e9c2604e4351d274d45acdc0b8c328779e1e2585f2f1"
-sourceCommit: "a8b1d0b5be985ab476a08e5c8a48400f61e476cc"
+sourceSha: "8f35493c5c10e241d5695198bc9e1e1afb25517b1166e2d303f3b2c4a97f711a"
+sourceCommit: "543cb31f361057b3e6021301e40b3d9dc7eb2f63"
 translationStatus: "translated"
 sidebar:
   order: 20266707
 ---
+
+> **履歴メモ**（2026-11-20付記）: PR #57で実行されました。仕組みは現在キャッシュの内部仕様およびADR-54に置かれています。[`internal-spec/cache.md`](../../internal-spec/cache/)、[ADR-54](../../adr/54-cache-slimming/)により置き換えられました。記録のために残されていますが、デフォルトの`rg`はスキップします（[notes README](../#historical-notes)を参照）。
 
 **ステータス（2026-07-08）: [PR #57](https://github.com/rigortype/rigor/pull/57)で実装・ランディング済み**
 （3コミット）—— 以下のフェーズ1〜6はすべて完了（実装、スペック、ドキュメント、

@@ -3,8 +3,8 @@ title: "設定 — `.rigor.yml`のセマンティクス"
 description: "rigortype/rigor docs/internal-spec/config.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/internal-spec/config.md"
 sourcePath: "docs/internal-spec/config.md"
-sourceSha: "bce840ced2428757411808113a9e3ffe8425c867b539cbfffaf1f3546469ef76"
-sourceCommit: "f6764bdb6e31ef848e10dccabd863adf0de6f519"
+sourceSha: "3b6118e6247dc031902867276e17bea98f4eaf8ce22e859dd25fdb48dd9f9efa"
+sourceCommit: "543cb31f361057b3e6021301e40b3d9dc7eb2f63"
 sourceDate: "2026-10-31T17:53:36+09:00"
 translationStatus: "translated"
 sidebar:
@@ -36,7 +36,7 @@ sidebar:
 | --- | --- | --- | --- |
 | **1. スキーマ** | エディタ / CI | 編集時 | エディタの波線。**ランタイムへの影響は一切ありません**。 |
 | **2. `Configuration`のロード** | この実装 | ロード時 | `Rigor::ConfigurationError`（`ArgumentError`の一種） ── 実行が停止します。 |
-| **3. 設定監査** | この実装 | チェック時 | STDERR警告、および`--format=json`ペイロード内の`config_warnings`下のタグ付きエントリー。**終了コードは変わりません**。言語サーバーは変更された警告セットごとに1回ずつそれぞれを`window/showMessage`警告として表示し、`config`引数を取るMCPツールは結果内の`config_warnings`としてそれらを運びます。 |
+| **3. 設定監査** | この実装 | チェック時 | STDERR警告、および`--format=json`ペイロード内の`config_warnings`下のタグ付きエントリー。**終了コードは変わりません**。言語サーバーは変更された警告セットごとに1回ずつそれぞれを`window/showMessage`警告として表示し、`config`引数を取るMCPツールは結果内の`config_warnings`としてそれらを運びます（[`mcp.md`](../mcp/) § Additional content blocks）。 |
 
 ティア2は、ローダーが処理を進められない値のためのものです（不正な形式の`dependencies.source_inference[]`エントリー、範囲外の`budget_per_gem`、enumの外にある`effects.snapshot.gate`、登録されたエントリーポイントのプリセットを名指さない`effects.snapshot.reach`エントリー、整形式のエフェクトラベルでない`effects.tolerated` / `effects.labels` / `effects.attribution` / `effects.envelopes[].effect`のメンバー、メソッドキーでない`effects.attribution`のキー、`match:` / `namespace:`の両方または両方ともでないものを名指す`effects.envelopes[]`エントリー、あるいは`effect:`の境界をまったく運ばないもの）。ティア2は*意味*ではなく*形*に答えます: エフェクトレジストリが聞いたことのないラベルは、どこに現れても問題なくロードされます。未知のラベルはフェイルオープンし、`effect.unknown-label`の仕事だからです。
 
