@@ -3,8 +3,8 @@ title: "`rigor lens`出力: `lens/v0`、リビジョン1"
 description: "rigortype/rigor docs/internal-spec/lens.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/internal-spec/lens.md"
 sourcePath: "docs/internal-spec/lens.md"
-sourceSha: "446586ed602305131183445b9ad1deff60c6ec363ff3bf3c1326eeb53ca6d93d"
-sourceCommit: "2d66acadc4b2f6a7bd12f4b731d28b396c355af8"
+sourceSha: "027c122d66c7f427b59766875eac3de0e500495a609feda9f467c34b9b2d8b33"
+sourceCommit: "d4a04a505"
 sourceDate: "2026-11-05T09:18:01+09:00"
 translationStatus: "translated"
 sidebar:
@@ -80,7 +80,7 @@ rigor lens [--format text|json] [--config FILE] [--workers N] FILE...
 | `target_ruby` | 実行がパース基準としたRubyバージョン: 設定された`target_ruby`、または設定が解決したデフォルト値。 |
 | `rbs_version` | ロードされた`rbs` gemのバージョン。コアおよびstdlibのシグネチャはこれに由来します。 |
 | `signature_roots` | 有効なプロジェクトのシグネチャルート（ルートからの相対パス）。 |
-| `signature_digest` | それらのルート配下のすべての`.rbs`に対するダイジェスト: パス順にソートされた各相対パスとそのファイルダイジェスト。 |
+| `signature_digest` | それらのルート配下のすべての`.rbs`に対するダイジェスト: パス順にソートされた各相対パスとそのファイルダイジェスト。ローダーが読み取れないファイル（シンボリックリンクループ、ダングリングシンボリックリンク、ディレクトリ、読み取り権限なし）はダイジェストの代わりにマーカー`unreadable`を寄与します（[#3469](https://github.com/rigortype/rigor/issues/3469)）。 |
 | `plugins` | 実行がロードしたすべてのプラグインの`[{id, version}]`で、マニフェストID（`plugin:<id>`プロバナンスが使用するID）により`id`順でソートされます。RigorにバンドルされたプラグインはRigorのバージョンを報告します;それ以外はそれを定義するファイルを含むgemのバージョン、または`null`を報告します。プラグインIDはgem名ではありません。対象が読み込まれなかった場合は`[]`です。 |
 | `lockfiles` | 実行が解決したBundlerロックファイルおよび`rbs collection`ロックファイルの`[{path, digest}]`で、存在する場合に設定済みまたは自動検出されたパスで記録されます。GemのRBSはこれらを通じて識別されます。 |
 | `digest` | 他の`context`フィールド全体に対するダイジェスト。 |

@@ -4,7 +4,7 @@ description: "Imported from rigortype/rigor docs/notes/20260610-lib-rigor-archit
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/notes/20260610-lib-rigor-architecture-rereview.md"
 sourcePath: "docs/notes/20260610-lib-rigor-architecture-rereview.md"
 sourceSha: "e0f649e14de5aaa9e3ae9b7f4dd4542b1726d33c0b61b4b278c8a6080c6e3a6e"
-sourceCommit: "543cb31f361057b3e6021301e40b3d9dc7eb2f63"
+sourceCommit: "d4a04a505a2e4534492027e9726c08bac9cfc3f5"
 sourceDate: "2026-06-10T10:27:08+09:00"
 sourceLanguage: "ja"
 sidebar:

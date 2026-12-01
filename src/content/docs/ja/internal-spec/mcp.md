@@ -3,8 +3,8 @@ title: "`rigor mcp`: MCPサーバー"
 description: "rigortype/rigor docs/internal-spec/mcp.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/internal-spec/mcp.md"
 sourcePath: "docs/internal-spec/mcp.md"
-sourceSha: "d02ccfc6e6b2f9e7ff33e45de0d06fa78ad835a8e82f937b1347ef8d487f856b"
-sourceCommit: "543cb31f361057b3e6021301e40b3d9dc7eb2f63"
+sourceSha: "d63ead5b3c372c3632ba57970ae9a21870c6b746c1f890acc48edbff76ef9344"
+sourceCommit: "d4a04a505"
 translationStatus: "translated"
 sidebar:
   order: 3050
@@ -208,6 +208,8 @@ rigor mcp [--transport=stdio] [--config=PATH] [--no-skills]
 3. どちらでもない場合: `--config`は渡されず、コマンドはCLIと同様にサーバーのワーキングディレクトリから`.rigor.yml` / `.rigor.dist.yml`を探索します。
 
 空白の`config`（空または空白文字のみ）はファイルを指さないため、セッションデフォルトが適用されます; `--config=`としてCLIに到達してはなりません（MUST NOT）。コマンドが拒否する`config`（ファイルを指さないもの、ディレクトリ、読み取り不能なファイル）はコマンドの使用法エラーであるため、呼び出しは`content[0]`としてコマンドのエラーを伴う`isError: true`でMUSTなければなりません。`null`または`false`である`config`は空白のものと同様にファイルを指しません;文字列ではないその他の任意の値はその文字列表現（`5`は`--config=5`）としてコマンドに到達し、同じ方法で応答されます（[#3413](https://github.com/rigortype/rigor/issues/3413)）。`config`とオペランドの双方における相対パスは、サーバーのワーキングディレクトリに対して解決されます。
+
+ツール呼び出しが読み取るすべての設定ファイル ── `config`引数、セッションデフォルト、検出された`.rigor.yml`、およびその`includes:`が引き込むすべてのファイル ── は通常ファイルでMUSTなければなりません。サーバーのstdinはJSON-RPCチャネルであるため、`/dev/stdin`、FIFO、またはその他のデバイスはプロトコルストリームを読み取ったりサーバーをブロックしたりしてしまいます;そのようなファイルは`isError: true`を伴うコマンドの使用法エラー（`config path is not a regular file: …`）となります。`rigor mcp`以外のCLIは引き続きパイプやデバイスを読み取ります（[#3432](https://github.com/rigortype/rigor/issues/3432)）。
 
 ## ツール結果
 

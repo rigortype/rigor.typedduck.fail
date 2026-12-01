@@ -3,8 +3,8 @@ title: "設定 — `.rigor.yml`のセマンティクス"
 description: "rigortype/rigor docs/internal-spec/config.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/internal-spec/config.md"
 sourcePath: "docs/internal-spec/config.md"
-sourceSha: "3b6118e6247dc031902867276e17bea98f4eaf8ce22e859dd25fdb48dd9f9efa"
-sourceCommit: "543cb31f361057b3e6021301e40b3d9dc7eb2f63"
+sourceSha: "c0a7340a5606795622f5b7b58585f6d10e52809ac1422fbb601e9c2a38cbf7ab"
+sourceCommit: "d4a04a505"
 sourceDate: "2026-10-31T17:53:36+09:00"
 translationStatus: "translated"
 sidebar:
@@ -40,7 +40,7 @@ sidebar:
 
 ティア2は、ローダーが処理を進められない値のためのものです（不正な形式の`dependencies.source_inference[]`エントリー、範囲外の`budget_per_gem`、enumの外にある`effects.snapshot.gate`、登録されたエントリーポイントのプリセットを名指さない`effects.snapshot.reach`エントリー、整形式のエフェクトラベルでない`effects.tolerated` / `effects.labels` / `effects.attribution` / `effects.envelopes[].effect`のメンバー、メソッドキーでない`effects.attribution`のキー、`match:` / `namespace:`の両方または両方ともでないものを名指す`effects.envelopes[]`エントリー、あるいは`effect:`の境界をまったく運ばないもの）。ティア2は*意味*ではなく*形*に答えます: エフェクトレジストリが聞いたことのないラベルは、どこに現れても問題なくロードされます。未知のラベルはフェイルオープンし、`effect.unknown-label`の仕事だからです。
 
-そもそもパース可能なYAMLでないファイルも、一歩手前で同じ形で失敗します。その際、位置はPsych自身のプレフィックス形式ではなく`path:line:column`として再レンダリングされます。
+そもそもパース可能なYAMLでないファイルも、一歩手前で同じ形で失敗します。その際、位置はPsych自身のプレフィックス形式ではなく`path:line:column`として再レンダリングされます。Rigorが設定としてまったく読み取れないファイルも同様です（[#3432](https://github.com/rigortype/rigor/issues/3432)）: YAMLエイリアス、または`YAML.safe_load`が拒否するタグや値（`!ruby/object:…`、`:symbol`）は、Psychがどちらについても位置を与えないためファイル名のみを名指します;ファイルを指さない、ディレクトリである、または読み取り不能なファイルである`includes:`エントリーは、そのインクルードとそれを参照するファイルのディレクトリを名指します;そして自動検出された`.rigor.yml`または`.rigor.dist.yml`がディレクトリである場合は、次の候補へスキップするのではなく、明示的な`--config=<dir>`と同様にエラーとなります。設定ファイルの任意の文字列（任意の深さのキーまたは値）に含まれるNULバイトも同様に拒否されます: NULは設定において正当な用途を持たず、キーごとのリストではファイルシステムやgem名の呼び出しが読み取る次のキーを見逃してしまうため、メッセージはドット区切りのキーパス（`plugins[0]`、`effects.snapshot.path`）とファイル名を名指します（[#3471](https://github.com/rigortype/rigor/issues/3471)）。どちらの経路もlibyamlが読み取るのと同様にファイルを読み取るため、バイト順マーク（UTF-8またはUTF-16）はCLIと`rigor mcp`の双方で同じようにロードされます（[#3473](https://github.com/rigortype/rigor/issues/3473)）。CLIはファイルをブロッキングで開くため、名前付きFIFOはそのライターを待ちます;通常ファイルではない設定ファイル（`--config=<(…)`、`--config=/dev/null`）も求められたとおりに読み取ります。`rigor mcp`の下では、ツール呼び出しが読み取るすべての設定ファイルが通常ファイルでMUSTなければなりません（[`mcp.md`](../mcp/) § 設定）。
 
 **ティア2の失敗は、バックトレースではなく`rigor:`行としてユーザーに届かなければなりません（MUST）**。`Rigor::CLI#run`はすべてのコマンドについて`Rigor::ConfigurationError`をrescueし、`rigor: <message>`を出力して`64`で終了します ── 不正なフラグと同じ形です。`.rigor.yml`の誤りは同じ種類の出来事だからです。これがクラスを`ArgumentError`より狭くした理由です: このクラスは*ユーザーがファイルを誤った*ことと*Rigor自身が誤った*ことを切り分け、提示に値するのは前者だけです。`ArgumentError`のサブクラスであり続けるため、長年のティア2契約と、その名前でrescueするCLI外のすべての呼び出し元は影響を受けません。メッセージが診断のすべてです ── 問題のキーを名指さなければならず（MUST）、答えが知りうる場合はそれを運ばなければなりません（MUST）（`effects.snapshot.reach`の未登録プリセットエラーは、このプロジェクトのプラグインが実際に登録したプリセットを列挙します）。
 
