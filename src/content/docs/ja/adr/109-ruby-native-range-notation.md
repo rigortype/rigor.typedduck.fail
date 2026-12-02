@@ -3,16 +3,19 @@ title: "ADR-109 — 数値範囲リファインメントの記法およびセマ
 description: "rigortype/rigor docs/adr/109-ruby-native-range-notation.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/adr/109-ruby-native-range-notation.md"
 sourcePath: "docs/adr/109-ruby-native-range-notation.md"
-sourceSha: "b272907aa680b86ec8709b64dc348bc27e517a2dd1ebef16797857e5e2d3195c"
-sourceCommit: "04668e5f0d6205fdd5c8f44662041add7ab33ca3"
+sourceSha: "87c221c74e85b94d1f447b58ee021f124775b46dfab322e1a613073da6a25d24"
+sourceCommit: "56b1b2e9fc99c4ddb90fb741f2885c63bbf5a5b4"
 translationStatus: "translated"
 sidebar:
   order: 4109
 ---
 
-Status: **Accepted, 2026-09-08 — スライス1はこのADRとともに[#830](https://github.com/rigortype/rigor/pull/830)で着地；スライス2は2026-09-09に着地**。スライス1は`Integer`に関するADR-1の決定を復活させます。キャリアは`Integer[1..10]` / `Integer[0..]` / `Integer[..-1]`を表示し、`%a{rigor:v1:…}`文法も同じ綴りを受け入れ、`int<a, b>`はもはや何も出力しない非推奨の入力エイリアスとして受け入れられ続けます。スライス2は`Float[R]`キャリア（`Type::FloatRange`）を`non-nan-float` / `finite-float`とともに追加します。スライス3（2026-09-09着地）は§ WD5の真側比較絞り込み、`nan?` / `finite?`、およびガード後の結合を1つの集合に保つユニオン吸収を追加します。§ WD3の非推奨診断は2026-09-09に[#854](https://github.com/rigortype/rigor/pull/854)で着地し、Floatの畳み込み（`rand`、単調な`Math`関数、`abs`、`clamp`、有界なFloatの整数変換）も同日に着地して、[#831](https://github.com/rigortype/rigor/issues/831)をクローズしました。アーキタイプ: 審議型（deliberative）。ステークス: 中 — アノテーション文法は公開サーフェスであるため（[ADR-50](../50-release-engineering-and-stability-strategy/) WD1）、古い入力形式には非推奨期間が与えられます。表示は契約ではありません。Float部分はNaNを通じて健全性エンベロープに触れるため、ここでは設計レベルでのみ確定されます。
+ステータス: **Accepted、2026-09-08**。
 
 根拠: [`docs/notes/20260908-ruby-range-notation-and-float-intervals.md`](../../notes/20260908-ruby-range-notation-and-float-intervals/)（ドリフトのタイムライン、ラウンドトリップの欠陥、および以下で引用されるRuby 4.0.5のすべての事実と再現コマンド）。
+
+アーキタイプ: 審議型（deliberative）。
+ステークス: 中 — アノテーション文法は公開サーフェスであるため（[ADR-50](../50-release-engineering-and-stability-strategy/) WD1）、古い入力形式には非推奨期間が与えられます。表示は契約ではありません。Float部分はNaNを通じて健全性エンベロープに触れるため、ここでは設計レベルでのみ確定されます。
 
 ## 背景
 

@@ -3,18 +3,20 @@ title: "ADR-132 — すべての解析で共有する単一のリフレクティ
 description: "rigortype/rigor docs/adr/132-reflective-call-view.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/adr/132-reflective-call-view.md"
 sourcePath: "docs/adr/132-reflective-call-view.md"
-sourceSha: "cce34f5ee7b8dca4f368b5edc31c2414f40c82d523508bf80cb4df25df0bdc83"
-sourceCommit: "2d66acadc4b2f6a7bd12f4b731d28b396c355af8"
+sourceSha: "e0487a8446d4d146bffb6a8f8a3c0edef0138733d594601d290699b2586a6b06"
+sourceCommit: "56b1b2e9fc99c4ddb90fb741f2885c63bbf5a5b4"
 sourceDate: "2026-11-12T08:14:41+09:00"
 translationStatus: "translated"
 sidebar:
   order: 4132
 ---
 
-ステータス: **Accepted、2026-11-12；まだどのスライスも着地していない**。メンテナーはD1〜D5を推奨どおりに批准した。最初のスライス（S0: シーム、そのユニットspec、スペリングマトリクス、および現在のカウントでのソースラチェット）は挙動を変更しない。アーキタイプ: 熟議型（deliberative）。
-ステークス: 高 — シームはエンジン全体におよび、各挙動スライスは正しいコード上の診断を動かすが、各スライスは単独で可逆である。
+ステータス: **Accepted、2026-11-12**。
 
-根拠: [`docs/notes/20261112-reflective-call-inventory.md`](../../notes/20261112-reflective-call-inventory/)（36箇所のインベントリ、14プロジェクトの頻度調査、および2つの独立した設計コンサルテーションによる修正）。
+根拠: [`docs/notes/20261112-reflective-call-inventory.md`](../../notes/20261112-reflective-call-inventory/)（36箇所のインベントリ、14プロジェクトの頻度調査、および2つの独立した設計コンサルテーションによる修正）。メンテナーはD1〜D5を推奨どおりに批准した。
+
+アーキタイプ: 熟議型（deliberative）。
+ステークス: 高 — シームはエンジン全体におよび、各挙動スライスは正しいコード上の診断を動かすが、各スライスは単独で可逆である。
 
 ## コンテキスト
 

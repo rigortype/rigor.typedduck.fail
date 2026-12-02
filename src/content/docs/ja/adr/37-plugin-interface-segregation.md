@@ -3,21 +3,24 @@ title: "ADR-37 — プラグインインターフェース分離（狭い拡張�
 description: "rigortype/rigor docs/adr/37-plugin-interface-segregation.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/adr/37-plugin-interface-segregation.md"
 sourcePath: "docs/adr/37-plugin-interface-segregation.md"
-sourceSha: "bffeab0ee16f9c6eb4ccf3b7c657f9e0c89878d380c7f96398c93ed996ffb9d4"
-sourceCommit: "d19c9306f46b59d84bde8ac1a5a43f54be23c023"
+sourceSha: "fc27390b8e51a3ef3f4a47b28b2504aa2462c73eeacc1a0dc48925ea21c1c9e3"
+sourceCommit: "56b1b2e9fc99c4ddb90fb741f2885c63bbf5a5b4"
 sourceDate: "2026-09-10T04:27:46+09:00"
 translationStatus: "translated"
 sidebar:
   order: 4037
 ---
 
-ステータス: **Accepted, 2026-06-02;スライス1〜3実装済み；`flow_contribution_for`は2026-06-11に削除（ADR-52 WD3）**。同梱プラグインセット全体に対して検証済み: 診断を発行するすべてのプラグインが`diagnostics_for_file`ウォーカーから`node_rule`へ移行され（最後にして最も複雑な`rigor-actionpack`——4フェーズ、名前空間修飾に敏感——は`NodeContext`の祖先経由で着地）、`flow_contribution_for`の分割（`dynamic_return`／`type_specifier`）はきれいに収まるコンシューマーを担い、機械可読なケイパビリティカタログ（`rigor plugins --capabilities`）が出荷される。**`flow_contribution_for`はADR-52 WD3（2026-06-11）時点で削除された**——本番ユーザー5つすべてが`dynamic_return`／`type_specifier` DSL（receivers: Array／callable、methods: Array／callable、file_methods: callable）へ移行し、フックは依然として定義されているとロード時に`ArgumentError`を送出するようになった。完全な移行表はCHANGELOGの`### Removed`を参照。`diagnostics_for_file`脱出弁は残る。**延期（非ゲート、需要駆動）:**作成者ヘルパーのボイラープレート削減フォローオン（`Base#suggest`・`config_schema`デフォルト・`Plugin::Inflector`——[ボイラープレート計画](../../design/20260602-plugin-boilerplate-reduction-plan/)フェーズ0c〜0e）。以下に挙げるインターフェースごとのテストハーネス（`NodeRuleTest`／`DynamicReturnTest`）も同様に、プラグイン作成者が必要とするまで延期される;ノードごとのテスト可能性は、移行が確立した`Analyzer.*_violations_for`分割を通じて既に到達可能である。
+ステータス: **Accepted、2026-06-02**。
 
-**スライス1実装済み（2026-06-02）:** `Plugin::Base`上の`node_rule`クラスDSL＋`Base#node_rule_diagnostics`（エンジン所有の走査）＋ランナー／ワーカーセッション配線。プラグインは`node_rule(Prism::CallNode) { |node, scope, path| … }`を宣言します。エンジンは各ファイルのASTを（`Source::NodeWalker`経由で）一度だけ走査し、到達可能なすべてのノードを、その`node_type`を満たすルールへディスパッチし、プラグインインスタンス上で`instance_exec`します。そのため作者は走査を一切手作りしません。これはレガシーな`diagnostics_for_file`（今や概念的には`FileRule`脱出弁）と並んで動作し、ルールを宣言しないプラグインにとってはゼロコストのno-opであり、同じプラグインごとの`rescue`境界で隔離されます。スライス1cは2パス（収集してから検証する）プラグイン向けに`node_file_context`を追加します。スライス1のワーキングデシジョンを以下にピン留めします。スライス1dは`NodeContext`（ノードルールのためのレキシカルコンテキスト）を追加します。**スライス2の設計**（`flow_contribution_for` → `dynamic_return` + `type_specifier`）は以下に記録されており、その**エンジンサーフェスは実装済み**です（2つのDSL + 2つのランナーメソッド + レシーバークラス／メソッド名のゲーティングが、非推奨の`flow_contribution_for`ファンアウトと並んで両ディスパッチサイトで参照される——完全に後方互換で、既存のすべてのコンシューマーは変更なくグリーン）。スライス2bはきれいに収まるすべてのコンシューマーを移行しました（`rigor-mangrove` → `dynamic_return`;`rigor-minitest`と`rigor-rspec`のマッチャーナローイング → `type_specifier`）;残りは正当な理由で非推奨の`flow_contribution_for`脱出弁に留まります（狭いDSLが表現しない2つの貢献形状——`rigor-rspec`の`let`バインディング、`rigor-sorbet`、`rigor-activerecord`、`rigor-activestorage`;スライス2 §「Outcome」を参照）。**スライス3（2026-06-02）:** `FactProvider`命名 + 機械可読なケイパビリティカタログ（`rigor plugins --capabilities`、§「機械可読なケイパビリティカタログ」を参照）が着地し、最後にして最も複雑な`diagnostics_for_file`ウォーカーである`rigor-actionpack`が`node_rule`へ移行されたので、**同梱の診断発行プラグインはすべてレガシーウォーカーから外れました**（14個が`node_rule`上）。**未完了（非ゲート、需要駆動）:** 4つの脱出弁コンシューマーを移行できるようにする延期された`dynamic_return`の一般化、および作成者ヘルパーのボイラープレート削減フォローオン（フェーズ0c〜0e）。
+根拠となるレビュー: [`docs/design/20260601-plugin-mechanism-pre-1.0-review.md`](../../design/20260601-plugin-mechanism-pre-1.0-review/) §6（このADRの動機となったクロスプラグイン監査）。
+
+## サマリー
 
 [ADR-2](../2-extension-api/)が着手したインターフェース分離の作業を仕上げる決定を記録します。残る2つの*命令型*プラグインフック（`flow_contribution_for`、`diagnostics_for_file`）を、PHPStanのゲート／ペイロード不変条件に倣って、**狭く・マニフェスト登録され・エンジンがゲートする拡張プロトコル**の小さな集合へと分割します。肥大化した`Plugin::Base`フックは、後方互換性のための非推奨の脱出弁として残します。このADRはADR-2の*フックモデル*を改訂するものであり、ADR-1が所有するフロー貢献のセマンティクスは変更しません。
 
-根拠となるレビュー: [`docs/design/20260601-plugin-mechanism-pre-1.0-review.md`](../../design/20260601-plugin-mechanism-pre-1.0-review/) §6（このADRの動機となったクロスプラグイン監査）。
+> **[ADR-52](../52-compiled-plugin-contribution-dispatch/)（WD3）により部分的に置き換え、2026-06-11**。
+> `flow_contribution_for`は削除された: 本番ユーザー5つすべてが`dynamic_return` / `type_specifier` DSL（`type_specifier`は後に`narrowing_facts`に改名、ADR-80）へ移行し、フックが依然として定義されているとロード時に`ArgumentError`を送出する。
 
 ## コンテキスト
 

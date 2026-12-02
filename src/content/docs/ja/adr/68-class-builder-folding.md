@@ -3,18 +3,24 @@ title: "ADR-68 — プラグインが宣言可能なクラスビルダー畳み�
 description: "rigortype/rigor の docs/adr/68-class-builder-folding.md から取り込み。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/adr/68-class-builder-folding.md"
 sourcePath: "docs/adr/68-class-builder-folding.md"
-sourceSha: "ae23ec6afc6e90e95bcf38dc27acca23c8961b2d47bb32353d81f8f05e1947c1"
-sourceCommit: "7c189bd84c14aa0f88b13306f3796c488c52a8b0"
+sourceSha: "2590dfb1c55da812b5eb81cada0be7f21aa6cdc2394b69fabd327dfad8da5a10"
+sourceCommit: "56b1b2e9fc99c4ddb90fb741f2885c63bbf5a5b4"
 translationStatus: "translated"
 sidebar:
   order: 4068
 ---
 
-ステータス: **Proposed — 需要ゲート付き（demand-gated）**。[ADR-48](../48-data-struct-value-folding/)のメンバーシェイプキャリア（member-shape carrier）基盤を、2つのハードコードされたビルダー（`Struct.new` / `Data.define`）から、Struct風クラスビルダーの**宣言された**ファミリーへ一般化する。これにより、カスタムビルダーから代入された定数──faradayの`ConnectionOptions = Options.new(:a, :b, …)`──が、`Dynamic`に落ちるのではなく、その定数に結びついた名前付きメンバーシェイプクラスとして型付けされる。唯一の新しい機構は認識（recognition）であり、キャリアと畳み込み層（folding tier）はすでに存在する。
+ステータス: **Accepted, 2026-12-02**。
+
+Tracked in: #932.
 
 根拠: 2026-06-16の保護向上パイロット
 （[`docs/design/20260616-act-on-coverage-skill.md`](../../design/20260616-act-on-coverage-skill/)
-— faradayの保護上限（約31%）は、`Options.new`で構築された定数（`Env`/`ConnectionOptions`/`RequestOptions`/`ProxyOptions`）が、RigorがRBS名前空間へ接続できない動的クラスオブジェクトとして型付けされることによって頭打ちになっている）である。
+— faradayの保護上限（約31%）は、`Options.new`で構築された定数（`Env`/`ConnectionOptions`/`RequestOptions`/`ProxyOptions`）が、RigorがRBS名前空間へ接続できない動的クラスオブジェクトとして型付けされることによって頭打ちになっている）である。2026-12-02にメンテナーにより承認された（#3506）。
+
+## サマリー
+
+[ADR-48](../48-data-struct-value-folding/)のメンバーシェイプキャリア（member-shape carrier）基盤を、2つのハードコードされたビルダー（`Struct.new` / `Data.define`）から、Struct風クラスビルダーの**宣言された**ファミリーへ一般化する。これにより、カスタムビルダーから代入された定数──faradayの`ConnectionOptions = Options.new(:a, :b, …)`──が、`Dynamic`に落ちるのではなく、その定数に結びついた名前付きメンバーシェイプクラスとして型付けされる。唯一の新しい機構は認識（recognition）であり、キャリアと畳み込み層（folding tier）はすでに存在する。承認済み。実装は需要ゲート付きである（トリガーは後述、#932で追跡している）。
 
 ## コンテキスト
 

@@ -3,26 +3,26 @@ title: "ADR-66 — タグ付きユニオンのメンバー型付け（タグキ�
 description: "rigortype/rigor docs/adr/66-discriminated-union-member-typing.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/adr/66-discriminated-union-member-typing.md"
 sourcePath: "docs/adr/66-discriminated-union-member-typing.md"
-sourceSha: "087e14883d00d1d268c2234f48b2cd19819d9d3367b759a8e428699c946547f8"
-sourceCommit: "a3ab53dd2b8aa0a84fd7ddbd64339f316d8d12ec"
+sourceSha: "b4b01a34f29e1459489efef719d42a85ae9b0b40e2f517a5d23f1da149dfcc2c"
+sourceCommit: "56b1b2e9fc99c4ddb90fb741f2885c63bbf5a5b4"
 translationStatus: "translated"
 sidebar:
   order: 4066
 ---
 
-ステータス: **Proposed — 未実装。需要ゲート付き**。多相なメンバーフィールド
-（例: `kramdown::Element#value`）を、その兄弟である**判別タグ**
-（discriminant tag）フィールド（`Element#type`）でナローイング（narrowing）する。
-これにより、ペイロードの型がタグの関数になっているAST／ビジター／コンバーター
-コードが、ペイロードの読み取りを`Dynamic`に落とさず型付けできる。段階的で
-偽陽性に安全な（FP-safe）設計である。安価なティアは限定的で、実コードで効く
-ティアが最も難しい。
+ステータス: **Accepted, 2026-12-02**。
+
+Tracked in: #933.
 
 根拠: 2026-06-16の保護引き上げパイロット
 （[`docs/design/20260616-act-on-coverage-skill.md`](../../design/20260616-act-on-coverage-skill/)
 §「Multi-repo pilot」）。ここで本件は**最大の手に負えない残存保護ホール**
 であった（kramdownの第2クラスタ、121〜165サイト。あらゆるパーサ／
-テンプレート／リンターで再発する）。
+テンプレート／リンターで再発する）。2026-12-02にメンテナーにより承認された（#3506）。
+
+## サマリー
+
+多相なメンバーフィールド（例: `kramdown::Element#value`）を、その兄弟である**判別タグ**（discriminant tag）フィールド（`Element#type`）でナローイング（narrowing）する。これにより、ペイロードの型がタグの関数になっているAST／ビジター／コンバーターコードが、ペイロードの読み取りを`Dynamic`に落とさず型付けできる。段階的で偽陽性に安全な（FP-safe）設計である。安価なティアは限定的で、実コードで効くティアが最も難しい。承認済み。実装は需要ゲート付きである（トリガーは後述、#933で追跡している）。
 
 ## コンテキスト
 

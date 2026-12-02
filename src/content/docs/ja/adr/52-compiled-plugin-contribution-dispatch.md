@@ -3,89 +3,29 @@ title: "ADR-52 — コンパイル済みプラグイン貢献ディスパッチ"
 description: "rigortype/rigor docs/adr/52-compiled-plugin-contribution-dispatch.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/adr/52-compiled-plugin-contribution-dispatch.md"
 sourcePath: "docs/adr/52-compiled-plugin-contribution-dispatch.md"
-sourceSha: "4e8da622e43b67c43eebca5db659a52e6e7271b14208f4c2edf7cd2fa506c3b2"
-sourceCommit: "db7b23d42e9b47560438b67dfe16d53e03f70575"
+sourceSha: "404bc60f6d9dab538c0b0abca39336ba1f7c0280430d795b29c00424c68704a8"
+sourceCommit: "56b1b2e9fc99c4ddb90fb741f2885c63bbf5a5b4"
 translationStatus: "translated"
 sidebar:
   order: 4052
 ---
 
-ステータス: **Accepted — スライス1〜6を2026-06-10/11に実装;WDサーフェス全体が
-完了**（残作業は需要駆動;スライスごとの記録は以下のとおり）。スライス1（WD1）は
-2026-06-10に着地した（コミット
-`67a552de` + `1deecb2f`: コンパイル済みのcontributionテーブルと6箇所のエンジン
-呼び出し元の再配線。WD6に従いMastodon 6プラグインとGitLab 11プラグインのコーパス
-上でのバイト単位同一の診断でゲートした — 最初のGitLabスイープで実際のリグレッション
-を捕捉した。名前なしの`&:symbol` BlockArgumentNodeが新しい名前ゲートで例外を上げ、
-ブロック型を静かにnilにしていたもので、2番目のコミットでリグレッションスペックにより
-修正・固定した）。このスライスでは設計どおりウォール時間は中立である。グローバル
-ゲートはレガシーの`flow_contribution_for`プラグインがロードされている間は不活性の
-ままなので、スループットの向上はWD3の移行とともに到来する。
-**スライス2（WD2の静的なレシーバーレス形式）を2026-06-10に実装**（`c3550b00`
-+ `cd5d5990`: `receivers:`をオプションにし、`methods:`単独でゲートする。
-`rigor-units`を移行）。**監査のスライス2プラグインの対象は誤りだった** — 「監査の
-訂正」を参照。**スライス3（実行時レシーバー集合のcallable）を一部実装**
-（`fb5aea04`/`0f1a64b2`がエンジン、`be4c532c`がrigor-activestorage、GitLab
-コーパスでバイト単位同一）。**rigor-activerecordはレシーバー型ゲートでブロック
-されている**（クラス側のパスはAST/`self_type`をキーとし、モデル定数は`Dynamic`
-として型付けされる — 移行を試みたが差し戻した。「rigor-activerecordのブロッカー」
-を参照）。**スライス4（実行時メソッド名集合のcallable）を一部実装**
-（`79dc790d`がエンジン、`46b14280`がrigor-lisp-eval / rigor-patternの例。
-エンドツーエンドスペックとデモがバイト単位同一）。**rigor-sorbetを2026-06-11に
-移行**: その`flow_contribution_for`は`dynamic_return methods:`のcallableとなった
-（静的なアサーション語彙 ∪ `:absurd` ∪ 新しい`Catalog#method_names`列挙器）。
-加えて`T.bind`のself絞り込みファクト（fact）を運ぶ`type_specifier methods: [:bind]`
-を持つ（ディスパッチャーのパスはマージから`return_type`のみを消費し、ステートメント
-のパスは`post_return_facts`のみを消費するので、この分割は振る舞いを保存する —
-`T.absurd`の`exceptional: :raises`スロットはすでにディスパッチャーの
-`Merger.merge(...).return_type`によって削られており、`bot`のリターンが到達不能性を
-運ぶ）。副作用（absurd/reveal/assert-typeの記録、sigilゲート）はルールブロックへ
-移した。63例のエンドツーエンド統合スペックと、strapおよびdependabot-coreのsorbet
-コーパス上でのバイト単位同一の`rigor check`でゲートした。この移行は最初の大きな
-WD3スループット向上ももたらした: dependabot-core（sigが多い20ファイル）1262.6s
-→ 33.4s（約38倍）— ゲートされていないフックは名前付き呼び出しごとにカタログチェーン
-ルックアップ（`scope.type_of`によるディスパッチごとのレシーバー再型付けを含む）を
-実行していた。**スライス5a（ファイルごとの名前集合ゲート + rigor-rspec）を
-2026-06-11に実装**: 最後のWD2 DSL形式 — `dynamic_return file_methods:`はファイル
-パスを受け取るcallableを取り、`(rule, path)`ごとにメモ化され、`methods:`と相互排他
-（1つの名前ゲート、2つのスコープ）で、nilパスはフェイルクローズする。rigor-rspecの
-let束縛`flow_contribution_for`をこれへ移行した（ゲート集合 = `LetScopeIndex#let_names`、
-ブロックの行スコープ`let_block_at`の安全な過剰近似）。エンドツーエンド統合スペックと
-バイト単位同一のデモ + GitLabコーパスでゲートした。
-**rigor-activerecordを2026-06-11に移行 — ブロッカーは解消され、新しいゲート形式は
-不要だった**: 2026-06-11のブロッカー分析は`receivers:`ゲート（Dynamic型のモデル定数が
-打ち破るもの）に固執していたが、**実行時の`methods:`名前ゲートはレシーバー型を一切
-読まない** — ルールブロックはAR自身のAST定数 / `self_type` / `type_of`解決を保つ
-（rigor-sorbetのシェイプ）。ゲート集合はARの4つのパスが型付けできる名前の和集合に
-ちょうど一致する: 静的ファインダー名 ∪ モデルインデックス由来のすべてのスコープ・
-関連・カラム名（+ `column?`述語）— なのでそれでゲートすることは構成上、ゲートされて
-いないフックとバイト単位同一になる。以前に提案されたオプションA（発見された定数を
-Singleton型付けする）とオプションB（ASTをキーとするゲート形式）はどちらも不要で
-あり棄却する。ARの93例のエンドツーエンド統合スペック（差し戻された`receivers:`の
-試みを捕捉したスイート）+ GitLabコーパスでゲートした。**5つのレガシーユーザーが
-すべて移行済み。スライス5b（フックの削除）を2026-06-11に実装**:
-`Plugin::Base#flow_contribution_for`を削除し、両エンジンコレクターのレガシー分岐を
-除去し、`ContributionIndex`のflow集合とlegacy-disables-global-gateルールを除去し、
-フックをまだ定義しているプラグインに対して**ロード時の`ArgumentError`**を上げる
-（静かに一度も呼ばれないというのはサードパーティ作者にとって最悪の失敗モードである）
-— 各レガシーイディオムをそのWD2の後継へ対応づけるCHANGELOGの移行ノートを指し示す。
-ADR-2/ADR-37のステータス行、プラグイン作者スキル、internal-spec、各READMEを一掃した。
-**[ADR-34](../34-toplevel-unresolved-self-call-default/)の未解決の問いを部分的に置換する**: ADR-34はRake/`bin/*`の修正が使用するトップレベルDSL登録メカニズムとして、依然として`flow_contribution_for`を挙げていた。
-**スライス6（単一のノードルールウォーク）を2026-06-11に実装**: エンジン所有の
-`Plugin::NodeRuleWalk`がファイルごとに1回の`each_with_ancestors`パスを行い、一致
-するすべての`(plugin, rule)`へディスパッチする — プラグインごとの`node_file_context`
-はそのルールの前に一度だけ走り、`is_a?`によるノード型マッチングは具象クラスごとの
-メモで保たれ、診断はプラグインごとにバケット化され古いプラグインメジャー順で出力
-される（バイト単位同一）。隔離エンベロープを再現する。WDの表面は完了しており、
-残りの作業は需要駆動である（ノードメジャー再ソートは意図的に取らなかった）。
-アーキタイプ: 熟議型。ステークス: 中〜高（プラグイン契約（contract）とエンジンの最も
-ホットなパスに触れる。構成上は精度中立 — 受け入れゲートはバイト単位同一の診断である）。
+ステータス: **Accepted、2026-06-10**。
 
 根拠: [プラグインアーキテクチャの構造監査
 （2026-06-10）](../../notes/20260610-plugin-architecture-perf-audit/)。これは
 [Mastodon](../../notes/20260604-mastodon-allocation-profile/) /
 [GitLab](../../notes/20260604-gitlab-plugin-contribution-allocation/)のアロケーション
 プロファイルとADR-44の着地を土台としている。
+
+アーキタイプ: 熟議型。ステークス: 中〜高（プラグイン契約（contract）とエンジンの最も
+ホットなパスに触れる。構成上は精度中立 — 受け入れゲートはバイト単位同一の診断である）。
+
+## サマリー
+
+以前に提案されたオプションA（発見された定数をSingleton型付けする）とオプションB（ASTをキーとするゲート形式）はどちらも不要であり棄却する。**[ADR-34](../34-toplevel-unresolved-self-call-default/)を部分的に置き換える**──ADR-34の未解決の問いは、Rake/`bin/*`の修正が使用するトップレベルDSL登録メカニズムとして、依然として`flow_contribution_for`を挙げていた。
+
+WD4が記述するノードメジャーの再ソートは意図的に採用しなかった。診断の順序はプラグインメジャーのままとなる（スライス6）。
 
 ## コンテキスト
 
@@ -286,7 +226,7 @@ activestorage（実行時レシーバー集合）、sorbet（実行時メソッ�
 `NodeContext`を確保する（現状は一致するルールごとに1つ、`plugin/base.rb`
 約L419-427）。プラグインごとの`node_file_context`ビルダーは依然として（plugin, file）
 ごとに一度走る。ルールブロックは依然として自身のプラグイン上で`instance_exec`する。
-診断の順序はプラグインメジャーからノードメジャーへ変わる — ランナーは出力前に
+診断の順序はプラグインメジャーからノードメジャーへ変わる（採用せず；§ サマリーを参照） — ランナーは出力前に
 ファイルごとのプラグイン診断をソートし（下流ですでに位置でソートされている）、出力を
 安定に保つ。
 
@@ -368,6 +308,7 @@ cwd=rigorはプラグインの相対パス発見を壊す）、（c）stackprof�
 
 ## 他のADRとの関係
 
+- **ADR-11** — `rigor-sorbet`の契約サーフェスは`flow_contribution_for`に対して書かれていた；スライス4により`dynamic_return` / `narrowing_facts`へ移行した。ADR-11 §「プラグイン契約サーフェス」にその記録がある。
 - **ADR-2 / ADR-37** — インターフェース分離の弧を完成させる。ADR-2の「Flow
   Contribution Bundle」の呼び出しごとフックは置き換えられる（`FlowContribution`
   キャリア自体はマージャーの交換型として残る）。

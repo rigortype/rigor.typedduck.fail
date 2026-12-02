@@ -3,24 +3,24 @@ title: "ADR-36 — マクロ基層のネストしたクラスemitティア（Man
 description: "rigortype/rigor docs/adr/36-mangrove-enum-nested-class-emission.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/adr/36-mangrove-enum-nested-class-emission.md"
 sourcePath: "docs/adr/36-mangrove-enum-nested-class-emission.md"
-sourceSha: "9328130386b791528fb19edc5bbe4112b0aefb81079cfd5cae389e40eac259be"
-sourceCommit: "db7b23d42e9b47560438b67dfe16d53e03f70575"
+sourceSha: "0f5300d7357c9422b95e90c81d0a0544685d33958125e4e5fd211d761d289cd5"
+sourceCommit: "56b1b2e9fc99c4ddb90fb741f2885c63bbf5a5b4"
 sourceDate: "2026-09-10T04:39:46+09:00"
 translationStatus: "translated"
 sidebar:
   order: 4036
 ---
 
-ステータス: **Accepted, 2026-05-30; Slice A implemented.**
-
-> **命名注記（2026-06-13）:** [ADR-60 WD2](../60-pre-freeze-plugin-contract-consolidation/)は、`Macro::NestedClassTemplate`の`name_arg_position:`キーワード（以下に示す）を、その兄弟値オブジェクトに合わせて`symbol_arg_position:`にリネームしました;古いキーワードは`ArgumentError`を上げるようになりました。バインディング形状: [`macro-substrate.md`](../../internal-spec/macro-substrate/)。
-
-[ADR-16](../16-macro-expansion/)のマクロ展開基層（substrate）を、クラスレベルのDSLブロックから（メソッドだけでなく）**ネストしたサブクラス**を生成する新しいティアで拡張するという決定を記録する。動機となったのは[Mangrove](https://github.com/kazzix14/mangrove)の`Enum` DSLである。Mangroveサポートのうち出荷可能で契約（contract）の範囲内にある部分（アンラップ呼び出しサイトでのキャリア（carrier）ジェネリックなインスタンス化）は`plugins/rigor-mangrove`として別途ランディングした。このADRは、今日のプラグイン契約が表現できなかった部分をスコープする。
-
-**Slice A実装済み（2026-05-30）:** `Plugin::Macro::NestedClassTemplate`（マニフェストスロット`nested_class_templates:`）と`SyntheticMethodScanner`内のスキャナパスを追加した。これは、`receiver_constraint`を`extend`するクラス上の`<block_method> do … end`ブロック内の各`variant <Const>, <Type>`行について、バリアントサブクラス名を記録し（よって`Environment#class_known?`がそれを解決する → 定数参照 + `meta_new`経由の`.new`ディスパッチ）、既存の`SyntheticMethodIndex`を通じてリテラル定数のペイロード型を返す`#inner`リーダーを合成する。`Mangrove::Enum`のために`rigor-mangrove`へ配線した。`Shape::Circle.new(1.0).inner`はいまや`Float`と型付けされる。**保留（WD3の上限）:** `sealed`な親ファクト（fact）+ `is_a?`によるバリアント横断の網羅的ナローイング（narrowing）。これには合成クラスの階層を`Environment#class_ordering`へスレッディングする必要がある。また、非定数な内部シェイプ（shape、シェイプハッシュ）も保留で、今日は`Dynamic[Top]`へ退化する。
+ステータス: **Accepted、2026-05-30**。
 
 基礎調査:
 [`docs/notes/20260530-mangrove-library-survey.md`](../../notes/20260530-mangrove-library-survey/)。
+
+## サマリー
+
+> **命名注記（2026-06-13）:** [ADR-60 WD2](../60-pre-freeze-plugin-contract-consolidation/)は、`Macro::NestedClassTemplate`の`name_arg_position:`キーワード（以下に示す）を、その兄弟値オブジェクトに合わせて`symbol_arg_position:`にリネームしました;古いキーワードは`ArgumentError`を上げるようになりました。バインディング形状: [`macro-substrate.md`](../../internal-spec/macro-substrate/)。
+
+[ADR-16](../16-macro-expansion/)のマクロ展開基層（substrate）を、クラスレベルのDSLブロックから（メソッドだけでなく）**ネストしたサブクラス**を生成する新しいティアで拡張するという決定を記録する。動機となったのは[Mangrove](https://github.com/kazzix14/mangrove)の`Enum` DSLである。
 
 ## コンテキスト
 

@@ -3,17 +3,19 @@ title: "ADR-33 — MCPサーバーのパッケージング"
 description: "rigortype/rigor docs/adr/33-mcp-server.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/adr/33-mcp-server.md"
 sourcePath: "docs/adr/33-mcp-server.md"
-sourceSha: "c5de6a5e3788fd0ab3ecf505bfe9b5007870f65c0857152be00e49e21a7ff15d"
-sourceCommit: "543cb31f361057b3e6021301e40b3d9dc7eb2f63"
+sourceSha: "b6dfa3e68001cfb8a5b139717977edb0d8093d2044d36aa78dec995d2267635b"
+sourceCommit: "56b1b2e9fc99c4ddb90fb741f2885c63bbf5a5b4"
 sourceDate: "2026-09-10T04:47:52+09:00"
 translationStatus: "translated"
 sidebar:
   order: 4033
 ---
 
-ステータス: **Accepted（2026-05-27）; v0.1.10で実装**。WD10（`skills/`の提供）は2026-11-27にAcceptedとなった。
+ステータス: **Accepted、2026-05-29**。
 
-`rigor mcp --transport stdio`サブコマンドが、7つのツール — `rigor_check`、`rigor_type_of`、`rigor_triage`、`rigor_annotate`、`rigor_sig_gen`、`rigor_explain`、`rigor_coverage` — を公開する純Ruby製のJSON-RPC 2.0 MCPサーバーを出荷する;`rigor_lens`はv0.4.4でこれらに加わった。HTTPトランスポートとセッションごとの環境キャッシュは保留のままである。サーバーが何を話し何を提供するかは[`docs/internal-spec/mcp.md`](../../internal-spec/mcp/)で仕様化されており、そちらが拘束する;本ADRは理由を保持する。
+## サマリー
+
+サーバーが何を話し何を提供するかは[`docs/internal-spec/mcp.md`](../../internal-spec/mcp/)で仕様化されており、そちらが拘束する;本ADRは理由を保持する。
 
 ## コンテキスト
 
@@ -85,10 +87,10 @@ ADR-0のゼロランタイム依存スタンスが拘束力を持つ。MCP stdio
 根拠:
 
 - **時代（era）状態を持たない**。仕様は、二重時代サーバーの`initialize`は「stdioプロセスにスコープされた」レガシーセマンティクスを選択すると述べており、その後のモダンリクエストを失敗させることは要求していない。各リクエストから時代を読み取ることで、サーバーはWD7が残したのと同様にステートレスに保たれ（セッション`--config`デフォルトが依然として唯一のプロセス状態である）、先行するリクエストのせいでリクエストを誤ルーティングすることがない。`_meta`に`io.modelcontextprotocol/protocolVersion`を設定するレガシーリビジョンはないため、バージョンフィールドは推測なしに時代を分離する。
-- **レガシー応答は`2024-11-05`にとどめる**。 2025-11-25が最新のレガシーリビジョンであり、クライアントはそれを要求してレガシーパスに到達できる（遅い起動で`server/discover`プローブがタイムアウトしたときにClaude Codeがこれを行う）。Rigorが提供するものの中に新しいレガシーリビジョンを必要とするものはない: どのツールも`title`、`outputSchema`、`structuredContent`、またはアノテーションを使用しない。応答を引き上げると、得られるケイパビリティがないまま、すべてのレガシークライアントが見るものを変えてしまう。
+- **レガシー応答は`2024-11-05`にとどめる**。2025-11-25が最新のレガシーリビジョンであり、クライアントはそれを要求してレガシーパスに到達できる（遅い起動で`server/discover`プローブがタイムアウトしたときにClaude Codeがこれを行う）。Rigorが提供するものの中に新しいレガシーリビジョンを必要とするものはない: どのツールも`title`、`outputSchema`、`structuredContent`、またはアノテーションを使用しない。応答を引き上げると、得られるケイパビリティがないまま、すべてのレガシークライアントが見るものを変えてしまう。
 - **2026-07-28の下でも`ping`には依然として応答する**（同リビジョンでは廃止されたが、ADR-5により、依然としてpingを打つクライアントが接続を維持できるようにする）。
 - **必須のクライアントケイパビリティはない**。すべてのツールが読み取り専用であるため（WD5）、elicitationもsamplingも必要とせず、`-32021`は決して送信されない。
-- **`capabilities.extensions`が#3402のための継ぎ目である**。 `server/discover`はWD10が`io.modelcontextprotocol/skills`を追加するまでこのキーを省略していた。Tasksとelicitationは対象外のままにする（#3402 §「Decided against, for now」）。
+- **`capabilities.extensions`が#3402のための継ぎ目である**。`server/discover`はWD10が`io.modelcontextprotocol/skills`を追加するまでこのキーを省略していた。Tasksとelicitationは対象外のままにする（#3402 §「Decided against, for now」）。
 
 ### WD10 — Skills拡張機能を通じてgem自身の`skills/`を提供する
 
@@ -98,7 +100,7 @@ ADR-0のゼロランタイム依存スタンスが拘束力を持つ。MCP stdio
 
 `skills/`は単一のソースにとどまる。非ClaudeエージェントはAgent Skills形式で直接それを読み取り、MCPサーフェスはそれのビューであって、決して2つ目のコピーではない。
 
-**サーフェス**。 [`mcp.md` § Skills](../../internal-spec/mcp/#skills)で完全に仕様化されている。2026-07-28の下でのみ提供される（WD9）。レガシーの`initialize`ケイパビリティは`{"tools": {"listChanged": false}}`のままとなり、以下のメソッドに対するレガシーリクエストは`-32601`を得る。
+**サーフェス**。[`mcp.md` § Skills](../../internal-spec/mcp/#skills)で完全に仕様化されている。2026-07-28の下でのみ提供される（WD9）。レガシーの`initialize`ケイパビリティは`{"tools": {"listChanged": false}}`のままとなり、以下のメソッドに対するレガシーリクエストは`-32601`を得る。
 
 - `server/discover`は`capabilities.resources: {}`と`capabilities.extensions["io.modelcontextprotocol/skills"]: {}`を宣言する。この拡張機能は`resources`ケイパビリティを要求する。`directoryRead`は宣言されない: すべてのエントリーが完全なマニフェストを運ぶため、クライアントがディレクトリを一覧表示する必要はない。
 - `skills/list`はスキルごとに1エントリーを返す: `uri`（`skill://<name>/SKILL.md`）、`frontmatter`（SKILL.mdのYAMLフロントマターをパースして変更せずそのまま渡したもの）、および`resources`（提供されるすべてのファイルの`{uri, digest: "sha256:<hex>", size}`としての完全なマニフェスト）。結果は`resultType`、`ttlMs`、および`cacheScope: "public"`を運ぶ。18個のスキルは1ページに収まるため`nextCursor`は決して送信されず、サーバーが発行していない`cursor`は`-32602`を得る。
@@ -108,7 +110,7 @@ ADR-0のゼロランタイム依存スタンスが拘束力を持つ。MCP stdio
 
 ダイジェストとサイズはプロセスが提供するバイト列から計算され、サイズはUTF-8バイト長である。クライアントは各ファイルをマニフェストに対して検証し、フロントマターを読み取ったSKILL.mdに対して検証するため、ファイルのある読み取りから構築されたマニフェストと後の読み取りから提供されたコンテンツは、インプレース編集の後に検証に失敗する。したがってサーバーはプロセスあたり1回、最初のskillsまたはresourcesリクエスト時に提供セットを読み取り、以降すべてのリクエストにその凍結スナップショットから提供する。discoverとツール呼び出しは決してそれを読まない。2026-11-27時点で提供セットは39ファイル、約310 KBであった。
 
-**ゲート**。 3つの新しいスペック:
+**ゲート**。3つの新しいスペック:
 
 - すべてのマニフェストエントリーのダイジェストとサイズが、それに対して`resources/read`が返すバイト列と一致し、すべてのエントリーの`frontmatter`がそのSKILL.mdのフロントマターと等しいこと。
 - 実際の`skills/`ツリーに対してClaude Codeのクライアント制限が成り立つこと: サーバーあたり最大100スキル、ファイルあたり100,000バイト、スキルあたり400,000バイト。これらは仕様の512ファイル / 16 MiBより厳しい。Claude Codeのページはスキャンするスキルのサイズ制限を述べており、警告するかどうかは述べていない。スキルをスキャンしない`rigor mcp`に対してこれらをピン留めすること、およびKBを1,000バイトとして読むことの双方がより厳格な解釈である。現在最大のスキルである`rigor-project-init`は7ファイルで74,792バイト、最大のファイルは21,646バイトである。
@@ -120,7 +122,7 @@ Claude Codeの制限はクライアントのものであり変更され得る。
 
 **（b）デフォルトでオン; `rigor mcp --no-skills`でオフにする**。スキルの提供はケイパビリティを追加する。ツールもレガシー応答も一切変更せず、この拡張機能を実装していないクライアントはそれを無視する。フラグの背後に置くと、最も恩恵を受けるユーザー（ローカルにスキルをインストールしたことがないユーザー）は決してそれらを目にしないことになる。サーバーをツール専用にしたいユーザーには`--no-skills`があり、これは`capabilities.resources`もドロップする。Claude Codeユーザーはクライアント側で`Skill(mcp__rigor__*)`を拒否することもできる。それでもこれはユーザーが変化を目にするデフォルトであるため、決定されるのではなく尋ねられた。
 
-**（c）スキル外へのリンクはGitHub URLになり、ゲートが新しいものを止める**。 `skills/rigor-plugin-review/SKILL.md`は3つの拘束仕様を`../../docs/internal-spec/*.md`としてリンクしている。gemは`docs/internal-spec/`を出荷しないため、インストールされたgem内ではリンクはすでにどこにも繋がっておらず、MCP経由では`skill://`に対して何にも解決しない。`rigor docs`はマニュアルとハンドブックのみを提供する（ADR-74）ため、代わりにはなれない。リンクは`https://github.com/rigortype/rigor/blob/master/docs/internal-spec/<file>.md`（スキルがWebフォールバックですでに使っている形式）になる。上記の相対リンクゲートが4つ目の着地を止める。`master`リンクはインストールされたgemより新しい契約を記述し得るが、プラグイン契約はページ自体の中でバージョニングされており、それが読み手のチェックとなる。
+**（c）スキル外へのリンクはGitHub URLになり、ゲートが新しいものを止める**。`skills/rigor-plugin-review/SKILL.md`は3つの拘束仕様を`../../docs/internal-spec/*.md`としてリンクしている。gemは`docs/internal-spec/`を出荷しないため、インストールされたgem内ではリンクはすでにどこにも繋がっておらず、MCP経由では`skill://`に対して何にも解決しない。`rigor docs`はマニュアルとハンドブックのみを提供する（ADR-74）ため、代わりにはなれない。リンクは`https://github.com/rigortype/rigor/blob/master/docs/internal-spec/<file>.md`（スキルがWebフォールバックですでに使っている形式）になる。上記の相対リンクゲートが4つ目の着地を止める。`master`リンクはインストールされたgemより新しい契約を記述し得るが、プラグイン契約はページ自体の中でバージョニングされており、それが読み手のチェックとなる。
 
 **（d）遅い起動: サーバー変更なし; `rigor`を直接実行するよう文書化する**。 #3404のスモークテストで見られたフォールバックは、2026-11-27にこのマシンで計測された:
 
@@ -132,14 +134,14 @@ Claude Codeの制限はクライアントのものであり変更され得る。
 - `server/discover`、`skills/list`、`skills/get`、および`resources/read`が`rigor/cli`もエンジンもロードしないことをスペックがピン留めする;
 - マニュアルと`rigor-mcp-setup`は、`bundle exec`、`nix develop`、または`npx`経由ではなく、インストールされた`rigor`（miseのshimまたはgemのbinスタブ）を起動するよう述べる。Claude Codeのトラブルシューティング助言は、下回るべき起動時間として3秒を挙げている。そのドキュメントは、`MCP_PROTOCOL_NEGOTIATION`が未設定の場合「stdioサーバーへの問い合わせを7日間スキップし得る」（例えばサーバーが問い合わせ後に終了した後）と述べている。レガシー接続には決してスキルが提示されないため、ドキュメントは確認方法（`/mcp`ページのProtocol行）と再プローブ方法（`MCP_PROTOCOL_NEGOTIATION=auto`、その後Reconnect）も述べる。
 
-**（e）重複: 検出せず、文書化する**。 `skills/`をローカルにインストールし、かつ`rigor mcp`にも接続しているユーザーは、Claude Code上で各スキルを`rigor-next-steps`と`rigor:rigor-next-steps`として2回見ることになる。Claude Codeのドキュメントは両者間の優先順位について何も述べていない。サーバーはクライアントのローカルスキルを見ることができず、それらを提供しないようにすることはそれらが意図されているユーザーを罰することになる。ドキュメントは次のように述べる:
+**（e）重複: 検出せず、文書化する**。`skills/`をローカルにインストールし、かつ`rigor mcp`にも接続しているユーザーは、Claude Code上で各スキルを`rigor-next-steps`と`rigor:rigor-next-steps`として2回見ることになる。Claude Codeのドキュメントは両者間の優先順位について何も述べていない。サーバーはクライアントのローカルスキルを見ることができず、それらを提供しないようにすることはそれらが意図されているユーザーを罰することになる。ドキュメントは次のように述べる:
 
 - Claude CodeがMCPスキルを提供する場所（ターミナル、JetBrains、およびローカルのDesktopセッション）ではMCPコピーを保持し、そこのローカルコピーを削除する;
 - その他のすべてのエージェント、およびMCPスキルを提供しないClaude Codeサーフェス（クラウドセッション、`claude -p`、`claude remote-control`サーバーモード、GitHub Actions、およびAgent SDK）ではローカルインストールを保持する。
 
 各スキルの「バージョンに一致するコピーを読み込む」ステップは残る。MCPで提供されるコピーにとってはno-opであり、ローカルのものには依然として必要であり、1つのソースが双方に提供する。
 
-**(f) `resources/list`は提供されるファイルを列挙する**。 `resources`を宣言すると`resources/list`が必須になり、2026-07-28仕様は答えが現在利用可能なリソースであると述べている。空リストも許容するが、スキルファイルは利用可能であり、それらの`resources/list`メタデータ（`mimeType: text/markdown`、フロントマターからの`name`と`description`）に関するSkills仕様のガイダンスはそれらがそこに現れることを前提としている。コストとして、Claude Codeの`@`メニューのようにリソースを表示するクライアントが`rigor`の下に約40個のMarkdownファイルを表示する。空リストにすれば仕様の文言を満たしつつそのノイズを避けられるが、このWDは正直なリストを取る。
+**(f) `resources/list`は提供されるファイルを列挙する**。`resources`を宣言すると`resources/list`が必須になり、2026-07-28仕様は答えが現在利用可能なリソースであると述べている。空リストも許容するが、スキルファイルは利用可能であり、それらの`resources/list`メタデータ（`mimeType: text/markdown`、フロントマターからの`name`と`description`）に関するSkills仕様のガイダンスはそれらがそこに現れることを前提としている。コストとして、Claude Codeの`@`メニューのようにリソースを表示するクライアントが`rigor`の下に約40個のMarkdownファイルを表示する。空リストにすれば仕様の文言を満たしつつそのノイズを避けられるが、このWDは正直なリストを取る。
 
 ## 却下された代替案
 

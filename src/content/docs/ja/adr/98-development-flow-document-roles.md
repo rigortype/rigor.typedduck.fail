@@ -3,14 +3,14 @@ title: "ADR-98 — 開発フロー文書の役割: ハンドオフ、issue、変
 description: "rigortype/rigor docs/adr/98-development-flow-document-roles.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/adr/98-development-flow-document-roles.md"
 sourcePath: "docs/adr/98-development-flow-document-roles.md"
-sourceSha: "0305d66668b3f9ea10da5bd034717f383e4a15f32fd1f2bda4a730b69aacf706"
-sourceCommit: "2d66acadc4b2f6a7bd12f4b731d28b396c355af8"
+sourceSha: "767bdaed23d1a4aa66803132c58d1072f9968e8c7f35aa2702a7f2eadc6ca79b"
+sourceCommit: "56b1b2e9fc99c4ddb90fb741f2885c63bbf5a5b4"
 translationStatus: "translated"
 sidebar:
   order: 4098
 ---
 
-ステータス: **Accepted、2026-07-17——実装済み**。バックログはGitHub Issuesへ移る（項目ごとの判定を経て45件のissueを移行、トリアージ語彙＋`area:*`ラベルを作成、`v0.3.0` / `v1.0.0`のMilestoneを開設）。`docs/ROADMAP.md`は**削除**される。`docs/CURRENT_WORK.md`は全置換のセッションハンドオフになる（その日のうちに75,344 → 約4,100バイト、2回の書き直し）。`CHANGELOG.md`は変更なし。エンジニアリングスキルの構成はルートの`CONTEXT.md`用語集とともに`docs/agents/`のもとに着地する。`make docs-check`のもとで`spec/docs/agent_index_spec.rb`にゲートされる。
+ステータス: **Accepted、2026-07-17**。
 
 根拠: 両ファイルの同日の解剖（下記）と、[ADR-97](../97-adr-index-budgets/)の2つの基準——本ADRはそれをインデックスエントリーからフロー文書そのものへと拡張する。
 

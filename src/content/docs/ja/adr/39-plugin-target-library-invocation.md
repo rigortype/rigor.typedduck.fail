@@ -3,15 +3,17 @@ title: "ADR-39 — プラグインはターゲットライブラリの安全な�
 description: "rigortype/rigor docs/adr/39-plugin-target-library-invocation.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/adr/39-plugin-target-library-invocation.md"
 sourcePath: "docs/adr/39-plugin-target-library-invocation.md"
-sourceSha: "43e16ef7c2115cc17bde57e9c255f40dc06d3bb8c9721faadb8258966325b4a2"
-sourceCommit: "2d66acadc4b2f6a7bd12f4b731d28b396c355af8"
+sourceSha: "b73d547aac065781c074afc4c8f613673bddda8509b9e73ac7e7daa2346b64f6"
+sourceCommit: "56b1b2e9fc99c4ddb90fb741f2885c63bbf5a5b4"
 sourceDate: "2026-10-16T08:37:03+09:00"
 translationStatus: "translated"
 sidebar:
   order: 4039
 ---
 
-ステータス: **Accepted, 2026-06-02.**ルールとハーネスは実装され、検証済みです: `Rigor::Plugin::Inflector`（スライス2）は許可リスト + rescueハーネスを通して実際の`ActiveSupport::Inflector`を呼び出し、**組み込みの近似を一切持ちません**（近似は誤ったファクトを発行する → 偽陽性;gemが不在のときは例外を投げ、呼び出し側の分離境界が沈黙に劣化する）。そして3つのコンシューマー——`rigor-actionpack`・`rigor-activerecord`・`rigor-rails-routes`（スライス4）——がそれへ移行され、手書きの語形変化が削除されました。各プラグインのゴールデンマスター統合スペック**および**2つの主要なOSSコーパス（RedmineとMastodonの`app + lib`のrails-routes診断が前後でバイト単位同一）に対して、振る舞いを保存することが検証されました。フォローアップ監査が同じルールをさらに2つの語形変化の再実装（`rigor-actionmailer`のビューパス`underscore`、`rigor-factorybot`のファクトリー`camelize`）と、語形変化以外のケースにも適用しました——`rigor-rspec-rails`は今や`have_http_status(:symbol)`を、ベンダー化されたスナップショットではなく**実際の`Rack::Utils::SYMBOL_TO_STATUS_CODE`**に対して検証します（Rackが不在のときは辞退）。これは、このルールが語形変化を超えて、プラグインがさもなければ近似していたであろう任意のターゲットライブラリの*ファクト*（データテーブル）へ一般化することを確認します。**延期（フォローオン）:**スライス3（プロジェクト独自の語形変化のための`config/initializers/inflections.rb`の静的取り込み——デフォルトのActiveSupportルールセットが既に一般的なケースをカバーしている;長命なLSPプロセスにおけるプロジェクト横断のカスタムルール分離が未解決の設計ポイント）、`Ruby::Box`分離レイヤー（スライス5——ターゲットライブラリ呼び出しのために**第一優先で選ばれた**分離;§「ターゲットライブラリ呼び出しの分離」を参照）、および正確なバージョンのプロビジョニングフォールバック（バージョン間の振る舞いの差が観測された場合にのみ）。
+ステータス: **Accepted、2026-06-02**。
+
+## サマリー
 
 Rigorプラグインが、エンジンが定数畳み込みのために既に使っているのと同じ境界づけられたハーネスを通して、**ターゲットとするライブラリの純粋で許可リストに載ったメソッドをロードして呼び出す**ことを許す決定を記録します。これは、PHPStan拡張が解析対象アプリケーションのオートローダー内部で動作し、実際のフレームワーククラスを呼び出す方法のRuby版です。ルールは意図的に狭い: *信頼されたターゲットライブラリの*純粋メソッドの呼び出しを許可しますが、ADR-2の*解析対象アプリケーション自身の*コードを実行することの禁止は**緩めません**。
 

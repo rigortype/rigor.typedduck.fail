@@ -3,15 +3,15 @@ title: "ADR-105 — PRの着地フロー: 逐次マージとchangelogフラグ�
 description: "rigortype/rigor docs/adr/105-pr-landing-flow.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/adr/105-pr-landing-flow.md"
 sourcePath: "docs/adr/105-pr-landing-flow.md"
-sourceSha: "b582b4beefda8876269ff9e83ba18a608f6fc6ad1f1979a174d89aef8ee9eaa8"
-sourceCommit: "2d66acadc4b2f6a7bd12f4b731d28b396c355af8"
+sourceSha: "bdd1176c394b15b1594406213480b449694dbd165403cb41aea11f9702b7707f"
+sourceCommit: "56b1b2e9fc99c4ddb90fb741f2885c63bbf5a5b4"
 sourceDate: "2026-10-19T02:22:39+09:00"
 translationStatus: "translated"
 sidebar:
   order: 4105
 ---
 
-ステータス: **Accepted、2026-09-01**。両方の半分がこのADRとともに着地する: 逐次着地の規範は`AGENTS.md`の§「Commit and PR Etiquette」にあり、`changelog.d/`のフラグメントの機構はここで出荷される（ディレクトリ、ゲート`spec/docs/changelog_fragments_spec.rb`、そして`rigor-release-prep`スキルの統合ステップ）。[PR #500](https://github.com/rigortype/rigor/pull/500)の`merge=union`属性は、リリース準備時の保険として保持される;それが符号化していた期待は以下で訂正される。
+ステータス: **Accepted、2026-09-01**。
 
 ## コンテキスト
 

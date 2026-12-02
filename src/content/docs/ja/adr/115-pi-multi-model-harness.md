@@ -3,16 +3,20 @@ title: "ADR-115 — piによるマルチモデルエージェントハーネス�
 description: "rigortype/rigor docs/adr/115-pi-multi-model-harness.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/adr/115-pi-multi-model-harness.md"
 sourcePath: "docs/adr/115-pi-multi-model-harness.md"
-sourceSha: "4ddaa42d47afac6a7c0612306c0f188c63313c3ea1f1b7c5dcfc52169dab704d"
-sourceCommit: "2d66acadc4b2f6a7bd12f4b731d28b396c355af8"
+sourceSha: "f47bd7d82d5a0bbb3170339eab16cf081ba9f2fae19d39cb00342a58a82bd97e"
+sourceCommit: "56b1b2e9fc99c4ddb90fb741f2885c63bbf5a5b4"
 translationStatus: "translated"
 sidebar:
   order: 4115
 ---
 
-ステータス: **提案（Proposed）、2026-09-21**。Rigor自身の開発フロー（および後のSteins）を対象とした、pi.devベースのロール拘束型マルチモデルハーネスの恒常的な形状を記録する。`agents/pi-harness/`の下の薄いスタブがこの修正とともに着地する;決定は並列受け入れパス（WD6）が一度機能するまでProposedのまま留まる。
+ステータス: **Accepted、2026-12-02**。
 
-根拠: [`docs/notes/20260921-takt-trial-setup.md`](../../notes/20260921-takt-trial-setup/)（#1090 / PR #1144におけるTAKTトライアルセットアップ＋結果）。
+根拠: [`docs/notes/20260921-takt-trial-setup.md`](../../notes/20260921-takt-trial-setup/)（#1090 / PR #1144におけるTAKTトライアルセットアップ＋結果）。2026-12-02にメンテナーにより承認（#3506）。
+
+## サマリー
+
+Rigor自身の開発フロー（および後のSteins）を対象とした、pi.devベースのロール拘束型マルチモデルハーネスの恒常的な形状を記録する。v1の成功基準であり続けるWD6のエンドツーエンド実行に先立ち、2026-12-02に承認された。
 
 ## コンテキスト
 

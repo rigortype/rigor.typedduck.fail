@@ -3,8 +3,8 @@ title: "Rigor LSP: エディタ統合"
 description: "rigortype/rigor docs/manual/09-editor-integration.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/manual/09-editor-integration.md"
 sourcePath: "docs/manual/09-editor-integration.md"
-sourceSha: "397f733a462427d3a32de285924e41a196af723537a48e89a4df93302de5c6c0"
-sourceCommit: "8f295a1cc741bf669bf177f8ed09332fdaf59410"
+sourceSha: "4f997113a8d41e85d34a9e972f3db63f01a2ca81da4281ec2e6ec6821f3e742c"
+sourceCommit: "56b1b2e9fc99c4ddb90fb741f2885c63bbf5a5b4"
 sourceDate: "2026-11-04T06:59:57+09:00"
 translationStatus: "translated"
 sidebar:
@@ -20,13 +20,18 @@ sidebar:
 | LSPメソッド | 動作 |
 |---|---|
 | `textDocument/didOpen` / `didChange` / `didClose` | インクリメンタル同期（`TextDocumentSyncKind::Incremental`）: `didChange`は範囲編集を運び、キーストロークごとに文書全体を再送・再パースする代わりに、サーバーがすでに保持しているバッファへスプライスされる。位置はUTF-16コードユニットオフセットとして読まれる（`positionEncoding: "utf-16"`）ので、絵文字などの非BMP文字は2つとして数えられる。全文変更の形式も引き続きサポートされる。 |
-| `textDocument/publishDiagnostics` | `didChange`のたびにプッシュ、200msデバウンス。重要度 / ルール / ソースはRigorの診断分類に直接対応。 |
+| `textDocument/publishDiagnostics` | `didChange`のたびにプッシュ、200msデバウンス。重要度 / ルール / ソースはRigorの診断分類に直接対応;ルールは修飾IDであり、プラグインの診断では`rigor check`が出力するのと同じく`plugin.<id>.<rule>`となる。 |
 | `textDocument/hover` | 型認識Markdown。ノードクラスごとのディスパッチで、メソッド呼び出しはレシーバー型+RBSシグネチャ、定数はFQN+シングルトン型+定義パス、ローカルはナローイング（narrowing）された型+バインド位置、`Refined` / `Difference`キャリア（carrier）には正規リファインメント（refinement、篩型とも）名（`non-empty-string`、…）を表示。 |
 | `textDocument/completion` | `.`の後のメソッド補完（推論レシーバー型で動作）、`::`の後の定数パス補完。複合レシーバー（Union → メソッドの積集合、Tuple / HashShape → 祖先名前的、Refined → 基底名前的）を処理。パースリカバリーセンチネルにより、編集中の`obj.` / `Foo::バッファが動作する。 |
 | `textDocument/documentSymbol` | Prism ASTからのアウトラインツリー: ネストを含む`class` / `module` / `def`。 |
+| `textDocument/inlayHint` | [推測された型とパラメーター名](#inlay-hints)をインライン表示: ローカルが最初に代入される位置の型、ブロックパラメーターの型、シグネチャのない`def`の戻り値型、および位置引数の前のパラメーター名。 |
+| `textDocument/codeAction` | Rigorの診断に対する[クイックフィックス](#code-actions): その行またはファイル内で抑制するか、そのルールのドキュメントを開く。何も宣言していないメソッドに対しては、推測されたシグネチャを`sig/`へ書き込むリファクタリング。 |
+| `workspace/executeCommand` | クイックフィックスが使用する唯一のコマンド`rigor.server.openRuleDocumentation`を実行。 |
 | `workspace/didChangeWatchedFiles` | セッションごとの`Environment` + `Cache::Store`キャッシュを無効化し、保存済みファイルが再伝播するようにする。 |
-| `workspace/didChangeConfiguration` | 同様に`.rigor.yml` / `Gemfile.lock`等を再読み込みする。 |
+| `workspace/didChangeConfiguration` | 同様に`.rigor.yml` / `Gemfile.lock`等を再読み込みし、[エディター設定](#editor-settings)を置き換えてから、開いているファイルをそれらの設定で再発行する。 |
 | `window/showMessage` | [設定警告](../03-configuration/)ごとに1つの警告 ── 効力のないキーやどのルールも名指ししない`disable:`トークンなど、`rigor check`がSTDERRに出力する行。`initialized`時に送信され、保存後は`.rigor.yml`の再読み込みで警告セットが変化した場合にのみ再送される。 |
+
+サーバーが送信するすべての位置 —— 診断、ホバー範囲、シンボル、選択範囲、インレイヒント、編集 —— はUTF-16コード単位を数えており、サーバーが読み取るすべての位置も同様です。`rigor check`は列をバイト数として出力するため、`x = "あ😀".foo`はあちらでは`foo`を15列目、サーバーからはUTF-16文字で10（0始まり）として報告します。VS Code拡張機能の`rigor: check`タスクは、実行終了時にディスク上のファイルに対して各列を変換します。問題マッチャーは変換できないため、`$rigor`マッチャーで実行される`tasks.json`エントリーや、`rigor check`テキストを読むその他のマッチャーは、行内の非ASCIIテキストに続く所見を右にずらしすぎて配置してしまいます。
 
 ## 前提条件
 
@@ -153,6 +158,69 @@ Rubyバッファでアタッチするには`M-x eglot`を実行します。プ�
 
 プロジェクトの`Gemfile`に`rigortype`を追加した古いインストールを使用している場合は、接続リストを`'("bundle" "exec" "rigor" "lsp")`に変更します。
 
+## <a id="editor-settings"></a>エディター設定
+
+個人の表示設定はチーム全体で共有される`.rigor.yml`ではなく、エディターからサーバーへ渡されます。サーバーはそれらを`initialize`の`initializationOptions`とすべての`workspace/didChangeConfiguration`内の`rigor`セクションから読み取り、再起動なしに開いているファイルへ適用します。
+
+ここで設定できるのは表示のみであり、Rigorが何を解析するかは決して変わりません: 同じファイルはどのエディターでも同じ診断を得られ、`rigor check`が真実であり続けます。
+
+| キー | 値 | 効果 |
+|---|---|---|
+| `diagnostics.minimumSeverity` | `"error"`、`"warning"`、`"info"`、`"hint"`（デフォルト） | エディターに送信される最も低い重要度の診断。残りはそのエディター内でのみ非表示になります。 |
+| `inlayHints` | [種類](#inlay-hints)から`true` / `false`へのオブジェクト | 各インレイヒントの種類を切り替えます;省略された種類はオンです。プロジェクトの設定が種類をオフにしている場合、エディター側でオンに戻すことはできません。 |
+
+この表にないキーや誤った型の値は無視され、サーバーの出力（エディターのLSPログに表示されるSTDERR）の1行に名前が記録され、すでに有効な値が維持されます;他のキーは引き続き適用されます。ホバーの詳細度設定はまだありません: ホバーの形式は1つだけです。
+
+このセクションは`{ "rigor": { ... } }`としても単独でも送信できます。`workspace/didChangeConfiguration`を送信するクライアントは、`initializationOptions`だけでなくそこにもこのセクションを含めなければなりません: それを含まないプッシュは設定をデフォルトにリセットします（一例としてEglotは接続時に`{}`を送信します）。nvim-lspconfigでの例:
+
+```lua
+lspconfig.rigor.setup({
+  init_options = { rigor = { diagnostics = { minimumSeverity = "warning" } } },
+  settings = { rigor = { diagnostics = { minimumSeverity = "warning" } } },
+})
+```
+
+VS Code拡張機能は自身の`rigor.diagnostics.minimumSeverity`および`rigor.inlayHints.*`設定を、フォルダごとにそれぞれの値で送信します。
+
+## <a id="inlay-hints"></a>インレイヒント
+
+サーバーは`textDocument/inlayHint`に対して4種類のヒントを返します。各種類はオンにされるまでオフです: サーバーはリクエストごとに一度に1つずつファイル全体を型付けするため、大きなファイルではエディターが独自に送信するリクエスト（開いたとき、編集後、スクロール時）によってホバーや補完が数秒間待たされることがあります。
+
+| 種類 | 例 |
+|---|---|
+| `variableTypes` | `home = ENV["HOME"]` → `home: String?` |
+| `blockParameterTypes` | `"ruby".then { \|name\| … }` → `name: String` |
+| `returnTypes` | `def label = ENV.fetch("L")` → `def label -> String` |
+| `parameterNames` | `"abc".center(10, "*")` → `width: 10, pad_string: "*"` |
+
+ヒントはRigorが証明したことを述べるため、分からない箇所には何も表示しません: `untyped`値や`untyped`部分を含む値への型ヒントはなく、リテラルや`X.new`が代入されたローカルへのヒントもなく、RBSやインラインの`#:` / `# @rbs`アノテーションがすでに宣言している`def`へのヒントもなく、単一の引数、すでにパラメーターと同じ名前の引数、インデックス呼び出し（`h[k] = v`）、またはRigorが解決できない呼び出しへのパラメーター名もありません。ループやブロックの内部では、値を名指しする型（`1 | 2`、リテラル、整数範囲）は表示されません（Rigorはそこでは最初の反復の値しか知らない可能性があるためです）; `String`のようなクラス型は表示されます。同じことが`for`ループの後のメソッドの残りにも当てはまり、`loop do … end`ブロックの内部では型ヒントは一切表示されません。型ヒントはホバーが示す型を示し、戻り値型ヒントは`rigor sig-gen`が書く内容を示します。正確な規則は[言語サーバー仕様](../../internal-spec/language-server/#inlay-hints)にあります。
+
+プロジェクトは`.rigor.yml`で全員に対して種類をオフにできます;エディター設定でそれをオンに戻すことはできません:
+
+```yaml
+lsp:
+  inlay_hints:
+    parameter_names: false
+```
+
+Neovimでは`settings = { rigor = { inlayHints = { variableTypes = true } } }`で種類をオンにし、`vim.lsp.inlay_hint.enable(true)`で表示します。VS Codeでは`rigor.inlayHints.<kind>`を設定するか、`Rigor: Toggle Inlay Hints`を実行します（これはすべての拡張機能のヒントを隠してしまう`editor.inlayHints.enabled`には触れず、セッション中のすべての種類をオン（またはオフ）に切り替えます）。
+
+## <a id="code-actions"></a>コードアクション
+
+Rigorの診断に対して、エディターのクイックフィックスメニューは次を提供します:
+
+- **Suppress `<rule>` on this line** — 行末に`  # rigor:disable <rule>`を追記するか、その行の既存の`# rigor:disable`コメントにルールを追加します。
+- **Suppress `<rule>` in this file** — shebangとマジックコメントの下に`# rigor:disable-file <rule>`を追加するか、ファイルの既存の`# rigor:disable-file`コメントにルールを追加します。
+- **Open the documentation for `<rule>`** — [診断カタログ](../04-diagnostics/)内のそのルールのエントリーをブラウザーで開きます。
+
+コメントを置けない場所では行修正は提供されません: ヒアドキュメントや複数行にまたがる文字列の内部、`__END__`の後、またはすでに別のコメントで終わっている行（`foo # note`）の上です（マーカーはそのコメント内の最初のものとしてのみカウントされるためです）。ファイル修正は引き続き提供されます。Rigorが編集をまだチェックしている間や、コメントで黙らせることのできない診断（`.rigor.yml`で報告されるもの）に対しては、どちらも提供されません。正確な規則は[言語サーバー仕様](../../internal-spec/language-server/#code-actions)にあります。
+
+### メソッドのシグネチャを書き込む
+
+どのRBSファイルもインラインアノテーションも宣言していない`def`に対して、エディターのRefactorメニュー（VS Code: **Refactor**…、Ctrl+Shift+R）は**Write the inferred signature of `<Class>#<method>` to `sig/<path>.rbs`**を提供します。書き込む行は`rigor sig-gen --print <file>`がそのメソッドに対して出力するものと同じであり、`rigor sig-gen --write`が書き込む先のファイル（新しいファイル、または既存ファイル内のそのメソッドのクラス）に入ります。エディターはまず変更をプレビューとして表示し、承認するまで何も書き込まれません。
+
+このアクションはRefactorメニューにのみ現れ、クイックフィックスメニュー（Ctrl+.）やエディターが自動で表示する電球アイコンには現れません: 各リクエストはファイル全体を型付けするため大きなファイルでは数秒かかることがあり、その間Rigorは他の何にも応答しないためです。`rigor sig-gen`が書かないメソッド（privateメソッド、`initialize`、戻り値が`untyped`と型付けされるもの）に対しては、未保存の変更や構文エラーがある間、既存の`sig/`ファイルがパースできないとき、または`effects:`オプトインのあるプロジェクトでは提供されません。
+
 ## トラブルシューティング
 
 **サーバーは起動するが診断が表示されない**。
@@ -186,12 +254,13 @@ LSP v1の設計ターゲット（ウォームセッション、5Kファイルプ
 - `didChange` → `publishDiagnostics`: p50 < 250ms、p95 < 500ms。
 - `hover`: p95 < 100ms。
 - `documentSymbol`: p95 < 50ms。
+- `inlayHint`（デフォルトでオフ）: `hover`と同じクラス。どちらもリクエストごとにファイル全体を型付けするため、どちらもファイルのサイズに応じて増大します: 513行のファイルでのウォーム計測で約0.1秒、2,351行のファイルで約2秒。
 - メモリ定常状態: 600 MB未満。
 
 コールドスタートはRBS環境ビルドが支配的です。ウォームスタート（`rigor check`でウォームされた`.rigor/cache`）は1.5秒未満です。
 
 ## ステータス + ロードマップ
 
-LSP v1 + v2はv0.1.6で着地し、`0.1.x`ラインで出荷されています。キュー待ちのフォローアップ（`textDocument/signatureHelp`、ハッシュキー補完、`textDocument/definition`、Ractorプールディスパッチ、codeAction / rename / semanticTokens / inlayHint）は需要駆動です。現在のキューはオープンな[`area:editor`のissue](https://github.com/rigortype/rigor/issues?q=is%3Aissue+is%3Aopen+label%3Aarea%3Aeditor)です。
+LSP v1 + v2はv0.1.6で着地し、`0.1.x`ラインで出荷されています。キュー待ちのフォローアップ（`textDocument/signatureHelp`、ハッシュキー補完、`textDocument/definition`、Ractorプールディスパッチ、rename / semanticTokens）は需要駆動です。現在のキューはオープンな[`area:editor`のissue](https://github.com/rigortype/rigor/issues?q=is%3Aissue+is%3Aopen+label%3Aarea%3Aeditor)です。
 
 キュー待ちの機能をリクエストするかLSPの問題を報告するには、次の情報を添えてGitHub issueを開いてください: エディタ + バージョン、Rigorバージョン（`rigor version`）、LSPログ（`--log=PATH`）、最小限の再現手順。

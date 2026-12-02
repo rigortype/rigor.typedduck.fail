@@ -3,20 +3,22 @@ title: "ADR-92 — 規範的ステータスの忠実性: 創成期の地層と�
 description: "rigortype/rigor docs/adr/92-normative-status-fidelity.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/adr/92-normative-status-fidelity.md"
 sourcePath: "docs/adr/92-normative-status-fidelity.md"
-sourceSha: "cd1b5bc03bd8aa56e9751d00f7a8f6680fdcbbca86318bc7b7aa54f1ac743e7c"
-sourceCommit: "e3eb424c3c88035e453246710c8df3dc5cc8e7e1"
+sourceSha: "185bec82d26cb3bc412b08600bff680c499798ab0fce62014c9bbb481d6cae40"
+sourceCommit: "56b1b2e9fc99c4ddb90fb741f2885c63bbf5a5b4"
 translationStatus: "translated"
 sidebar:
   order: 4092
 ---
 
-Status: <strong>Accepted — 2026-07-16（WD1–WD5）および2026-07-25（WD6、コーパススイープとそのゲート）に実装済み。WD2の`void`判定はオプション（b）に決着し、投入済み。</strong>WD2の判定＋WD3のマーカーは`special-types.md`（§ `void`、§ `top`）、`diagnostic-policy.md`（4つのファミリー行＋ガイドライン前文）、`internal-type-api.md`（メソッドサーフェスを出荷済みのものへ狭めるドキュメントレベルのステータスブロック）に投入された。WD4のゲートは[`spec/docs/manual_drift_spec.rb`](https://github.com/rigortype/rigor/blob/master/spec/docs/manual_drift_spec.rb)の軸5であり、双方向で要となる（未実装のファミリーからマーカーを外すとレッドになり、後に出荷されたファミリーにマーカーを残してもレッドになる── マーカーは期限切れとなる）。`make docs-check`はグリーン、246例。`void`の「実装するか狭めるか」の決定は意図的にキャリーオーバーされている（WD2、測定によりゲート）── **現在は決着: オプション（b）が投入された**（`Bases::Void => :translate_top`）。これにより、`special-types.md` § `void`の「distinctな`void`」という意図だけがキャリーオーバーとして残る。散文の節（prose-clause）の本体は、設計上ゲートされないままである（WD1）。
-
-記録に値する進行中の修正が1つある: ゲートの初回実行は`sig.*`で失敗した。specはそれを正直にマークして*いた*のだが、WD3の`Reserved`とは異なる言葉で書かれていた。これは草稿が見落としていた第三のステータスを浮かび上がらせた── **実装済みだが、別のサーフェスを通じてユーザーに届く**（診断ストリームではなく`rigor sig-gen`のJSON）── これは*主張されているが未実装*とは区別される。そのためマーカーの語彙は、コーパスに既存のイディオム、すなわち**「as of this writing（本稿執筆時点で）」**という語句（`inference-budgets.md`の未配線の`budgets:`テーブルがすでに使っていた）に鍵を置き、両方のステータスを認める。
+Status: **Accepted, 2026-07-16.**
 
 根拠: [`docs/notes/20260716-dspec-formal-spec-substrate-evaluation.md`](../../notes/20260716-dspec-formal-spec-substrate-evaluation/) § P1 / § (b) / § 段0 ── 3つの発見と、それらを生み出したプローブ。
 
-**修正（2026-07-25）── スイープを完遂して見つかった2つ目のクラス（WD6）**。上記のキャリーオーバー（「`internal-spec`の他のドキュメントはスイープされていない」）は解消された（[#163](https://github.com/rigortype/rigor/issues/163)；台帳: [`docs/notes/20260725-internal-spec-status-fidelity-sweep.md`](../../notes/20260725-internal-spec-status-fidelity-sweep/)）。*主張されているが一度も実装されなかった*クラスは、ちょうど一度だけ再発した ── [`implementation-expectations.md`](../../internal-spec/implementation-expectations/) § Engine surfaceで、不完全な推論の結果キャリア（carrier）と、ケイパビリティロールの*推論*側の半分が、どちらも`lib/`のどこにも存在しないサーフェスに名前を付けている。5つの発見のうち3つは、このADRが予期しなかったクラスだった:
+## サマリー
+
+記録に値する進行中の修正が1つある: ゲートの初回実行は`sig.*`で失敗した。specはそれを正直にマークして*いた*のだが、WD3の`Reserved`とは異なる言葉で書かれていた。これは草稿が見落としていた第三のステータスを浮かび上がらせた── **実装済みだが、別のサーフェスを通じてユーザーに届く**（診断ストリームではなく`rigor sig-gen`のJSON）── これは*主張されているが未実装*とは区別される。そのためマーカーの語彙は、コーパスに既存のイディオム、すなわち**「as of this writing（本稿執筆時点で）」**という語句（`inference-budgets.md`の未配線の`budgets:`テーブルがすでに使っていた）に鍵を置き、両方のステータスを認める。
+
+**修正（2026-07-25）── スイープを完遂して見つかった2つ目のクラス（WD6）**。§ Consequencesのキャリーオーバー（「`internal-spec`の他のドキュメントはスイープされていない」）は解消された（[#163](https://github.com/rigortype/rigor/issues/163)；台帳: [`docs/notes/20260725-internal-spec-status-fidelity-sweep.md`](../../notes/20260725-internal-spec-status-fidelity-sweep/)）。*主張されているが一度も実装されなかった*クラスは、ちょうど一度だけ再発した ── [`implementation-expectations.md`](../../internal-spec/implementation-expectations/) § Engine surfaceで、不完全な推論の結果キャリア（carrier）と、ケイパビリティロールの*推論*側の半分が、どちらも`lib/`のどこにも存在しないサーフェスに名前を付けている。5つの発見のうち3つは、このADRが予期しなかったクラスだった:
 
 > **リリースがその後追い越した、バージョンに固定された未来時制**。
 

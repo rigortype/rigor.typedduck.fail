@@ -3,14 +3,14 @@ title: "ADR-64 — 非nilの引数型不一致とcoerceの障壁"
 description: "rigortype/rigor docs/adr/64-non-nil-argument-type-mismatch.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/adr/64-non-nil-argument-type-mismatch.md"
 sourcePath: "docs/adr/64-non-nil-argument-type-mismatch.md"
-sourceSha: "0ae31313577bf7629b6192233f02771d106828255014f5ac49e85d5b37d2d487"
-sourceCommit: "7f5a54c352ff4370788bf7aef5fc1b70f8a92e4a"
+sourceSha: "d401c76b15cca409c44371f227335e26fe0859086e19f3d774ef4b49293fe12e"
+sourceCommit: "56b1b2e9fc99c4ddb90fb741f2885c63bbf5a5b4"
 translationStatus: "translated"
 sidebar:
   order: 4064
 ---
 
-ステータス: **Accepted —— 非nilチャネルは構築・ゲートされた**。`nil`チャネルは本サイクルの早期にFP安全に出荷された（`a2775c7b`が多重オーバーロード、`0afc65ea`がインターフェイスエイリアス;CRuby `lib/`に対する[ADR-62](../62-mutation-testing-teeth-measurement/)の歯（teeth）スイープ）。非nil（`type_swap`）チャネル —— Rubyの`coerce`プロトコルの背後に先送りされていた、残存する最大の単一の偽陰性クラスタ —— は今や**多重オーバーロード**メソッドに対して出荷される（下記のWD1+WD2+WD3）: coerceディスパッチ演算子は除外され、受理は1つの具体的なRBS既知の引数クラスに対しRBSパラメータ型（`param_accepts_arg_class?`）で判定される。それは自らに課したゲートを達成した —— **31の`rigor-survey`プロジェクト（Mastodonの`app` + `lib`を含む）にわたる新規発火ゼロ、かつミューテーションの歯`type_swap`のキル数が上昇**（kramdown 5 → 9、liquid 0 → 7）。既存の単一オーバーロードのパラメータごと受理チェックは不変;それがカバーする比較演算子（`Integer#< : (Numeric)`は単一オーバーロード）は従来の挙動を保つ。
+ステータス: **Accepted、2026-06-14**。
 
 根拠: [`docs/notes/20260613-mutation-teeth-harness.md`](../../notes/20260613-mutation-teeth-harness/)（スイープ + nilチャネルの着地）、[ADR-62](../62-mutation-testing-teeth-measurement/)。
 

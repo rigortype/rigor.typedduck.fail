@@ -3,16 +3,16 @@ title: "ADR-5: Rigor型のロバストネス原則"
 description: "rigortype/rigor docs/adr/5-robustness-principle.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/adr/5-robustness-principle.md"
 sourcePath: "docs/adr/5-robustness-principle.md"
-sourceSha: "283164daa08dcdde323e72f5a32542cab3c4febc0e4941add613457f75fdba35"
-sourceCommit: "a5d648b126d5ed7b1e04a16a87927bca7883e069"
+sourceSha: "0291d2329ca1e668c3a27f4d43017b7f15bc576a0a3c7256e7f80e4abd0e232d"
+sourceCommit: "56b1b2e9fc99c4ddb90fb741f2885c63bbf5a5b4"
 translationStatus: "translated"
 sidebar:
   order: 4005
 ---
 
-ステータス: **Accepted;実装・出荷済み**。
+ステータス: **Accepted、2026-05-29**。
 
-ロバストネス原則（robustness principle、戻り値に厳密・パラメータに寛容）はRigorが著作するシグネチャと推論を支配する;規範的なコンパニオンは[`docs/type-specification/robustness-principle.md`](../../type-specification/robustness-principle/)である。
+## サマリー
 
 ADR-5は、ポステルの法則——*出力には厳格に、入力には寛大に*——をRigorの型カタログと推論シグネチャの指針原則として採用した設計根拠を記録する。対応する規範的ドキュメントは[`docs/type-specification/robustness-principle.md`](../../type-specification/robustness-principle/)である。両ドキュメントが観測可能な挙動で乖離した場合は、仕様が優先され、ADR-5を修正すべきである。
 
@@ -125,7 +125,7 @@ fold_platform_specific_paths: true
 
 このオプトインはプラットフォーム移植性と精度の恩恵をトレードオフする。デフォルトはそのトレードオフを拒否し、解析器がデプロイ対象が見ない答えを生成することなく任意のホストで安全に使用できるようにする。
 
-将来の`non-empty-string`改良キャリア（[imported-built-in-types.md](../../type-specification/imported-built-in-types/)を参照）は、プラットフォーム固有の情報を漏らすことなくパスメソッドの返り値を厳しくする。`File.basename(p)`の空でないパスは、セパレータに関係なく常に空でない。今日このキャリアは文書化されているが未実装であり、そのインフラが存在するまでプラットフォーム非依存のデフォルトは`Nominal[String]`のままである。
+`non-empty-string`リファインメントキャリア（[imported-built-in-types.md](../../type-specification/imported-built-in-types/)を参照；v0.0.3で`String - ""`として出荷済み、[ADR-3](../3-type-representation/)）は、メソッドの契約がどのホストでも空でない結果を保証する箇所で、プラットフォーム固有の情報を漏らすことなくパスメソッドの返り値を厳しくする：`File.dirname`（少なくとも`"."`または`"/"`）および`File.expand_path`は`non-empty-string`を返す（[`static_return_refinements.rb`](https://github.com/rigortype/rigor/blob/master/lib/rigor/builtins/static_return_refinements.rb)）。`File.basename`は意図的に`Nominal[String]`のままとしている：`File.basename("")`は`""`を返し、このキャリアは「引数が空でないときに空でない」を表現できないため、リファインメントすると不健全になる──これが下記の正確性ルールである。
 
 ### 正確性は依然として優先される
 

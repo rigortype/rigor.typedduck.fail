@@ -3,17 +3,17 @@ title: "ADR-1: 型モデルとRBSスーパーセット戦略"
 description: "rigortype/rigor docs/adr/1-types.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/adr/1-types.md"
 sourcePath: "docs/adr/1-types.md"
-sourceSha: "9ea02c7ce707bdac52e194c178e70dd45ec22fbbdd1b00152f52f25d2f792f76"
-sourceCommit: "568138c239ec5b7b39833ed6a2a21fd027e3d319"
+sourceSha: "3a6f3c773550721c8f72e767f93acac921ef8c6f5d1dcefe7ad567cd49ffe63a"
+sourceCommit: "56b1b2e9fc99c4ddb90fb741f2885c63bbf5a5b4"
 sourceDate: "2026-09-11T01:56:26+09:00"
 translationStatus: "translated"
 sidebar:
   order: 4001
 ---
 
-ステータス: **Accepted;実装・出荷済み**。
+ステータス: **Accepted、2026-05-29**。
 
-型モデルは解析器全体でライブである。*何を*解析器がするかについては[`docs/type-specification/README.md`](../../type-specification/)によって索引付けされた`docs/type-specification/`が、*なぜ*そうするかについては本ADRが権威を持つ。
+## サマリー
 
 ADR-1は型モデルの設計決定とその根拠を記録します。コンパニオンコーパスである`docs/type-specification/`（[`README.md`](../../type-specification/)によって索引付け）は型仕様です。すなわち正規化・ナローイング（narrowing）・消去・シグネチャ処理・診断サーフェス（surface）のレベルで解析器がどう振る舞うかを定義します。2つのドキュメントが同じ領域を議論するとき:
 

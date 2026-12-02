@@ -3,20 +3,22 @@ title: "ADR-35 — オーバーライドのシグネチャ互換性（リスコ�
 description: "rigortype/rigor docs/adr/35-override-signature-compatibility.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/adr/35-override-signature-compatibility.md"
 sourcePath: "docs/adr/35-override-signature-compatibility.md"
-sourceSha: "feb4686754bec67da15c6ddbd13c14ede1141ec5e05b91c2a96a93d956c8a747"
-sourceCommit: "e4685d12ad7454982fdfed674e1cd0cd6f168fd8"
+sourceSha: "bae67158112b259061f3bbfefb8666db0a3d87756d5bc9dff1c1e2fb8b837696"
+sourceCommit: "56b1b2e9fc99c4ddb90fb741f2885c63bbf5a5b4"
 translationStatus: "translated"
 sidebar:
   order: 4035
 ---
 
-ステータス: **Accepted, 2026-05-29（スライス1〜4完了;WD9段階1は2026-07-18に着地;スライス5は保留）**。
+ステータス: **Accepted、2026-05-29**。
+
+## サマリー
 
 メソッドのオーバーライド（override）を、それが継承する契約に対してチェックする新しい診断ファミリーを追加するという決定を記録する — クラス/モジュール階層をまたいで適用された**リスコフの置換原則（Liskov Substitution Principle、LSP）のシグネチャ規則（signature rule）**である: パラメータは**反変（contravariant）**でなければならず（オーバーライドはパラメータを狭めて事前条件（precondition）を強化してはならない）、戻り値は**共変（covariant）**でなければならず（オーバーライドは戻り値を広げて事後条件（postcondition）を弱化してはならない）、可視性（visibility）は縮小してはならない。
 
 これは[Steepに着想を得た](../8-steep-inspired-improvements/)後続である: ADR-8は`def.return-type-mismatch`（メソッド本体対その*自身の*宣言された戻り値）を出荷した。ADR-35は*継承された*契約の半分（オーバーライドの宣言されたシグネチャ対その*親の*宣言されたシグネチャ）を閉じる。両者は相補的であり — 本体対自身の契約、契約対継承された契約 — 合わせてSteepが`Ruby::MethodBodyTypeMismatch`とそのオーバーライド互換性診断のもとでチェックするケースをカバーする。
 
-ハンドブックの付録[`docs/handbook/appendix-liskov.md`](../../handbook/appendix-liskov/)の§「Rigorがチェックしないこと」は、クロス階層のオーバーライド互換性を最初の未出荷のLSP義務として名指ししている。このADRは、その**静的に証明可能な**部分を、厳格な偽陽性ゲーティングのもとで出荷するという決定である。
+2026-05-29時点で、ハンドブックの付録[`docs/handbook/appendix-liskov.md`](../../handbook/appendix-liskov/)の§「Rigorがチェックしないこと」は、クロス階層のオーバーライド互換性を最初の未出荷のLSP義務として名指ししている。このADRは、その**静的に証明可能な**部分を、厳格な偽陽性ゲーティングのもとで出荷するという決定である。
 
 ## コンテキスト
 

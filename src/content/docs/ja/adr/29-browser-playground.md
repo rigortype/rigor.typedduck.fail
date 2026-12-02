@@ -3,24 +3,24 @@ title: "ADR-29 — ブラウザプレイグラウンド"
 description: "rigortype/rigor docs/adr/29-browser-playground.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/adr/29-browser-playground.md"
 sourcePath: "docs/adr/29-browser-playground.md"
-sourceSha: "849ecc5ee765c508a82744e6e4d93524dfeed45b794d0fc8f173b91536c31b5b"
-sourceCommit: "d19c9306f46b59d84bde8ac1a5a43f54be23c023"
+sourceSha: "e2ae8b105163690ee6ea09f19c4e34dcfbcff262305d2f9ac88a70407028b2a8"
+sourceCommit: "56b1b2e9fc99c4ddb90fb741f2885c63bbf5a5b4"
 translationStatus: "translated"
 sidebar:
   order: 4029
 ---
 
-ステータス: **Accepted、2026-05-23; v0.1.10〜0.1.11で実装**。
+ステータス: **Accepted、2026-05-29**。
 
-ブラウザベースのRigorプレイグラウンド——リアルタイム診断と`annotate`スタイルの型コメントを表示するテキストエディタ——を構築し、どのようにホストすべきかという決定を記録する。2つのアプローチを評価した: 完全にブラウザ内のWASMランタイム（`ruby.wasm`）と、静的サイトをフロントエンドとするサーバーサイドAPI。**サーバーサイドAPI**が採用された短期パスである;具体的なゲート条件のセット（WD6）が、ブラウザ内WASM完全移行が実行可能になる時期を定義する。サーバーサイドAPI + 静的フロントエンドは`apps/rigor-playground/`プラグインと`rigor playground`コマンド（ローカルサービング、WD4 / ADR-32 WD10に従い`rigor-rbs-inline`を`require_magic_comment: false`でロード）として出荷された;それをCloudflare Pages / Fly.ioへデプロイするのはops作業であり、ruby.wasm移行はWD6にゲートされたままである。
+## サマリー
+
+ブラウザベースのRigorプレイグラウンド——リアルタイム診断と`annotate`スタイルの型コメントを表示するテキストエディタ——を構築し、どのようにホストすべきかという決定を記録する。2つのアプローチを評価した: 完全にブラウザ内のWASMランタイム（`ruby.wasm`）と、静的サイトをフロントエンドとするサーバーサイドAPI。**サーバーサイドAPI**が2026-05-23時点で採用された短期パスであった;具体的なゲート条件のセット（WD6）が、ブラウザ内WASM移行が実行可能になる時期を定義する。
 
 **修正2026-05-25**: WD4がデフォルトのプラグインセットを空から`rigor-rbs-inline`有効（[ADR-32](../32-rbs-inline-comment-ingestion/)のWD10に従い、`require_magic_comment: false`で）へ変更した。これにより、`# @rbs`形コメントを含む貼り付けスニペットが最初のリクエストからインラインRBSとして解析され、ユーザー側の設定が不要になる。
 
 **修正2026-05-29**: [ADR-34](../34-toplevel-unresolved-self-call-default/)のWD7により、リクエストごとのサンドボックスは`severity_profile: strict`（または同等のルールごとのオーバーライド）を設定し、新しい`call.unresolved-toplevel`ルールが`foo 1`のような貼り付けスニペットで発火するようにする。`balanced`デフォルトを継承するとルールが`:warning`にマッピングされ——表面化はするが、プレイグラウンドとのユーザーの最初のインタラクションになる可能性が最も高い例を過小評価することになる。
 
-**2026-06-14に再評価**: 以下のオプションAのブロッカーは2026-05-23に評価されたものであり、`ruby.wasm`エコシステムはそれ以降進展した。`ruby/ruby.wasm`は今やRuby 4.0ビルド（`@ruby/4.0-wasm-wasi`パッケージ）を公開しており、`rbwasm`のソースからのビルドはバンドルのgem C拡張をリンクする——したがって`prism`/`rbs`のブロッカーは、もはや上流欠如の問題ではなく*ビルドして検証する*タスクである。WD6は条件ごとのステータスとともに改訂され、**WD8**が具体的な`rbwasm`ビルドパイプラインを、**WD9**がブラウザ内トランスポートを記録する——いずれも`apps/rigor-playground/wasm/`のスキャフォールディングとして実装済み。決定的なのは、[try.ruby-lang.org](https://try.ruby-lang.org/playground/)のホスティングモデル（wasmモジュールを*静的アセット*として配信する）がブロッカー4を完全に回避することだ: 約1 MBの上限はCloudflareの*Workers*スクリプト制限であって、Pages / 静的CDNの制限ではない——15 MB超のwasmはそこでは単にキャッシュされたファイルにすぎず、try.rubyが出荷しているのと正確に同じである。この再評価は本番デフォルトを**反転させない**: WD6の条件②と③がグリーンと検証されるまで、オプションBがデプロイされたバックエンドのままだ。これは未解決の作業を「上流を待つ」から「ゲートとなる`rbwasm`ビルドのスパイクを実行する」へ移す。
-
-**2026-06-14/15に出荷**: ゲートとなるビルドのスパイクが成功した——`psych`/`libyaml`の静的リンクのブロッカーが解消され（`Fix the psych/libyaml link so the playground wasm build is green`）、モジュールはブラウザVM内で正しく動くようになり（WD6 ③、`Make the playground wasm run correctly in the browser VM`）、アーティファクトは縮小され（strip＋ サイズ最適化 ＋brotliによる事前圧縮）、**リリースタグでCloudflare R2に公開される**（`.github/workflows/playground-wasm.yml`の`tags: v*`トリガーは稼働中）。安定した`-latest`ポインタも備える。ドキュメントサイト（`rigor.typedduck.fail`）はそれを取得して静的アセットとして配信するため、公開プレイグラウンドは今やバックエンドなしで**完全にブラウザ内で**動作する。ローカルの`rigor playground` CLIコマンドはオプションBのRackバックエンドを維持する。
+2026-06-14/15に`ruby.wasm`ビルドが出荷されて以降、ドキュメントサイト（`rigor.typedduck.fail`）はそれを取得して静的アセットとして配信するため、公開プレイグラウンドはバックエンドなしで**完全にブラウザ内で**動作する。ローカルの`rigor playground` CLIコマンドはオプションBのRackバックエンドを維持する。
 
 ## コンテキスト
 

@@ -3,15 +3,17 @@ title: "ADR-116 — エンジンのホットファイルの再構成: 増加す�
 description: "rigortype/rigor docs/adr/116-hot-file-restructuring.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/adr/116-hot-file-restructuring.md"
 sourcePath: "docs/adr/116-hot-file-restructuring.md"
-sourceSha: "99d751999e95408f52a96a110605d5edd9cdd9c8951f3527492f2b293a1f201d"
-sourceCommit: "543cb31f361057b3e6021301e40b3d9dc7eb2f63"
+sourceSha: "8b281c6412e1eea7569aaded1aa7c65776e057ccb081d21f5e0f3e31faeaa0b0"
+sourceCommit: "56b1b2e9fc99c4ddb90fb741f2885c63bbf5a5b4"
 sourceDate: "2026-09-28T00:49:56+09:00"
 translationStatus: "translated"
 sidebar:
   order: 4116
 ---
 
-ステータス: **Accepted、2026-09-23；WD5は2026-09-27に修正（下記、コンテキストルールのバリアント）**。WD0（#1192）とWD1（#1193）が着地した。WD5は進行中である。その最初のスライス（#1517: 発見テーブルのシャドウハーネス、コンテキストモデル、`class_cvars`）および第2のスライス（#1522: スーパークラステーブル、最初のバリアントを伴う）により、2つのテーブルがウォーク上に載った。第3のスライス（#1527: defネストおよびメンバーレイアウトのテーブル）によりウォークが共有化され、ファイルあたり1回の実行で5つのテーブルを構築する。本ADRは方向性、3つの基準、およびスライスの順序（WD0〜WD7）を確定する。各スライスは#1192〜#1199（WD0〜WD7）で追跡され、`v0.4.x`マイルストーンにおいて独自のPRとして着地する。WD0〜WD5およびWD7は挙動を維持する；WD6は挙動を変更し、独自のコーパス差分を伴う。**2026-11-17改訂**（再計測後）: 基準C4とスライスWD8〜WD13が追加された（[下記](#2026-11-17改訂--再計測が追加したこと)）。**キャンペーンは2026-11-18に終了**（純粋な移動の時点で；未着手のスライスは独立した設計タスクである。[下記](#2026-11-18着地点--純粋な移動は完了し残りは設計)）。**2026-11-19改訂**（それらの設計の最初のものであるWD12のインターフェースを追加: 1つの宣言されたラダーとしての呼び出し型付け順序。[下記](#2026-11-19改訂--wd12のインターフェース3345)）。**2026-11-25改訂**（WD9のインターフェースと、WD2の前にWD10がどこまで進むかを追加。[下記](#2026-11-25改訂--wd9のインターフェースおよびwd2の前にwd10がどこまで進むか3346)）。WD9は着地した（#3387〜#3397のスライス）。**2026-11-26再計測**: `scope_indexer.rb`に残っているすべてのクラスタと、その理由（[下記](#2026-11-26再計測--ファイルに残っているもの)）。
+ステータス: **Accepted、2026-09-23**。
+
+追跡先: #1199.
 
 根拠: [`docs/notes/20260923-hot-file-churn-audit.md`](../../notes/20260923-hot-file-churn-audit/)（60日間のコード変遷（churn）、増大と共変更（co-change）の測定、および以下で引用されるメカニズムM1〜M6）；先行する[`docs/notes/20260604-structural-repetition-audit.md`](../../notes/20260604-structural-repetition-audit/)。
 
@@ -287,17 +289,17 @@ WD9とWD10は[#3346](https://github.com/rigortype/rigor/issues/3346)である。
 
 `master` `34e513fcb`時点; `scope_indexer.rb`、`declaration_walk/`、`scope_indexer/`は`b524a28e8`時点で変更なし。*静的センサス*の数値はファイルのPrismコールグラフ（レシーバーなし呼び出し、`ScopeIndexer.x`、`send(:x)`）から読み取られたものであり、ローカルエイリアス経由の呼び出しはそこから漏れる。
 
-- **モジュール関数に状態はない**。 `scope_indexer.rb`には772個のモジュール`def`があり、いずれもインスタンス変数・クラス変数・グローバル変数を読み書きしない。その唯一の`TypingState`スロットは宣言済み名前メモ（`DECLARED_NAMES`）である。ネストされたクラス（`MethodEffectResolver`など）がファイルの45個のインスタンス変数ノードを保持しており、それらを構築するクラスタとともに丸ごと移動する。コードをファイルに留めているのはコールグラフである: 留まるものへのコールバックが最大4つであるという#3318規則のコールバック半面が各移動を決定する。
-- **循環は6つの呼び出しである**。 `DeclarationWalk`は`declaration_walk/context.rb`の87、111、116、171、177行目および`traversal.rb`の399行目で`ScopeIndexer`にコールバックする。これら6つのルートのクロージャは44個の`def`（29個がpublic、15個がprivate）、318コード行であり、他のファイルが呼び出す5つの関数（`declaration_artifacts.rb`、`constant_tables.rb`、`published_constant_ivars.rb`、`class_declarations.rb`、`literal_receiver_mutations.rb`）を含む。クロージャは8つの定数と1つの`TypingState`スロット（`DECLARED_NAMES`）に到達する。そのうち5つの定数（`NODE_CLASS_METHODS`、`UNBOUND_BLOCK_NODE_TYPES`、`SINGLETON_EVAL_RECEIVERS`、`EVAL_BLOCK_METHODS`、`OPAQUE_SELF_CLASS_FACTORIES`）は`ScopeIndexer`内の他の箇所からも読み取られる。
+- **モジュール関数に状態はない**。`scope_indexer.rb`には772個のモジュール`def`があり、いずれもインスタンス変数・クラス変数・グローバル変数を読み書きしない。その唯一の`TypingState`スロットは宣言済み名前メモ（`DECLARED_NAMES`）である。ネストされたクラス（`MethodEffectResolver`など）がファイルの45個のインスタンス変数ノードを保持しており、それらを構築するクラスタとともに丸ごと移動する。コードをファイルに留めているのはコールグラフである: 留まるものへのコールバックが最大4つであるという#3318規則のコールバック半面が各移動を決定する。
+- **循環は6つの呼び出しである**。`DeclarationWalk`は`declaration_walk/context.rb`の87、111、116、171、177行目および`traversal.rb`の399行目で`ScopeIndexer`にコールバックする。これら6つのルートのクロージャは44個の`def`（29個がpublic、15個がprivate）、318コード行であり、他のファイルが呼び出す5つの関数（`declaration_artifacts.rb`、`constant_tables.rb`、`published_constant_ivars.rb`、`class_declarations.rb`、`literal_receiver_mutations.rb`）を含む。クロージャは8つの定数と1つの`TypingState`スロット（`DECLARED_NAMES`）に到達する。そのうち5つの定数（`NODE_CLASS_METHODS`、`UNBOUND_BLOCK_NODE_TYPES`、`SINGLETON_EVAL_RECEIVERS`、`EVAL_BLOCK_METHODS`、`OPAQUE_SELF_CLASS_FACTORIES`）は`ScopeIndexer`内の他の箇所からも読み取られる。
 - **互換性**。クロージャの6つのルール（`Rules`）へのテスト抽出（`scope_indexer.rb`の残りに留まる側からのヘルパーを移動し、すべての呼び出しを再修飾）は、`spec/integration/fixtures`上の`rigor check --no-cache --format json --workers 0`でバイト同一、`rigor coverage --config .rigor.gates.yml`の`dynamic_call_count`は触れたファイル上で7,330対7,330であった。精度は454式（`lib`上で約0.11ポイント）上昇した: 各`Rules.`レシーバーが精密な式であるためであり、型付けの利得ではない。
-- **スロット順**。 `require "rigor"`の下でファイルのスロットは85〜88である。`traversal.rb`から新しいファイルをrequireするとスロット87が85へ移動する。`scope_indexer.rb`の先頭の`require_relative`ブロックの末尾（57行目）からrequireすると、`require "rigor"`およびLSPパスの下で順序が保たれる。ファイルの最後の`require_relative`（13,704行目、`node_propagation`）は誤った場所である: `ScopeIndexer`が束縛し戻す定数はロード時に評価されるため`NameError`を発生させ、スロット87と88が入れ替わってしまう。
-- **`sig/`**。 `sig/rigor/inference.rbs`は44個の`def`をいずれも宣言していない。
-- **どのコレクターが共有ウォーク上に載っているか**。 `class_cvars`（`ClassCvarsCollector`、単独実行）、およびスーパークラス・defネスト・メンバーレイアウトテーブル（`declaration_walk_tables`での1回実行）、加えて`Reflection`の2つのプラグイン向けコレクターである。各エンジンテーブルは`RIGOR_SHADOW_RULE_WALK`の下でシャドウオラクルとしてレガシーウォーカーを保持している（27個の`def`、558行）。他のすべてのコレクターは手書きである。
-- **他のユニットが何を呼ぶか**。 4つのユニットはコンテキストルールを一切呼ばない: 宣言シグネチャ（185行）、ファイル横断フォールド（973行）、シードバンドルコーデック（134行）、およびプログラムグローバルシード（101行）である。フォールドはリーフではない: その4つのルートから26エントリーを公開する72個の`def`であり、22個のコレクター`def`、`runner.rb`、および依存ソースビルダーがそれを呼ぶ。フォールドとコーデックは[#1194](https://github.com/rigortype/rigor/issues/1194)（WD2）が名指しするコードである。
+- **スロット順**。`require "rigor"`の下でファイルのスロットは85〜88である。`traversal.rb`から新しいファイルをrequireするとスロット87が85へ移動する。`scope_indexer.rb`の先頭の`require_relative`ブロックの末尾（57行目）からrequireすると、`require "rigor"`およびLSPパスの下で順序が保たれる。ファイルの最後の`require_relative`（13,704行目、`node_propagation`）は誤った場所である: `ScopeIndexer`が束縛し戻す定数はロード時に評価されるため`NameError`を発生させ、スロット87と88が入れ替わってしまう。
+- **`sig/`**。`sig/rigor/inference.rbs`は44個の`def`をいずれも宣言していない。
+- **どのコレクターが共有ウォーク上に載っているか**。`class_cvars`（`ClassCvarsCollector`、単独実行）、およびスーパークラス・defネスト・メンバーレイアウトテーブル（`declaration_walk_tables`での1回実行）、加えて`Reflection`の2つのプラグイン向けコレクターである。各エンジンテーブルは`RIGOR_SHADOW_RULE_WALK`の下でシャドウオラクルとしてレガシーウォーカーを保持している（27個の`def`、558行）。他のすべてのコレクターは手書きである。
+- **他のユニットが何を呼ぶか**。4つのユニットはコンテキストルールを一切呼ばない: 宣言シグネチャ（185行）、ファイル横断フォールド（973行）、シードバンドルコーデック（134行）、およびプログラムグローバルシード（101行）である。フォールドはリーフではない: その4つのルートから26エントリーを公開する72個の`def`であり、22個のコレクター`def`、`runner.rb`、および依存ソースビルダーがそれを呼ぶ。フォールドとコーデックは[#1194](https://github.com/rigortype/rigor/issues/1194)（WD2）が名指しするコードである。
 
 ### 決定
 
-**WD9: `DeclarationWalk::Rules`**。 44個の`def`のクロージャは`module_function`コードとして`lib/rigor/inference/declaration_walk/rules.rb`へ移動する: 同じ名前、同じ位置パラメータ、再修飾された呼び出しを除き本体はPrism同一。8つの定数とスロットも一緒に移動し、`ScopeIndexer`は依然として読み取る5つに対して自身のprivate名を束縛するため、各リストは1つのオブジェクトになる。`Context`と`Traversal`は`Rules`を呼び、ウォークは`ScopeIndexer`の何も名指ししなくなる。クロージャが到達しない7つのヘルパー（`meta_new_mixin_owner`、`meta_new_owner_under_cref`、`eval_body_def_context`、`eval_body_singleton?`、`singleton_body_prefix`、`singleton_receiver_constant_name`、`singleton_class_prefix`）はそれらを呼ぶウォーカーとともに留まる。何も呼ばない`meta_new_body_prefix`は同じスライスで削除される。`scope_indexer.rb`は先頭の`require_relative`ブロックの末尾で`rules.rb`をrequireする。
+**WD9: `DeclarationWalk::Rules`**。44個の`def`のクロージャは`module_function`コードとして`lib/rigor/inference/declaration_walk/rules.rb`へ移動する: 同じ名前、同じ位置パラメータ、再修飾された呼び出しを除き本体はPrism同一。8つの定数とスロットも一緒に移動し、`ScopeIndexer`は依然として読み取る5つに対して自身のprivate名を束縛するため、各リストは1つのオブジェクトになる。`Context`と`Traversal`は`Rules`を呼び、ウォークは`ScopeIndexer`の何も名指ししなくなる。クロージャが到達しない7つのヘルパー（`meta_new_mixin_owner`、`meta_new_owner_under_cref`、`eval_body_def_context`、`eval_body_singleton?`、`singleton_body_prefix`、`singleton_receiver_constant_name`、`singleton_class_prefix`）はそれらを呼ぶウォーカーとともに留まる。何も呼ばない`meta_new_body_prefix`は同じスライスで削除される。`scope_indexer.rb`は先頭の`require_relative`ブロックの末尾で`rules.rb`をrequireする。
 
 - *削除テスト。* `Rules`は比率ではそれを満たさない: 15個のprivateヘルパーに対して29個のpublicエントリーがあり、モジュールの約3分の2のインターフェースである（`LeafNodes`は30中29で戻り、`Composites`は29中15で留まった）。これが認められるのはWD9が存在する理由による: 6つの呼び出しは循環であり、それを断ち切るにはクロージャが必要である。WD1の`CheckRules::ReceiverPredicates`（関数のほとんどを他ファイルが呼ぶ述語ライブラリ）が先例である。
 - *フレーム。*フレームもコールバックオブジェクトも使わない。共有ウォーク上のコレクターは自身の`context`に尋ね、手書きウォーカーは自身の位置引数を渡す。ウォークは今日ボディごとに1つの`Context`をアロケートしており、未移植のウォーカーに1つ渡すと約15個のウォークのそれぞれでボディごとに1つアロケートすることになる。
@@ -315,9 +317,9 @@ WD9とWD10は[#3346](https://github.com/rigortype/rigor/issues/3346)である。
 
 ### スライス（順に）
 
-1. **G0 — producersゲートが複数ファイルを学習する**。 `spec/support/declaration_fact_sources.rb`は`scope_indexer.rb`と`scope_indexer/`からルール（v）を読み、そのルート（`ROOTS`）は`scope_indexer.rb`内の名前であり、`reachable`は見つからないルートを失敗せずにドロップする。ファイルリストはファイル・モジュール（完全修飾サフィックスとしてマッチするため`DeclarationWalk::Rules`が`CheckRules`にマッチすることはない）・そのファイル自身のルートのテーブルになり、そのファイルから欠落しているルートは失敗する。2つのファイルを名指しする`producers_spec.rb`とサポートファイルのコメントはそれとともに変更される。新しいチェックごとに1つの削除ミューテーション。`lib/`の変更なし。
-2. **L1、L4 — `ScopeIndexer::DeclarationSignature`と`ScopeIndexer::ProgramGlobals`**。 1〜2個のプルリクエスト。
-3. **R1 — `DeclarationWalk::Rules`**。 29個のエントリーのすべての呼び出し元を再修飾: ファイル内180箇所、外部22箇所。`rules.rb`はG0のテーブルに加わるため、クロージャ内の7つの既得権保護（grandfathered）`producers.yml`行はそちらにキー付け直され、既得権件数は維持されてダイジェストが移動する（`producers_spec.rb`における#3288の先例）。`typing_state_closure_spec.rb`は`rules.rb`を列挙する。
+1. **G0 — producersゲートが複数ファイルを学習する**。`spec/support/declaration_fact_sources.rb`は`scope_indexer.rb`と`scope_indexer/`からルール（v）を読み、そのルート（`ROOTS`）は`scope_indexer.rb`内の名前であり、`reachable`は見つからないルートを失敗せずにドロップする。ファイルリストはファイル・モジュール（完全修飾サフィックスとしてマッチするため`DeclarationWalk::Rules`が`CheckRules`にマッチすることはない）・そのファイル自身のルートのテーブルになり、そのファイルから欠落しているルートは失敗する。2つのファイルを名指しする`producers_spec.rb`とサポートファイルのコメントはそれとともに変更される。新しいチェックごとに1つの削除ミューテーション。`lib/`の変更なし。
+2. **L1、L4 — `ScopeIndexer::DeclarationSignature`と`ScopeIndexer::ProgramGlobals`**。1〜2個のプルリクエスト。
+3. **R1 — `DeclarationWalk::Rules`**。29個のエントリーのすべての呼び出し元を再修飾: ファイル内180箇所、外部22箇所。`rules.rb`はG0のテーブルに加わるため、クロージャ内の7つの既得権保護（grandfathered）`producers.yml`行はそちらにキー付け直され、既得権件数は維持されてダイジェストが移動する（`producers_spec.rb`における#3288の先例）。`typing_state_closure_spec.rb`は`rules.rb`を列挙する。
 4. **U1〜U3 — クラス宣言、リテラルレシーバーミューテーション、公開定数ivar**。
 5. **U5 — クラス変数センサス**。
 6. **U4 — 共有ウォークテーブル、レコーダー、およびシャドウオラクル**。
@@ -360,7 +362,7 @@ WD9とWD10は[#3346](https://github.com/rigortype/rigor/issues/3346)である。
 
 ファイルのバジェット行は13,800から11,200に下がった。
 
-**計測方法**。 `master` `5fd4505c9`時点、「計測されたこと」の静的センサスによる: ファイルの619個のモジュール関数のPrismコールグラフ。エッジはレシーバーなし呼び出し、`self.x`、`ScopeIndexer.x`、または`send(:x)` / `method(:x)`である。それらの関数内の7つのSymbolは別の関数の名前をHashキーとして綴っているが、エッジではない。
+**計測方法**。`master` `5fd4505c9`時点、「計測されたこと」の静的センサスによる: ファイルの619個のモジュール関数のPrismコールグラフ。エッジはレシーバーなし呼び出し、`self.x`、`ScopeIndexer.x`、または`send(:x)` / `method(:x)`である。それらの関数内の7つのSymbolは別の関数の名前をHashキーとして綴っているが、エッジではない。
 
 - *カットオフ。*いずれのモジュール関数もインスタンス変数・クラス変数・グローバル変数を読み書きしないため、コールバック半面がすべての行を決定する。45個のインスタンス変数ノードは4つのネストされたクラスにあり、それぞれ1つの行によって読まれ、それとともに名指しされる。
 - *行。*そのエントリーが選ばれる: テーブルのビルダー、またはライブラリである行については他の行が呼ぶ各関数である。そのメンバーはグラフから従う: エントリー、およびそれらが支配するすべての関数（他の行のエントリーからそこへの各呼び出しパスがこの行の1つを通過する）。23行は619個の関数のそれぞれを1回保持する。ネストされたクラス、または本体を持つ値である定数（`MethodTables`はそれを持つ`Struct`）はそれを読む1つの行とともに数えられ、そのメソッドがモジュールに対して行う呼び出しも同様である。
@@ -373,28 +375,28 @@ WD9とWD10は[#3346](https://github.com/rigortype/rigor/issues/3346)である。
 | クラスタ | 関数数 · コード行数 · 行数 | コールバック | 呼び出し元 | なぜ留まるか、または何がそれを移動させるか |
 | --- | --- | --- | --- | --- |
 | `index`、`recording_evaluator`、`seed_struct_fold_safe`、および`NodePropagation`への3つの委譲子（`propagate`、`with_unentered_evaluator`、`refined_class_name`） | 6 · 54 · 188 | 8: それが実行するビルダーとマージ | 16ファイル（`index`）、`statement_evaluator.rb`（`refined_class_name`） | **WD10（[#3401](https://github.com/rigortype/rigor/issues/3401)）**。ノードごとのスコープインデックスがその名前を保持する。その行数は「WD10は自身の位置を保つ」がそれとともに残す7つの定数を数えている: `NodePropagation`がレキシカルに読む3つのノードクラスリスト、および他4ファイルが読むもの（`TOP_LEVEL_DEF_KEY`、`DYNAMIC_TARGET_PREFIX`、`CONSTANT_MEMO`、`EMPTY_PATH_SET`）。その段落のリストを超えて、3つの委譲子が留まるものに加わる: `index`が2つを呼び、`StatementEvaluator`が3つ目を呼ぶ。 |
-| シード上のファイルごとのマージ: `seed_discovered_methods`、`merge_project_method_indexes`、`seed_constant_tables`、およびそれらのみが呼ぶもの | 24 · 224 · 396 | 14: 7つのビルダーと7つのマージ | `index`（3箇所）、`ConstantIvarValue` | **WD2（[#1194](https://github.com/rigortype/rigor/issues/1194)）**。 `merge_project_method_indexes`を名指しするWD2の「シードに対するファイルごとのマージ」。 |
+| シード上のファイルごとのマージ: `seed_discovered_methods`、`merge_project_method_indexes`、`seed_constant_tables`、およびそれらのみが呼ぶもの | 24 · 224 · 396 | 14: 7つのビルダーと7つのマージ | `index`（3箇所）、`ConstantIvarValue` | **WD2（[#1194](https://github.com/rigortype/rigor/issues/1194)）**。`merge_project_method_indexes`を名指しするWD2の「シードに対するファイルごとのマージ」。 |
 | ファイル横断フォールド: そのファイル横断エントリー（`discovered_project_index_for_paths`、`scan_summary_for_paths`、…）、ファイルごとの構築（`accumulate_project_index`）、`fold_file_index`、`finalize_def_index`（extendsフォールドとコンパクトヘッダーリネームを伴う）、およびkindとcontestのマージ | 85 · 772 · 1,364 | 18 | 4ファイル9箇所（`incremental_session.rb`、`runner/project_pre_passes.rb`、`project_seed_tables.rb`、`protection/discovery_seed.rb`）;ファイルごとのマージ、メソッドテーブル、宣言アーティファクト | **WD2（#1194）**。「計測されたこと」は4つのルートからのクロージャで72関数を数えた。この行はフォールド自身のエントリーからの支配によって切られている: ファイル横断エントリーとファイルごとの構築（24関数）を加え、72のうち11をそれらがエントリーである行（ヘッダーネストおよびリファインメントのマージ、`dynamic_target_key`、`replaced_visibility_mark`）に残している。 |
 | ヘッダーネストの挿入とマージ（`add_header_nesting`、`merge_header_nestings`、および他6つ） | 8 · 41 · 83 | 0 | フォールド、ファイルごとのマージ、`SharedWalkTables`（`add_header_nesting`） | 7つのマージについては**WD2（#1194）**。挿入である`add_header_nesting`はWD2ではなくコレクター側である。それが呼ぶバケットマージを除き、producersリストから外れるため[#3398](https://github.com/rigortype/rigor/issues/3398)のために留まっており、それがU4で離れなかった理由である。 |
 | シードバンドルコーデック（`build_seed_bundle`、`bundle_to_file_index`、および他3つ） | 5 · 73 · 134 | 0 | `discovered_project_index_incremental` | **WD2（#1194）**。 |
 | 定数テーブル: ソース内ウォーク（`build_in_source_constants`、9関数）、公開センサス（`constant_write_census`、22）、および双方が尋ねる書き込みターゲットルール（`rebound_block_self`、`self_write_name`、…、9） | 40 · 336 · 751 | 2: `census_body_scope`、`census_nesting`。個別には3つが6、6、1を呼ぶ | `index`、ファイルごとのマージ、フォールド、ミックスインテーブル; `pre_eval_constants.rb`、`ConstantIvarValue`、`SharedWalkTables` | **候補**、4エントリーの背後の1モジュールとして。 |
-| ミューテートキャリア拡大（`widen_mutated_constants`、`widen_mutated_cvars`、`census_mutated_type`、および他4つ） | 7 · 71 · 129 | 0 | `index`（2箇所）、`ConstantIvarValue`、`MutatedElementCensus`（2箇所） | **候補**。 `MutatedElementCensus`がそれらのうち2つをコールバックし、3つ目から呼ばれている。 |
-| エイリアスdefノードパス（`apply_alias_def_nodes`）、`AliasMap`を伴う | 11 · 151 · 268 | 1: `follow_slot_writer` | `build_methods_and_def_nodes` | **候補**。 1エントリー、1回呼び出し。 |
+| ミューテートキャリア拡大（`widen_mutated_constants`、`widen_mutated_cvars`、`census_mutated_type`、および他4つ） | 7 · 71 · 129 | 0 | `index`（2箇所）、`ConstantIvarValue`、`MutatedElementCensus`（2箇所） | **候補**。`MutatedElementCensus`がそれらのうち2つをコールバックし、3つ目から呼ばれている。 |
+| エイリアスdefノードパス（`apply_alias_def_nodes`）、`AliasMap`を伴う | 11 · 151 · 268 | 1: `follow_slot_writer` | `build_methods_and_def_nodes` | **候補**。1エントリー、1回呼び出し。 |
 | ミックスイン効果と汚染（`mixin_effects`、`taint_*`ファミリー、…）、ミックスインとextendの双方のウォークが尋ねる | 31 · 220 · 411 | 3: `mixin_call_view`、`lexical_self_receiver?`、`opaque_mixin_argument?` | 2つのウォーク、各5関数、8エントリーを通じて | **候補**、単独またはミックスインテーブルとともに。 |
 | 宣言アーティファクト（`build_declaration_artifacts`） | 6 · 102 · 174 | 4: 下記のリゾルバとフォールドの3つ（`compact_header_renames`、`rename_compact_name`、`synthesize_namespace_prefixes`） | `index`、`pre_eval_constants.rb` | **候補**、カットオフちょうど。 |
 | ファクトリー呼び出しリゾルバ（`resolve_meta_factory_call`と2つのヘルパー） | 3 · 19 · 28 | 0 | メソッドテーブル、宣言アーティファクト、`SharedWalkTables`（2箇所） | **候補**、小規模。U4は取り込むかを検討して残した: その呼び出し元のうち2つはメンバーレイアウトと無関係である。 |
 | シングルトンクラスソース（`record_singleton_class_sources`） | 4 · 31 · 52 | 2: `singleton_receiver_constant_name`、`surface_rewriting_call?` | フォールドのファイルごとの構築 | **候補**、小規模。 |
-| リファインメントリーダー（`refine_target`、`refine_call?`、`refinement_table`、`merge_refinement_tables`、…） | 14 · 89 · 164 | 1: `build_methods_and_def_nodes` | 10ファイル21箇所;ファイルの5関数と`MethodTables` | **カットオフを満たすが留まる**。 14のうち11がエントリーであり、`LeafNodes`が戻された形状（#3319）。 |
+| リファインメントリーダー（`refine_target`、`refine_call?`、`refinement_table`、`merge_refinement_tables`、…） | 14 · 89 · 164 | 1: `build_methods_and_def_nodes` | 10ファイル21箇所;ファイルの5関数と`MethodTables` | **カットオフを満たすが留まる**。14のうち11がエントリーであり、`LeafNodes`が戻された形状（#3319）。 |
 | センサススコープ（`census_body_scope`、`census_nesting`） | 2 · 7 · 21 | 0 | クラスivarインデックス（4箇所）、定数テーブル（2）、`ClassCvarCensus`（2） | スライスが取らない限り**カットオフを満たすが留まる**: 双方ともエントリーである。 |
-| クラスivarインデックス（`build_class_ivar_index`）、`MethodEffectResolver`と`BindingTargets`を伴う | 94 · 994 · 1,812 | 5: `census_body_scope`、`def_side`、`def_receiver_targets_lexical_self?`、`attr_macro`、`each_attr_macro_name` | `index` | **1超過**。 U4と同様、どのヘルパーが移動するかをスライスが述べれば**候補**: センサススコープがファイルにないときは4つを呼ぶ。 |
+| クラスivarインデックス（`build_class_ivar_index`）、`MethodEffectResolver`と`BindingTargets`を伴う | 94 · 994 · 1,812 | 5: `census_body_scope`、`def_side`、`def_receiver_targets_lexical_self?`、`attr_macro`、`each_attr_macro_name` | `index` | **1超過**。U4と同様、どのヘルパーが移動するかをスライスが述べれば**候補**: センサススコープがファイルにないときは4つを呼ぶ。 |
 | ミックスインテーブル（`mixin_tables`） | 17 · 169 · 329 | 11: 効果と汚染の8エントリー、`rebound_block_self`、`mixin_call_view`、`lexical_self_receiver?` | ファイルごとのマージ、フォールド | **超過**。効果と汚染と合わせれば48関数、コールバック4つ。 |
 | extendテーブル（`extend_tables`） | 34 · 359 · 590 | 20: 同じ8つと12個の認識器 | ファイルごとのマージ、フォールド | **超過**。 |
 | メソッドテーブル（`build_methods_and_def_nodes`）、`MethodTables`を伴う | 131 · 1,302 · 2,271 | 44: 30個の認識器、9個のリファインメントリーダー（うち7つは`MethodTables`から）、フォールドの3つのkindマージ、リゾルバ、エイリアスパス | ファイルごとのマージ、フォールド、リファインメントリーダー | **超過**。離れると`supersede_def_nodes`もproducersリストから落ちる（#3398）。 |
 | シングルトンdef（`build_singleton_def_tables`）、`SingletonDefTable`を伴う | 13 · 198 · 329 | 11、すべて認識器 | ファイルごとのマージ、フォールド | **超過**。 |
 | 遅延範囲（`build_deferred_ranges`） | 11 · 199 · 303 | 6、すべて認識器 | ファイルごとのマージ、フォールド | **超過**。 |
 | 可視性（`build_method_visibility_tables`）、`VisibilityTable`を伴う | 33 · 436 · 759 | 11、すべて認識器 | ファイルごとのマージ、フォールド | **超過**。 |
-| ウォーカーが共有する認識器（`literal_method_name`、`constant_receiver_candidates`、`def_side`、`mixin_call_view`、`statements_of`、…） | 38 · 239 · 435 | 0 | ファイルの96関数148箇所; 7ファイル14箇所 | **留まる**。 38のうち33がエントリーである。却下された代替案の表に22中20エントリーのそれらのモジュールがある。 |
-| `self_singleton_class?`と`def_singleton?` | 2 · 6 · 9 | 3 | `lib/`、`spec/`、`tool/`になし | **何もこれらを呼ばない**。 R1が`meta_new_body_prefix`を削除したように、#3400が削除する。 |
+| ウォーカーが共有する認識器（`literal_method_name`、`constant_receiver_candidates`、`def_side`、`mixin_call_view`、`statements_of`、…） | 38 · 239 · 435 | 0 | ファイルの96関数148箇所; 7ファイル14箇所 | **留まる**。38のうち33がエントリーである。却下された代替案の表に22中20エントリーのそれらのモジュールがある。 |
+| `self_singleton_class?`と`def_singleton?` | 2 · 6 · 9 | 3 | `lib/`、`spec/`、`tool/`になし | **何もこれらを呼ばない**。R1が`meta_new_body_prefix`を削除したように、#3400が削除する。 |
 
 **表とあわせて読む事項**。
 

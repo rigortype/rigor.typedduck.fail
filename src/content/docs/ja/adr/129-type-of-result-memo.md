@@ -3,20 +3,24 @@ title: "ADR-129 — 閉じた型付け状態のもとで`type_of`の結果を記
 description: "rigortype/rigor docs/adr/129-type-of-result-memo.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/adr/129-type-of-result-memo.md"
 sourcePath: "docs/adr/129-type-of-result-memo.md"
-sourceSha: "9081871c3ebb3b512cdb775ba44d93974a7434e37d8806c263c1abe6f667c2d0"
-sourceCommit: "2d66acadc4b2f6a7bd12f4b731d28b396c355af8"
+sourceSha: "6afc54345d2d3e6c28f6da45079305aa47e28ce9c12fae47ade12c8d5568907f"
+sourceCommit: "56b1b2e9fc99c4ddb90fb741f2885c63bbf5a5b4"
 sourceDate: "2026-11-06T15:17:54+09:00"
 translationStatus: "translated"
 sidebar:
   order: 4129
 ---
 
-ステータス: **Accepted、2026-11-04。ステージ4で停止、2026-11-06**。3回の敵対的レビューラウンドを経てメンテナーに承認された[#2709](https://github.com/rigortype/rigor/issues/2709)の設計である。ステージ0で上限を計測した。ステージ1〜3が着地した。すなわち、4つの種別、ジャーナル、G1〜G4、およびシャドウ兼監査ツール（`RIGOR_TYPE_OF_SHADOW`）としての`type_of`メモを備えた`Rigor::TypingState`（WD1の仮称は`Rigor::Inference::TypingState`）である。ステージ4はWD6のトリガーで停止した。Mastodon上の`engine-warm`が有意な差を示さなかったため、本番有効化されているものはない（WD6「ステージ4の結果」）。本設計は3つ目の設計である。最初の2つはいずれも入力を取りこぼすキーを持っていた。ルール間で呼び出しファクトを共有する案（「選択肢2」、§ 代替案）は[#2786](https://github.com/rigortype/rigor/issues/2786)として独立して着地した。
+ステータス: **Accepted、2026-11-04**。
+
+追跡先: #2709。
 
 根拠:
 - [`20261104-work-multiplier-census.md`](../../notes/20261104-work-multiplier-census/): `rigor check`がどこで同じ処理を繰り返しているか
 - [`20261104-type-of-memo-ceiling.md`](../../notes/20261104-type-of-memo-ceiling/): 計測された上限、および2つの独立した設計レビューが合意した内容
 - [#2773](https://github.com/rigortype/rigor/pull/2773)および[#2782](https://github.com/rigortype/rigor/issues/2782): ADR-84のreturnメモにおける同じ欠陥クラス
+
+3回の敵対的レビューラウンドを経てメンテナーに承認された。
 
 ## コンテキスト
 

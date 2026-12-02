@@ -3,15 +3,21 @@ title: "ADR-130 — プラグインインターフェース値: メンバーデ�
 description: "rigortype/rigor docs/adr/130-interface-typed-values-dispatch-under-untyped-parity.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/adr/130-interface-typed-values-dispatch-under-untyped-parity.md"
 sourcePath: "docs/adr/130-interface-typed-values-dispatch-under-untyped-parity.md"
-sourceSha: "90992af9dcfb4194d10672027469b1cc595a4ec00a31208cc247eb4d94bd2ef0"
-sourceCommit: "2d66acadc4b2f6a7bd12f4b731d28b396c355af8"
+sourceSha: "9e2e276c032531945247bbf624a6347ce32c499d9859cad351ea8c8258a451f1"
+sourceCommit: "56b1b2e9fc99c4ddb90fb741f2885c63bbf5a5b4"
 sourceDate: "2026-11-05T09:04:51+09:00"
 translationStatus: "translated"
 sidebar:
   order: 4130
 ---
 
-ステータス: **Accepted、2026-11-04、メンテナーにより批准**。実装済み: スライス1aは#2808、スライス1bは#2815、スライス2（#2686）は#2822でそれぞれマージされた。
+ステータス: **Accepted、2026-11-04**。
+
+追跡先: #929。
+
+根拠: [`docs/notes/20261104-interface-types-prototype-measurement.md`](../../notes/20261104-interface-types-prototype-measurement/)（3つのドラフトすべてのターゲットごとの差分、パリティ差分、sig-genおよびlensの出力、フィクスチャ、アロケーションの内訳）。メンテナーにより批准。
+
+## サマリー
 
 本ADRは#929の値側の半分の一部、すなわち`Rigor::Plugin`配下のプラグイン向けインターフェースで型付けされた値のみを扱う。以下の3つはそれぞれ再突入条件付きで延期する。
 
@@ -28,8 +34,6 @@ sidebar:
 - `lib`でのアロケーション増加は0.085%であった（第3ラウンドのHEAD時点）。
 
 3回のレビューラウンドで以前のドラフトに対する指摘事項が再現された。すなわち11件の偽陽性と、ネストしたタプルおよびハッシュ形状のジョインという2件の構造的乖離である。すべてフィクスチャ化されている。本ドラフトでは偽陽性は解消され、ジョインはmasterと一致する。
-
-根拠: [`docs/notes/20261104-interface-types-prototype-measurement.md`](../../notes/20261104-interface-types-prototype-measurement/)（3つのドラフトすべてのターゲットごとの差分、パリティ差分、sig-genおよびlensの出力、フィクスチャ、アロケーションの内訳）。
 
 ## コンテキスト
 
@@ -197,7 +201,7 @@ sig-genのみがディスパッチをオフにして実行する。sig-genはプ
 - そのコンシューマーは半分B、ロール推論、および`hint.role-generalization.*`であり、いずれもまだ構築されていない。
 - `conforms-to _Reader`はそれなしでもすでに`ConformanceChecker`を通じて解決している。
 
-これら3つすべてのため、#929はオープンなまま維持する。
+#929がこれら3つすべてを追跡している。
 
 ## 却下された代替案
 
@@ -218,7 +222,7 @@ sig-genのみがディスパッチをオフにして実行する。sig-genはプ
 - **利点:**パリティはコードリーディングの主張ではなく、振る舞いゲートによって維持される。
 - **新たに到達可能:**サードパーティのプラグインコードにおける`call.possible-nil-receiver`。インターフェースがnilableとして宣言している`_Scope#local`、`_Scope#self_type`、`_Scope#source_path`、および`_Environment#nominal_for_name`の結果に適用される。この指摘は契約上正しく、ノミナルな`Rigor::Scope`レシーバーが与えるのと同じ指摘である。バンドルされたプラグインでは問題なく通過した。スライス1bはchangelog行を添えてデフォルトでオンにして出荷する。
 - **欠点:**他の`untyped`値とのジョインのたびに、またADR-67 WD3がオーバーライドするあらゆる箇所で、ファセットが失われる。
-- **欠点:** #929の大部分はオープンのままであり、一般的なファセットは独自の計測を待っている。
+- **欠点:** #929の大部分は将来の課題として残されており、一般的なファセットは独自の計測を待っている。
 - **計測値:**
   - 第3ラウンドのHEAD時点で`lib`のアロケーションが+0.085%。ネストしたマージの前、ドラフト3のHEADでは`lib`で+0.007%、Mastodon `app`で+0.005%であった。
   - ドラフト2の0.45ポイントは`TypeName#to_s`によるものであり、ドラフト3ではこれを呼ばない。

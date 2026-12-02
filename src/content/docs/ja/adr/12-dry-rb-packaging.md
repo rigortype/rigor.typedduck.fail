@@ -3,8 +3,8 @@ title: "ADR-12 — dry-rbプラグインパッケージング"
 description: "rigortype/rigor docs/adr/12-dry-rb-packaging.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/adr/12-dry-rb-packaging.md"
 sourcePath: "docs/adr/12-dry-rb-packaging.md"
-sourceSha: "5eae160dc7df3ae3e3f2535da085bb97eda8466bf58e23e15303b7ffd80f500a"
-sourceCommit: "db7b23d42e9b47560438b67dfe16d53e03f70575"
+sourceSha: "629c8e29ef45d714adb18211d01e068f9a05d28b914546686debbe17571b8c89"
+sourceCommit: "56b1b2e9fc99c4ddb90fb741f2885c63bbf5a5b4"
 sourceDate: "2026-09-10T04:47:52+09:00"
 translationStatus: "translated"
 sidebar:
@@ -12,6 +12,8 @@ sidebar:
 ---
 
 ステータス: **Accepted, 2026-05-16.**
+
+## サマリー
 
 Rigorのdry-rbアダプタプラグインのパッケージング形態を決定し、個々の`rigor-dry-*`の作業を基本事項を再議論することなく開始できるようにします。
 

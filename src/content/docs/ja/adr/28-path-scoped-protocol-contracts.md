@@ -3,8 +3,8 @@ title: "ADR-28 — パススコープのメソッドプロトコル契約"
 description: "rigortype/rigor docs/adr/28-path-scoped-protocol-contracts.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/adr/28-path-scoped-protocol-contracts.md"
 sourcePath: "docs/adr/28-path-scoped-protocol-contracts.md"
-sourceSha: "525a88ccf888e378e64e7bf31649f4b38b2ee45ce0a5e5f86da399f5a165341d"
-sourceCommit: "2d66acadc4b2f6a7bd12f4b731d28b396c355af8"
+sourceSha: "dfb587e991ab6ba79c54a95dcb71e5d629fc3a519559b7da44abc56e0ce8610e"
+sourceCommit: "56b1b2e9fc99c4ddb90fb741f2885c63bbf5a5b4"
 sourceDate: "2026-11-06T15:15:28+09:00"
 sourceLanguage: "en"
 translationStatus: "translated"
@@ -12,9 +12,11 @@ sidebar:
   order: 4028
 ---
 
-ステータス: **Accepted、2026-05-23;同一コミットクラスタ（コミット481d810、a54cd2d）で実装済み**。
+ステータス: **Accepted、2026-05-23**。
 
-プラグインが*ふるまいのプロトコル* — 「このディレクトリのすべてのクラスがこの形のメソッドを定義しなければならない」— を、クラス側のオプトインなしに静的に強制できるプラグイン拡張ポイントを追加する決定を記録する。メカニズムは新しい`Manifest`フィールド（`protocol_contracts:`）で、`Rigor::Plugin::ProtocolContract`値オブジェクトを運ぶ。2つのエンジンサイトで消費される: `Inference::MethodParameterBinder`でのパラメータ型**提供**（provide）と、貢献プラグインの`#diagnostics_for_file`フックでのメソッド存在 + 戻り値型**チェック**（check）。2つの動作消費者が同梱される: `examples/rigor-web/`（RigWebフレームワークチュートリアル）と`plugins/rigor-hanami/`（本番Hanamiプラグイン）。
+## サマリー
+
+プラグインが*ふるまいのプロトコル* — 「このディレクトリのすべてのクラスがこの形のメソッドを定義しなければならない」— を、クラス側のオプトインなしに静的に強制できるプラグイン拡張ポイントを追加する決定を記録する。メカニズムは新しい`Manifest`フィールド（`protocol_contracts:`）で、`Rigor::Plugin::ProtocolContract`値オブジェクトを運ぶ。2つのエンジンサイトで消費される: `Inference::MethodParameterBinder`でのパラメータ型**提供**（provide）と、貢献プラグインの`#diagnostics_for_file`フックでのメソッド存在 + 戻り値型**チェック**（check）。
 
 ## コンテキスト
 

@@ -3,17 +3,23 @@ title: "ADR-103 — エフェクトラベル: オプトインの、スナップ�
 description: "rigortype/rigor docs/adr/103-effect-labels.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/adr/103-effect-labels.md"
 sourcePath: "docs/adr/103-effect-labels.md"
-sourceSha: "2e79ade980e244d2b21c5f95c2b9a0fe1459e85e68b0a98c7ecefada8f895ef9"
-sourceCommit: "2d66acadc4b2f6a7bd12f4b731d28b396c355af8"
+sourceSha: "936b1676f35c1a667711d1702bf0339fdd0c4837ac17efe54dc00f5caa4a11ca"
+sourceCommit: "56b1b2e9fc99c4ddb90fb741f2885c63bbf5a5b4"
 sourceDate: "2026-11-10T22:04:43+09:00"
 translationStatus: "translated"
 sidebar:
   order: 4103
 ---
 
-ステータス: **Accepted、2026-08-16 — 実装済み;エフェクトシステムはv0.3.4の目玉（`rigor effects`、`rigor effects update`、`rigor effects check`）として出荷され、[#376](https://github.com/rigortype/rigor/issues/376)配下の18件の実装issueのうち13件がクローズされた**。[`docs/design/20260816-effect-labels.md`](../../design/20260816-effect-labels/)（設計ノート;その§13が選択肢を列挙し、このADRがそれらを作業上の決定として固定する。`rigor check`との共存であるWD13は同日に追加;実装前の決定であるWD14と、v0.4.0の既定オン化の裁定とその前提条件であるWD15はどちらも2026-08-17に追加;その6つの前提条件のうち5つを解決するWD16は2026-08-22に追加——6つ目はリリース時に書かれるリリースノートの移行注記なので、反転より前に既定について何も変わらない;宣言レーンは決して判定されないと裁定し、それを強制するものとしてスナップショットゲートを名指すWD17は2026-08-24に追加;反転をv0.4.0からv0.5.0へ移すWD18は2026-10-26に追加）でエフェクトシステムを設計する際に到達した決定を記録する。2件が未決のまま残っており、どちらもビューのスライスまで先送りできる。実装はアンブレラ[#376](https://github.com/rigortype/rigor/issues/376)配下のGitHub issueとしてスライスされている（18本のトレーサーバレットスライス、#377〜#394;トラッカーの慣習: [ADR-98](../98-development-flow-document-roles/)）。
+ステータス: **Accepted、2026-09-10**。
+
+追跡先: #376、#394。
 
 根拠: Steinsの実装済みモデル（[why-effects](https://github.com/rigortype/steins/blob/master/docs/why-effects.md)・[effects.md](https://github.com/rigortype/steins/blob/master/docs/type-specification/effects.md)・[phpdoc-effects-interop.md](https://github.com/rigortype/steins/blob/master/docs/type-specification/phpdoc-effects-interop.md)）、PHPStanのRFCドラフト（[20260812-issue-draft-effect-labels-spec.md](https://github.com/zonuexe/phpstan-notes/blob/master/generated-report/20260812-issue-draft-effect-labels-spec.md)）、そして2026-08-16に集めたリポジトリのファクト（設計ノート§14）——主なものは、Rigorがメソッドレベルの呼び出しグラフを持たないこと、`rigor:v1:pure`が仕様化されているが未実装であること、そして2026-07-15のPHPStanルール再調査が推論による純粋性ルールを高FPとして却下したこと（[`docs/notes/20260715-phpstan-rules-survey-rigor-reevaluation.md`](../../notes/20260715-phpstan-rules-survey-rigor-reevaluation/)）。
+
+## サマリー
+
+[`docs/design/20260816-effect-labels.md`](../../design/20260816-effect-labels/)（設計ノート;その§13が選択肢を列挙し、このADRがそれらを作業上の決定として固定する。`rigor check`との共存であるWD13は同日に追加;実装前の決定であるWD14と、v0.4.0の既定オン化の裁定とその前提条件であるWD15はどちらも2026-08-17に追加;その6つの前提条件のうち5つを解決するWD16は2026-08-22に追加——6つ目はリリース時に書かれるリリースノートの移行注記なので、反転より前に既定について何も変わらない;宣言レーンは決して判定されないと裁定し、それを強制するものとしてスナップショットゲートを名指すWD17は2026-08-24に追加;反転をv0.4.0からv0.5.0へ移すWD18は2026-10-26に追加）でエフェクトシステムを設計する際に到達した決定を記録する。実装はアンブレラ[#376](https://github.com/rigortype/rigor/issues/376)配下のGitHub issueとしてスライスされている（18本のトレーサーバレットスライス、#377〜#394;トラッカーの慣習: [ADR-98](../98-development-flow-document-roles/)）。
 
 ## コンテキスト
 
@@ -121,7 +127,7 @@ WD15のリストはコードからではなく設計から書かれており、�
 
 **1 — プールされたバックエンド: 逐次への劣化こそが答えだ**。スレッドバックエンドは存在せず、今後も存在しない——`pool_backend`は`:fork`・`:ractor`・`:sequential`を選択し、スレッドプールはGVLの下で並列性を何も買わず、その一方でRBSのC拡張の状態をワーカー間で共有してしまう。Ractorバックエンドはrbs 4.xの下では1ファイルすら解析できない: `RBS::Namespace.[]`はモジュールのivarに保持されたプロセス全体の可変フライウェイトを通じてすべての名前空間をインターンし、非メインのRactorはそれを読むことを許されず、事前ウォームはそこに届かない。キャッシュされた環境をパースし戻す間にトライが参照されるからだ（[#414](https://github.com/rigortype/rigor/issues/414)）。したがって、書かれたとおりの前提条件はRigorが所有するいかなる作業でもクリアできない。それはコードがすでに持つ振る舞いで置き換えられる: `fork`がなければ、収集する実行は逐次に劣化し、forkパスが使うのと同じ`pool_degraded_diagnostic`チャネルを通じて**そう言う**。この劣化は単に安全なのではなく健全だ——逐次パスも収集はするので、エフェクトグラフはどちらにせよ完全であり、Windowsが払うのは実時間であって、決して正しさではない。[#410](https://github.com/rigortype/rigor/issues/410)（非forkバックエンドを通じてサイドテーブルを運ぶ）はこれとともにクローズする: その表明された前提「新しい部品はメッセージチャネルだけ」は、対象とするバックエンドがファイルを解析できない間は真ではない。
 
-**2 — 語彙: 語彙1はこのまま出荷する**。2026-08-22にSteinsと突き合わせて読むと、[#378](https://github.com/rigortype/rigor/issues/378)の3項目は、提起されたときとは違うかたちで解決する。`mutate.self` / `mutate.instance` / `mutate.static`の綴りはすでに一致している（WD14）。`io.db.read` / `io.db.write` / `io.db.transaction`の葉はRigorだけのものだ——Steinsの組み込み集合は`io.db`で止まる——これはレジストリ表がすでに述べているとおりで、葉の追加は認識される境界が何を認めるかを決して変えられない。本当の乖離はアプリケーション意味のルートであり、それは字句的ではなくアーキテクチャ的だ: Steinsはエコシステムラベル（`io.redis`・`email.send`）は**組み込みではなく**、プラグイン自身のマニフェストを通じてレジストリに到達するという立場を取る一方、Rigorは`telemetry`・`email.send`・`job.enqueue`・`cache.read`・`cache.write`を共有ファイルの行として出荷する。Rigorはそれらを保持する: それらは`tolerated:`が掴むものであり、ポリシーが実際に名指すものであり、プロジェクトがそれを書けるようになる前にプラグインを必要とすべきではない。変わるのは主張だ——仕様のレジストリ表はその層を「共有」と呼び、その綴りの一致をMUSTとしていたが、Steinsは今日それを支持しないので、その行はRigor所有となり上流に提案される。したがって整合はどちらの向きにもブロッカーではない: Steinsが後から主張する綴りは`retired:`と語彙のバンプを通じて着地する——まさにこのために存在するメカニズムだ——そして#378はゲートとしてではなく上流との対話として開いたままになる。
+**2 — 語彙: 語彙1はこのまま出荷する**。2026-08-22にSteinsと突き合わせて読むと、[#378](https://github.com/rigortype/rigor/issues/378)の3項目は、提起されたときとは違うかたちで解決する。`mutate.self` / `mutate.instance` / `mutate.static`の綴りはすでに一致している（WD14）。`io.db.read` / `io.db.write` / `io.db.transaction`の葉はRigorだけのものだ——Steinsの組み込み集合は`io.db`で止まる——これはレジストリ表がすでに述べているとおりで、葉の追加は認識される境界が何を認めるかを決して変えられない。本当の乖離はアプリケーション意味のルートであり、それは字句的ではなくアーキテクチャ的だ: Steinsはエコシステムラベル（`io.redis`・`email.send`）は**組み込みではなく**、プラグイン自身のマニフェストを通じてレジストリに到達するという立場を取る一方、Rigorは`telemetry`・`email.send`・`job.enqueue`・`cache.read`・`cache.write`を共有ファイルの行として出荷する。Rigorはそれらを保持する: それらは`tolerated:`が掴むものであり、ポリシーが実際に名指すものであり、プロジェクトがそれを書けるようになる前にプラグインを必要とすべきではない。変わるのは主張だ——仕様のレジストリ表はその層を「共有」と呼び、その綴りの一致をMUSTとしていたが、Steinsは今日それを支持しないので、その行はRigor所有となり上流に提案される。したがって整合はどちらの向きにもブロッカーではない: Steinsが後から主張する綴りは`retired:`と語彙のバンプを通じて着地する——まさにこのために存在するメカニズムだ——そして#378はゲートとしてではなく上流との対話である。
 
 **3 — WD13の予算: CIの`effect-budget`ジョブが裁定者だ**。予算の失敗を報告した2026-08-19のローカル計測は、その2日前のより完全で静かな計測に照らして撤回された;両者を分けたのはホストの汚染であって、方法ではない。開発者ホストで決められるgo/no-goはその失敗を再現し続けるので、助言的な`effect-budget`ジョブのバンドがmastodonの半分を確定し、それ以外の何もしない。gitlabの半分——1秒の境界に対する1.34秒の`Propagator.propagate`——は撤回されておらず生きた数字だが、それはコーパス最大の規模で実行ごとに1回払われるクロージャコストであって、プロジェクトごとの税ではない: それはv0.3.5〜v0.3.9の窓にわたる[#424](https://github.com/rigortype/rigor/issues/424)の最適化ターゲットになり、リリースノートがそれを開示する限り、反転をゲート**しない**。
 

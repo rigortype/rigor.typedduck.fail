@@ -3,16 +3,14 @@ title: "ADR-10 — オプトイン依存関係ソース推論"
 description: "rigortype/rigor docs/adr/10-dependency-source-inference.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/adr/10-dependency-source-inference.md"
 sourcePath: "docs/adr/10-dependency-source-inference.md"
-sourceSha: "218a20e0e14c8ea539be59f154e248e772d0e2b1cde1bc31f71f91fca8da631c"
-sourceCommit: "a5d648b126d5ed7b1e04a16a87927bca7883e069"
+sourceSha: "8700415de88dd147cd4fe81822a8046f2110a5bbe799cc2d474bbbd688ad6595"
+sourceCommit: "56b1b2e9fc99c4ddb90fb741f2885c63bbf5a5b4"
 translationStatus: "translated"
 sidebar:
   order: 4010
 ---
 
-ステータス: **Accepted, 2026-05-09; v0.1.4で実装済み**。
-
-5つの実装スライス（slice）がすべて着地済み;`lib/rigor/analysis/dependency_source_inference/`が本番ネームスペース。呼び出しごとの戻り値型精度フォローアップは需要駆動のまま。
+ステータス: **Accepted、2026-05-23**。
 
 ## コンテキスト
 

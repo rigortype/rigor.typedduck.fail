@@ -3,16 +3,14 @@ title: "ADR-55 — 再帰メソッドの戻り値型精度（定数引数の有�
 description: "rigortype/rigor docs/adr/55-recursive-return-precision.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/adr/55-recursive-return-precision.md"
 sourcePath: "docs/adr/55-recursive-return-precision.md"
-sourceSha: "4bcd9dab2b9b9ec9012cbd2a8295f00e8f89e7f59362dff73626f07438d523e5"
-sourceCommit: "95ff0e09e408504d17102725823e1978301d05ef"
+sourceSha: "36efe860490c137b2b1ca79f1280ee5766d4be2b8aa682fae9aca2ea1574e6dd"
+sourceCommit: "56b1b2e9fc99c4ddb90fb741f2885c63bbf5a5b4"
 translationStatus: "translated"
 sidebar:
   order: 4055
 ---
 
-ステータス: **Accepted、2026-06-11。スライス1（定数引数の有界アンロール）とスライス2（不動点の戻り値型サマリー）はともに2026-06-11に実装**。どちらも精度加算的であり、新しいdiagnosticもなく、偽陽性のサーフェス（surface）も生まない。すべての枯渇パスは現在の挙動へとデグレードする。スライス1はフューエル有界の値キー付きガード（`RECURSION_UNROLL_FUEL = 32`、64ノードの値サイズ上限）、`BudgetTrace::RECURSION_UNROLL_FUEL`カウンタ、そして畳み込まれた定数フレームをメソッド本体の中で顕在化させる値ピン留めself呼び出しの採用（`factorial(5) → Constant[120]`）を出荷する。スライス2はKleene不動点の戻り値型サマリー（`RECURSION_FIXPOINT_CAP = 3`、最終反復での値ピン留めの広げ、`BudgetTrace::RECURSION_FIXPOINT_CAP`カウンタ）を出荷する。サイクル内の再入は`Dynamic[top]`の代わりに想定サマリー（`bot`を種とする）を返すので、非定数の引数で呼ばれた再帰的なStringビルダーは`String`を返し、`factorial(x : Integer)`は`1 | Integer`を返す。どちらも`Dynamic[top]`の寄与を持たない。Mastodonの`app/models`もhamlの`lib`も、スライス2以前のベースラインとバイト単位で同一である。
-
-アーキタイプ: deliberative。ステークス: mid（エンジンの戻り値型推論コア。各機構は構成上FPニュートラルだが、ADR-41 WD4により譲歩不可とされる再帰停止機構に触れる）。
+ステータス: **Accepted、2026-06-11**。
 
 ## コンテキスト
 

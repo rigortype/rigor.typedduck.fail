@@ -3,17 +3,19 @@ title: "ADR-17 — プロジェクト側monkey-patchの事前評価"
 description: "rigortype/rigor docs/adr/17-monkey-patch-pre-evaluation.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/adr/17-monkey-patch-pre-evaluation.md"
 sourcePath: "docs/adr/17-monkey-patch-pre-evaluation.md"
-sourceSha: "baff3acd51128c739b1897c004ea6a01d2627d394f7062deed248df5262a459b"
-sourceCommit: "2d66acadc4b2f6a7bd12f4b731d28b396c355af8"
+sourceSha: "42c373326414f9440e11bcf77017cf62bb2034e6fa5b963da493b3e36fbed313"
+sourceCommit: "56b1b2e9fc99c4ddb90fb741f2885c63bbf5a5b4"
 sourceDate: "2026-10-15T15:05:43+09:00"
 translationStatus: "translated"
 sidebar:
   order: 4017
 ---
 
-ステータス: **Accepted, 2026-05-16;スライス1〜4を実装（スライス4のglob展開も同じ週に`30bc2213`で着地）。スライス5（フルプロジェクト2パス発見）と6（プラグインAPIフック）は未解決で、[#129](https://github.com/rigortype/rigor/issues/129)として追跡**。
+ステータス: **Accepted、2026-05-29**。
 
-`pre_eval:`設定軸とプロジェクト全体の`Inference::ProjectPatchedMethods`レジストリが出荷され、境界のある事前パスによって投入され、プラグインと依存ソース推論の間のディスパッチャーティアで参照されるほか、`call.undefined-method` / `call.unresolved-toplevel`（[ADR-34](../34-toplevel-unresolved-self-call-default/)）の発行でも参照される。「explicit list MVP」のフロアとglob展開がランディングした;プラグインAPI発見フックとフルプロジェクト2パスは需要駆動のままである。
+追跡先: #129。
+
+## サマリー
 
 **注記2026-05-29** — [ADR-34](../34-toplevel-unresolved-self-call-default/)がこのメカニズムを「機会的な精度向上」から「トップレベルのunresolved-self-call診断のための正規エスケープハッチ」へと格上げする。ADR-34はADR-17スライス（slice）1+2を実装の必須前提条件として挙げている: `pre_eval:`レジストリが存在する前にデフォルトのフリップをリリースすることはできない——さもなければ、トップレベルのmonkey-patchを持つプロジェクトにはオプトアウト手段がなくなる。
 

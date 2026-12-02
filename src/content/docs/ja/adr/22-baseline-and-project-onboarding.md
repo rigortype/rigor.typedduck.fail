@@ -3,17 +3,19 @@ title: "ADR-22 — ベースラインメカニズム + プロジェクトオン�
 description: "rigortype/rigor docs/adr/22-baseline-and-project-onboarding.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/adr/22-baseline-and-project-onboarding.md"
 sourcePath: "docs/adr/22-baseline-and-project-onboarding.md"
-sourceSha: "59050a310244e4ec8c8de853bc625f1bfdbf1e527a4ed03d74ea47e4a3945b5e"
-sourceCommit: "d19c9306f46b59d84bde8ac1a5a43f54be23c023"
+sourceSha: "5122dd464a5050091b77ed23725d63d8698bf8ce25b2f2be4527b127e31267f4"
+sourceCommit: "56b1b2e9fc99c4ddb90fb741f2885c63bbf5a5b4"
 sourceDate: "2026-05-21T21:49:08+09:00"
 translationStatus: "translated"
 sidebar:
   order: 4022
 ---
 
-ステータス: **Accepted、2026-05-19; v0.1.7〜v0.1.9全体で完全実装**。
+ステータス: **Accepted、2026-05-23**。
 
-スライス（slice）1〜5がランド;スライス6（IDE / LSPガター統合）は見送り。プロジェクトの**プロジェクトごとのエラーレベル実用主義**に対するスタンスを記録する: ベースライン（baseline）ファイル（PHPStan形）と2つのコンパニオンエージェントSKILL（プロジェクト初期化とベースライン削減）。この組み合わせにより、成熟したコードベースがすべての診断を先に修正することなくRigorを採用できる一方、*新しい*リグレッションがすぐに表面化するという保証を維持する。
+## サマリー
+
+プロジェクトの**プロジェクトごとのエラーレベル実用主義**に対するスタンスを記録する: ベースライン（baseline）ファイル（PHPStan形）と2つのコンパニオンエージェントSKILL（プロジェクト初期化とベースライン削減）。この組み合わせにより、成熟したコードベースがすべての診断を先に修正することなくRigorを採用できる一方、*新しい*リグレッションがすぐに表面化するという保証を維持する。
 
 ## コンテキスト
 

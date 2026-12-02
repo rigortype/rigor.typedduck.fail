@@ -3,23 +3,16 @@ title: "ADR-117 — 標準ストリーム: イディオムによって型付け�
 description: "rigortype/rigor docs/adr/117-standard-streams-typed-by-idiom.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/adr/117-standard-streams-typed-by-idiom.md"
 sourcePath: "docs/adr/117-standard-streams-typed-by-idiom.md"
-sourceSha: "65dc6ad4310f66be3c3d5d7a4c00ca802774921cbe81588a2a93eab745fad6ed"
-sourceCommit: "e12ab45fa55707ed2acc0eae2e273b99a72dc077"
+sourceSha: "15a6a2483a89d5916d5b8e2270f9b2b163921d4a51598f7dbc4ecbbf732a0b19"
+sourceCommit: "56b1b2e9fc99c4ddb90fb741f2885c63bbf5a5b4"
 translationStatus: "translated"
 sidebar:
   order: 4117
 ---
 
-ステータス: **Accepted（2026-09-26）**。一部は#1405以降維持されています: `$stdin.gets`、`STDIN.gets`、`ARGF.gets`、`Kernel.gets`は`$_`をナローイングし（WD4）、解析対象のコードに現れない置き換えはモデル化されないため、#1411は仕様どおり（by design）としてクローズされました。残りは未解決（open）です:
+ステータス: **Accepted、2026-09-26**。
 
-| 決定事項 | 追跡先 |
-| --- | --- |
-| WD1、ストリームの読み取り | #1366（#1362のジョインを伴う）、#1426、#1427、#1429の後 |
-| WD2、書き込みチェック | #1367 |
-| WD3、テストスコープのビュー | #1426、#1427 |
-| WD4のギャップ: ストリームのシングルトン上の`def` | #1423 |
-| WD5、暗黙的selfのリーダー | #1415 |
-| WD6、`$_`のガードレール | #1366を拘束 |
+追跡先: #1366、#1362、#1426、#1427、#1423。
 
 根拠: #1405の3回のレビューラウンド（issue #1359）、#1411および#1415の背景にあるプローブ、そして本ADRのレビュー（PR #1418）。
 
@@ -107,3 +100,4 @@ sidebar:
   - ADR-101は、意図的に楽観的な型付けに依拠する確信度の判定を禁じています。WD4のtruthyエッジの`String`はすでに`if` / `unless`の削除を駆動しています。
   - この例外が成立するのは、削除されたアームがプログラムが差し替えられたリーダーで設定されている場合にのみ実行されるためです。一方ADR-101のHashミスは、正しいプログラムの通常の実行で発生します。
   - **再評価トリガー:**コアリーダーのもとで動作するプログラムにおいて、そのような判定に関するフィクスチャまたはユーザー報告があった場合。対応策は、`Inference::OptimisticOrigin`（現在はローカル変数およびivarの読み取り）をグローバル読み取りに拡張し、ナローイングに印を付けることです。
+- **[ADR-47](../47-narrowing-driven-clause-reachability/)の偽陽性エンベロープを部分的に置き換えます**。ADR-47は互いに素な`Nominal`対象に対して`flow.unreachable-clause`を発火させます;決定ポイント3は、その`Nominal`がクラスガードのテスト対象となるイディオム的な期待である場合（`case io when StringIO`）にその判定を禁じます。この例外措置は#1453（`Narrowing.disjoint_nominal_guard?`）および#2071で着地し、[control-flow-analysis.md](../../type-specification/control-flow-analysis/)で規範的となっています。ADR-47にもその印が記されています。

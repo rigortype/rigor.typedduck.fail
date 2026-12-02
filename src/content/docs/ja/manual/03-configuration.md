@@ -3,8 +3,8 @@ title: "設定"
 description: "rigortype/rigor docs/manual/03-configuration.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/manual/03-configuration.md"
 sourcePath: "docs/manual/03-configuration.md"
-sourceSha: "c83386bb3a2ce359074f304397e57c0d3b81ee031d175bb9c26bdae269dc1392"
-sourceCommit: "f6764bdb6e31ef848e10dccabd863adf0de6f519"
+sourceSha: "14fccea278313138e68cd338691eca9a16bc905e8b16b31f4dedb5909bc240a3"
+sourceCommit: "56b1b2e9fc99c4ddb90fb741f2885c63bbf5a5b4"
 sourceDate: "2026-11-10T22:04:43+09:00"
 translationStatus: "translated"
 sidebar:
@@ -95,6 +95,17 @@ rigor: core_root: "/path/to/vendor/rbs-shifter/3.3/core" does not exist
 | キー | 型 | デフォルト | 意味 |
 | --- | --- | --- | --- |
 | `sig_gen.inline_declared` | String | `"write"` | `# @rbs` / `#: `によってすでにインラインで宣言されているメソッドを`rigor sig-gen`がどう扱うか。`write`はインライン宣言を`sig/`にコピーするため、生成されたシグネチャはgemが出荷する完全な契約となり、後から`sig/`の宣言がインライン宣言と不一致になった場合は両者が一致するか`--overwrite`で置換されるまで拒絶（exit 1）します。`skip`はインラインリーダーが宣言するすべてのメソッドを`sig/`から除外します（`sig.skipped.inline-declared`）: Steepが同じアノテーションを読み込む場合（`signature "sig"`の横に`inline: true`）に設定してください。コピーすると各メソッドが二重に宣言されてしまいます（`DuplicatedMethodDefinition`）。`skip`の代償: 出荷された`sig/`のみを読み込む利用者はそれらのメソッドを決して見ることができず、それらに対するアノテーション（Rigorのリファインメントを含む）はソース自体が解析される場所でのみ有効になります。その他の値、または`sig_gen:`配下のその他のキーはロードエラーです。このキーを読み取るのは`rigor sig-gen`のみであり、変更してもキャッシュは無効化されません。[ハンドブック第11章](../../handbook/11-sig-gen/#インラインで宣言されたメソッド)を参照してください。 |
+
+### 言語サーバー
+
+| キー | 型 | デフォルト | 意味 |
+| --- | --- | --- | --- |
+| `lsp.inlay_hints.variable_types` | Boolean | `true` | `false`にすると、すべてのエディタで言語サーバーのローカル変数型ヒントをオフにします。 |
+| `lsp.inlay_hints.block_parameter_types` | Boolean | `true` | `false`にすると、ブロックパラメータの型ヒントをオフにします。 |
+| `lsp.inlay_hints.return_types` | Boolean | `true` | `false`にすると、`def`の戻り値型ヒントをオフにします。 |
+| `lsp.inlay_hints.parameter_names` | Boolean | `true` | `false`にすると、パラメータ名ヒントをオフにします。 |
+
+プロジェクトがオフにした種類はエディタで何を設定してもオフのままになり、`true`はその種類を各エディタ自身の設定に委ねます。`lsp:`や`lsp.inlay_hints:`配下のその他のキー、または`true`や`false`以外の値はロードエラーです。このブロックを読み取るのは`rigor lsp`のみであり、変更してもキャッシュは無効化されません。[第9章](../09-editor-integration/#inlay-hints)を参照してください。
 
 ### 設定検証の警告
 

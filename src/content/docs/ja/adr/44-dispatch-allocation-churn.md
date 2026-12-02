@@ -3,20 +3,22 @@ title: "ADR-44 — ディスパッチごと／ナローイングごとのアロ�
 description: "rigortype/rigor docs/adr/44-dispatch-allocation-churn.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/adr/44-dispatch-allocation-churn.md"
 sourcePath: "docs/adr/44-dispatch-allocation-churn.md"
-sourceSha: "bed590b6331530eb5981b8d195c5c1faa3e747dbe613900d0590877d8721b61c"
-sourceCommit: "1e82fa4a127682abbd0aa1b9030cabd425ed2754"
+sourceSha: "e2e1434af272bfc9620748e0a0208418549a425fc3033b402bff18751cd426e6"
+sourceCommit: "56b1b2e9fc99c4ddb90fb741f2885c63bbf5a5b4"
 translationStatus: "translated"
 sidebar:
   order: 4044
 ---
 
-**ステータス:** Accepted — ボディスコープチェーンの折り畳みとアロケーション衛生（allocation hygiene）が着地済み。ミュータブルプーリングは却下。フィールド再グループ化は優先度引き下げ（オブジェクトシェイプのベンチマーク（benchmark）により、サイズ削減にはなるがアロケーション数削減にはならないことが判明）。
-
-ADR-37でプラグインコントリビューションパスの過剰アロケーション（churn）が解消された（コレクター: `dynamic_returns`スナップショットメモ、遅延累積、`Registry#contribution_index`）後、プラグインを多用する実アプリ（GitLab FOSS、`app/{controllers,mailers,workers,services}` = 2,630ファイル、11プラグイン、`cwd=gitlab`による忠実な実行）で`rigor check`をプロファイルした結果、解析は依然として**アロケーションバウンド**であることが判明した。残存する最大の2つのアロケーションサイトは*構造的*なものだ: ナローイング（narrowing）のたびに再構築されるイミュータブルな`Scope`と、ディスパッチ（dispatch）のたびに構築される`CallContext` `Data`である。
-
-本ADRは、魅力的な構造的リライト（ミュータブルかつプール型のスコープ／コンテキスト）が偽陽性（false positive）の規律（discipline）上の理由から**却下**された経緯、段階的なアロケーション衛生として**着地したもの**、そして**承認済み**（ただし先送り）のフィールド再グループ化の方向性を記録する。
+ステータス: **Accepted、2026-06-04**。
 
 根拠となる資料: [`docs/notes/20260604-gitlab-plugin-contribution-allocation.md`](../../notes/20260604-gitlab-plugin-contribution-allocation/)および[`docs/notes/20260604-mastodon-allocation-profile.md`](../../notes/20260604-mastodon-allocation-profile/)。
+
+## サマリー
+
+2026-06-04時点で、ADR-37でプラグインコントリビューションパスの過剰アロケーション（churn）が解消された（コレクター: `dynamic_returns`スナップショットメモ、遅延累積、`Registry#contribution_index`）後、プラグインを多用する実アプリ（GitLab FOSS、`app/{controllers,mailers,workers,services}` = 2,630ファイル、11プラグイン、`cwd=gitlab`による忠実な実行）で`rigor check`をプロファイルした結果、解析は依然として**アロケーションバウンド**であることが判明した。残存する最大の2つのアロケーションサイトは*構造的*なものだ: ナローイング（narrowing）のたびに再構築されるイミュータブルな`Scope`と、ディスパッチ（dispatch）のたびに構築される`CallContext` `Data`である。
+
+本ADRは、魅力的な構造的リライト（ミュータブルかつプール型のスコープ／コンテキスト）が偽陽性（false positive）の規律（discipline）上の理由から**却下**された経緯、段階的なアロケーション衛生として**着地したもの**、そして**承認済み**（ただし先送り）のフィールド再グループ化の方向性を記録する。
 
 ## コンテキスト
 

@@ -3,8 +3,8 @@ title: "CLIコマンドリファレンス"
 description: "rigortype/rigor docs/manual/02-cli-reference.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/manual/02-cli-reference.md"
 sourcePath: "docs/manual/02-cli-reference.md"
-sourceSha: "d2304f5882f4713ba1b24517b26f6e7279530e5e0ce238f49db1eacac2b6df16"
-sourceCommit: "f6764bdb6e31ef848e10dccabd863adf0de6f519"
+sourceSha: "bae03f19e0a5b21af959d25936fd3eb5af30ad8dcca4ccab969cf8665aeeb6be"
+sourceCommit: "56b1b2e9fc99c4ddb90fb741f2885c63bbf5a5b4"
 sourceDate: "2026-10-26T02:45:29+09:00"
 translationStatus: "translated"
 sidebar:
@@ -167,11 +167,11 @@ rigor lens [options] FILE...
 | `--config=PATH` | `.rigor.yml`へのパス。自動検出を上書き。 |
 | `--format=FORMAT` | 出力フォーマット（`text`または`json`）。デフォルト: `text`。 |
 | `--workers=N` | コールド実行時のワーカープロセス数。 |
-| `--claims=REQUEST` | 手書き契約に対してドキュメントの型クレームをチェック（未リリース）。`--format=json`が必要。 |
+| `--claims=REQUEST` | 手書き契約に対してドキュメントの型クレームをチェック。`--format=json`が必要。 |
 
 `rigor lens`は`rigor check --incremental`と同じインクリメンタル解析を実行し、そのキャッシュ（`.rigor/cache`）を共有します。ファイルに対する最初の実行にはフルチェックのコストがかかりますが、以降の実行では記録されたキャッシュが再利用されます。
 
-`--claims=REQUEST`は、同じ実行内で手書き契約に対してドキュメントの型クレームをチェックします（未リリース）。`--format=json`と、[クレーム契約](../../internal-spec/lens-claims/)に従うUTF-8 JSONリクエストが必要です。`claims`セクションは各クレームの判定結果を報告します;競合があっても終了ステータスは変わりません。無効または古いリクエストは、ドキュメントを出力せずに`64`で終了します。クレームは解析、診断、またはキャッシュされた型を変更しません。
+`--claims=REQUEST`は、同じ実行内で手書き契約に対してドキュメントの型クレームをチェックします。`--format=json`と、[クレーム契約](../../internal-spec/lens-claims/)に従うUTF-8 JSONリクエストが必要です。`claims`セクションは各クレームの判定結果を報告します;競合があっても終了ステータスは変わりません。無効または古いリクエストは、ドキュメントを出力せずに`64`で終了します。クレームは解析、診断、またはキャッシュされた型を変更しません。
 
 ### テキスト表現
 

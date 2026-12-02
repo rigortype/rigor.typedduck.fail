@@ -3,16 +3,18 @@ title: "ADR-26 — ActiveRecord relationの型付け"
 description: "rigortype/rigor docs/adr/26-activerecord-relation-typing.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/adr/26-activerecord-relation-typing.md"
 sourcePath: "docs/adr/26-activerecord-relation-typing.md"
-sourceSha: "f6d001c2713ae26cea63123dc03b9a515ac693e8ffa9d13c1136bce017b1e90d"
-sourceCommit: "8e1432f5ada5240b33f140cb2024e6025450b2f9"
+sourceSha: "07ec12321b08633c3c96c7c42732e0a23b80ac919dbfa728accb793621e43b16"
+sourceCommit: "56b1b2e9fc99c4ddb90fb741f2885c63bbf5a5b4"
 translationStatus: "translated"
 sidebar:
   order: 4026
 ---
 
-ステータス: **Accepted、2026-05-22 — implemented**。
+ステータス: **Accepted、2026-05-22**。
 
-`rigor-activerecord`における`ActiveRecord::Relation`を返す呼び出しサイト（`has_many`アクセサ、`Model.where`、`scope`）の型付けの設計を記録する — 最初の実装試行がプロジェクトの偽陽性に関する規律をリグレッションさせ、リバートされた後のものである。この決定は4部構成の設計であり、エンジン側の変更はプラグインが宣言する「オープン」なレシーバークラスに対する狭い`call.undefined-method`の免除のみである。5つの実装スライス（slice）すべてが投入され、Mastodonの`app/models`（237モデル）に対してリレーションへのscope呼び出しの偽陽性ゼロで再検証された。
+## サマリー
+
+`rigor-activerecord`における`ActiveRecord::Relation`を返す呼び出しサイト（`has_many`アクセサ、`Model.where`、`scope`）の型付けの設計を記録する — 最初の実装試行がプロジェクトの偽陽性に関する規律をリグレッションさせ、リバートされた後のものである。この決定は4部構成の設計であり、エンジン側の変更はプラグインが宣言する「オープン」なレシーバークラスに対する狭い`call.undefined-method`の免除のみである。
 
 ## コンテキスト
 

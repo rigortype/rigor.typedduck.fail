@@ -3,19 +3,21 @@ title: "ADR-38 — プラグインが宣言する追加イニシャライザー"
 description: "rigortype/rigor docs/adr/38-additional-initializers.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/adr/38-additional-initializers.md"
 sourcePath: "docs/adr/38-additional-initializers.md"
-sourceSha: "216c83b3a5b9cfb3399309e572211e895ec57146a9032ae5e7a59e92ad641b1b"
-sourceCommit: "d19c9306f46b59d84bde8ac1a5a43f54be23c023"
+sourceSha: "4f827ec5b51f258ab394593fe4b901c477c2d5ecf7437bace25adb5efff9e1f8"
+sourceCommit: "56b1b2e9fc99c4ddb90fb741f2885c63bbf5a5b4"
 sourceDate: "2026-09-10T04:24:59+09:00"
 translationStatus: "translated"
 sidebar:
   order: 4038
 ---
 
-ステータス: **Accepted, 2026-06-02.** def形式の`additional_initializers:`フィールドと`ScopeIndexer`のnil健全性ゲートの配線が実装され、`rigor-minitest`が最初の宣言（`Minitest::Test`／`ActiveSupport::TestCase`／`Test::Unit::TestCase` → `setup`）を出荷しました。ブロック形式の変種（RSpecの`before { }`／`let { }`。そのivar書き込みは`DefNode`ではなく呼び出しブロック内に存在します）もその後実装されました: ivar書き込み収集器は`ScopeIndexer#block_initializer?`の背後で宣言された呼び出しブロックへと降りていき、`rigor-rspec`がその宣言を出荷しています。
-
-プラグインの`Manifest`フィールド`additional_initializers:`を追加する決定を記録します。これは、制約付きクラス上の`initialize`以外のどのメソッドもインスタンス変数の状態を確立する、とプラグインが宣言できるようにするものです — PHPStanの[`AdditionalConstructorsExtension`](https://github.com/rigortype/rigor/blob/master/references/phpstan/website/src/developing-extensions/additional-constructors-extensions.md)のRubyにおける対応物です。このフィールドは既存のエンジンゲート1つ（`ScopeIndexer`の書き込み前読み込みnil健全性ゲート）に供給されるので、フレームワークのライフサイクルメソッド（`setup`、`after_initialize`、依存性注入のセッター）で設定されるivarが、兄弟メソッドの本体で`nil`に拡幅されなくなります。
+ステータス: **Accepted、2026-06-02**。
 
 根拠となるレビュー: [`docs/design/20260601-plugin-mechanism-pre-1.0-review.md`](../../design/20260601-plugin-mechanism-pre-1.0-review/) §7.2（PHPStanから採用すべき、最高ROIで最小の拡張型として選定）。
+
+## サマリー
+
+プラグインの`Manifest`フィールド`additional_initializers:`を追加する決定を記録します。これは、制約付きクラス上の`initialize`以外のどのメソッドもインスタンス変数の状態を確立する、とプラグインが宣言できるようにするものです — PHPStanの[`AdditionalConstructorsExtension`](https://github.com/rigortype/rigor/blob/master/references/phpstan/website/src/developing-extensions/additional-constructors-extensions.md)のRubyにおける対応物です。このフィールドは既存のエンジンゲート1つ（`ScopeIndexer`の書き込み前読み込みnil健全性ゲート）に供給されるので、フレームワークのライフサイクルメソッド（`setup`、`after_initialize`、依存性注入のセッター）で設定されるivarが、兄弟メソッドの本体で`nil`に拡幅されなくなります。
 
 ## コンテキスト
 

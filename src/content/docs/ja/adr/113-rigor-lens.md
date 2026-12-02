@@ -3,15 +3,16 @@ title: "ADR-113 — `rigor lens`: エージェントとツールのための型�
 description: "rigortype/rigor docs/adr/113-rigor-lens.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/adr/113-rigor-lens.md"
 sourcePath: "docs/adr/113-rigor-lens.md"
-sourceSha: "9a83e100cb18ec1b78996a84713b02712728ead18e6394dadd424b48a090821e"
-sourceCommit: "2d66acadc4b2f6a7bd12f4b731d28b396c355af8"
+sourceSha: "8cf42a81bb682144f7da1edf7e63d0d2df0921140e8a9aaac1457442fa61fa91"
+sourceCommit: "56b1b2e9fc99c4ddb90fb741f2885c63bbf5a5b4"
 translationStatus: "translated"
 sidebar:
   order: 4113
 ---
 
-ステータス：**Accepted、2026-09-19；2026-10-15および2026-11-04に改訂（§ 改訂セクション）**。#1081（xxh3）、#1082（`declared_members`）、およびフェーズ1（#1083、`rigor lens FILE…`と`rigor_lens` MCPツール、#1923）は実装済みです；シンボルターゲット（#1080）、フェーズ2（#1085）、`type-of`の統合、およびクレームチェック（`--claims`）は未実装です。
-`rigor lens`コマンドを追加します。これはZARDの`CONTEXT.md`およびADR-0003がすでに名指ししている「Rigor lens」です。本ADRは`rigor type-of`に関する#512の裁定を覆します：同コマンドは「unseeded」の出力を停止し、WD2の計算を採用します。実装は#1080〜#1085で追跡されます。
+ステータス：**Accepted、2026-09-19**。
+
+追跡先：#1080、#1085。
 
 根拠（Grounding）：2026-09-19の敵対的レビュー（adversarial review）により、初稿の5つの前提が現在のコード上で成り立たないことが判明しました。WD2、WD3、WD4、WD5、およびWD6が修正された形状です。アンカー形式については：兄弟リポジトリ`rigortype/lisplens`内のlisplens ADR-0008（xxh3-64、4桁16進）、ADR-0013（単一モデル、簡潔なテキストが先）、およびADR-0017（ファイルレベルのドリフトゲーティング）。
 
@@ -144,7 +145,7 @@ ZARDも構造化された形式で同じものを必要としています：Rigo
 
 ## 改訂2026-11-04 ── #2737でのZARDとの合意に基づくドキュメントクレームチェック
 
-[#1907](https://github.com/rigortype/rigor/issues/1907)は項目7としてクレームチェックを未決のまま残しましたが、1つの確かな答えがありました：ZARDは型互換性エンジンを構築すべきではなく、したがってそのチェックはRigorのケイパビリティに属するというものです。[#2737](https://github.com/rigortype/rigor/issues/2737)はZARDのアダプタとの境界を確定しました。拘束力のある契約は[`docs/internal-spec/lens-claims.md`](../../internal-spec/lens-claims/)です；Acceptedですが未実装であり、ZARDの不一致診断はそれを広告するリリースを待ちます。
+[#1907](https://github.com/rigortype/rigor/issues/1907)は項目7としてクレームチェックを未決のまま残しましたが、1つの確かな答えがありました：ZARDは型互換性エンジンを構築すべきではなく、したがってそのチェックはRigorのケイパビリティに属するというものです。[#2737](https://github.com/rigortype/rigor/issues/2737)はZARDのアダプタとの境界を確定しました。拘束力のある契約は[`docs/internal-spec/lens-claims.md`](../../internal-spec/lens-claims/)です。これはPR #2854で実装され、v0.4.8で初めてリリースされました；ZARDの不一致診断はそのリリースを待ちました。
 
 - **新しいコマンドではなくlens実行の内部で**。`rigor lens --claims REQUEST`はlensドキュメントを生成する実行の中でクレームに回答します。ZARDはシグネチャをレンダリングするためにすでにlensを呼び出しており、2つ目のコマンドはコールド実行を2回支払うことになります（#1908のスパイクではRigorのツリーで28秒、redmineで31秒）。クレームはコンシューマー自身の宣言スパンによってlensサイトにバインドされ、サイトに対して検証されるため、事前のプリフライトlens実行は不要です。リクエストとその`claims`セクションは独自のスキーマとリビジョンを持ちます；`lens/v0`はケイパビリティとフィールドを1つ獲得するだけです。
 - **関係は有向包含**（パラメータには`C ⊆ F`、戻り値には`F ⊆ C`）であり、`conflict`には包含が偽であることの証明が必要であり、成り立つことの証明の失敗であってはなりません。

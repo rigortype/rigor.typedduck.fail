@@ -3,17 +3,19 @@ title: "ADR-31 — コントリビューションとサプライチェーンポ�
 description: "rigortype/rigor docs/adr/31-contribution-and-supply-chain-policy.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/adr/31-contribution-and-supply-chain-policy.md"
 sourcePath: "docs/adr/31-contribution-and-supply-chain-policy.md"
-sourceSha: "04f17ba27b3a4b9aabf58f9bbafed0616f461f8f5aee648711497d8dd54de287"
-sourceCommit: "d19c9306f46b59d84bde8ac1a5a43f54be23c023"
+sourceSha: "85a049e11b72df98c62dd5bd5c9a4c4af7a2d8e752d01834019d49959cea7c6e"
+sourceCommit: "56b1b2e9fc99c4ddb90fb741f2885c63bbf5a5b4"
 sourceDate: "2026-09-10T04:47:52+09:00"
 translationStatus: "translated"
 sidebar:
   order: 4031
 ---
 
-ステータス: **Accepted, 2026-05-25;発効中**。
+ステータス: **Accepted、2026-05-29**。
 
-このポリシーは[`CONTRIBUTING.md`](https://github.com/rigortype/rigor/blob/master/CONTRIBUTING.md)、`AGENTS.md`、および`rigor-plugin-author` / `rigor-ffi-plugin-author` SKILL（Phase 0.5ルーティング）に反映されている。プロジェクト全体の貢献ポリシーを**変更の大きさ**で整理して記録する:
+## サマリー
+
+プロジェクト全体の貢献ポリシーを**変更の大きさ**で整理して記録する:
 
 - **リポジトリ内のあらゆる場所での軽微で焦点の絞られた変更** — コード、ドキュメント、テスト、フィクスチャ、ツーリング — は通常レビューでの直接プルリクエストとして歓迎される。
 - **広範な変更** — 再アーキテクチャ、コードスタイル一括変更、大規模リファクタ、新規アナライザー機能、新規バンドルプラグイン — は**issue先行**の提案ルートを経る。受け入れられた場合、Rigorチームが実装し、提案者は実装コミットの`Co-authored-by:`でクレジットされる。

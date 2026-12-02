@@ -3,15 +3,17 @@ title: "ADR-127 — calleeミューテーションフロアはウォークでは
 description: "rigortype/rigor docs/adr/127-callee-floor-graph-budget.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/adr/127-callee-floor-graph-budget.md"
 sourcePath: "docs/adr/127-callee-floor-graph-budget.md"
-sourceSha: "051afc3b37f3dd056c2618ae8448b86fa8af9f8ab903ca259ab9206be1ccee40"
-sourceCommit: "2d66acadc4b2f6a7bd12f4b731d28b396c355af8"
+sourceSha: "ba08edde94f6af2d622e4b126b2aa3843d9ded01ae712b0e14078f7b181eec26"
+sourceCommit: "56b1b2e9fc99c4ddb90fb741f2885c63bbf5a5b4"
 sourceDate: "2026-11-05T16:28:21+09:00"
 translationStatus: "translated"
 sidebar:
   order: 4127
 ---
 
-ステータス: **Accepted、2026-11-01、K = 64**。[#2564](https://github.com/rigortype/rigor/pull/2564)で実装済み。以下のプロトタイプ測定は、`a53b68c4d`上で環境変数切り替えのプロトタイプと参照パッチを用いて取得した。この作業は[#2520](https://github.com/rigortype/rigor/issues/2520)をクローズし、[#2521](https://github.com/rigortype/rigor/issues/2521)および[#2522](https://github.com/rigortype/rigor/issues/2522)をオープンとして残す（WD4）。
+ステータス: **Accepted、2026-11-01**。
+
+追跡先: #2521.
 
 根拠: [`inference-engine.md`](../../internal-spec/inference-engine/)の#2104の箇条書き。[#2516](https://github.com/rigortype/rigor/pull/2516)、[#2524](https://github.com/rigortype/rigor/issues/2524)、および[#2558](https://github.com/rigortype/rigor/pull/2558)で修正されたメモキーの不具合。
 

@@ -3,21 +3,23 @@ title: "ADR-96 — プラグインのtarget-gem宣言、プラグインギャッ
 description: "rigortype/rigor docs/adr/96-plugin-target-gems.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/adr/96-plugin-target-gems.md"
 sourcePath: "docs/adr/96-plugin-target-gems.md"
-sourceSha: "1e9a9f2c0e4e582fb3f2db0bab6072b6df4b051439792e5f794fbc7b7473986f"
-sourceCommit: "db7b23d42e9b47560438b67dfe16d53e03f70575"
+sourceSha: "3a2dbf85230752a00b5f25703596c51b41206e596207e8b4fdd6e6080ef7e409"
+sourceCommit: "56b1b2e9fc99c4ddb90fb741f2885c63bbf5a5b4"
 sourceDate: "2026-09-10T04:44:09+09:00"
 translationStatus: "translated"
 sidebar:
   order: 4096
 ---
 
-ステータス: **Accepted、2026-07-17。WD1およびWD2は2026-09-10に実装済み（#925）**。`target_gems:`はgemをモデル化する34個の同梱プラグインによって宣言された検証済みマニフェストフィールドであり、`Plugin::BundledCatalog`を通じて読み取られる; `rigor doctor`と`rigor skill describe`はギャップアドバイザリーを`Rigor::PluginGapAdvisory`経由でルーティングし、2つのRails専用定数テーブルは削除された。アドバイザリーは維持された`:fail`もそれらとともに一般化した: プロジェクトがRigorのモデル化するgemをロックし、かつそれらをモデル化するプラグインを**1つも**有効化していない場合に発火する——単一ではなくあらゆるフレームワークに対して記述された、従来のRailsの条件だ。**WD3（存在ゲート付きアンブレラ展開）は提案段階のまま**であり、その理由は後述の順序付けの論拠による。WD5は`plugins/rigor-rails/`のステータスをその将来を決めずに確定させる。すなわち、死んだGemfileの枠組みは今すぐドキュメントから外すが、メタgem自体は残す。
-
-コーパスに答えのない問いに促されたものである。すなわち、*次のRailsメジャーが`ActionFoobar`をコア機能として出荷し、Rigorが`rigor-actionfoobar`を追加したとき、既存のRailsプロジェクトはそれに気づく機会があるのか？* 今日それは気づけない——そして調査により、このギャップは仮想でもRails固有でもないことが判明した。
+ステータス: **Accepted, 2026-07-17**。
 
 根拠:
 [`docs/notes/20260717-install-channel-evaluation.md`](../../notes/20260717-install-channel-evaluation/)
 § 6（`rigor-rails`の古びたGemfileの枠組みを未処理事項として指摘したもの。本ADRはその糸が着地した場所である）。
+
+## サマリー
+
+コーパスに答えのない問いに促されたものである。すなわち、*次のRailsメジャーが`ActionFoobar`をコア機能として出荷し、Rigorが`rigor-actionfoobar`を追加したとき、既存のRailsプロジェクトはそれに気づく機会があるのか？* 2026-07-17時点では気づけない——そして調査により、このギャップは仮想でもRails固有でもないことが判明した。
 
 ## コンテキスト
 

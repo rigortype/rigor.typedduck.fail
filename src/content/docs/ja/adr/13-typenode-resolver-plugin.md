@@ -3,16 +3,18 @@ title: "ADR-13 — `TypeNode`リゾルバプラグインフック + TypeScript�
 description: "rigortype/rigor docs/adr/13-typenode-resolver-plugin.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/adr/13-typenode-resolver-plugin.md"
 sourcePath: "docs/adr/13-typenode-resolver-plugin.md"
-sourceSha: "9b07b951301277a5379eae92e767b622c71ddec04bd01564dee2b6b07d865039"
-sourceCommit: "a5d648b126d5ed7b1e04a16a87927bca7883e069"
+sourceSha: "d1c7832b39e2e641ce812fb9ef9db5c73fddcfc1fe9397a88b41ddc4e6509265"
+sourceCommit: "56b1b2e9fc99c4ddb90fb741f2885c63bbf5a5b4"
 translationStatus: "translated"
 sidebar:
   order: 4013
 ---
 
-ステータス: **Accepted, 2026-05-11; v0.1.4で実装済み**。
+ステータス: **Accepted、2026-05-23**。
 
-`lib/rigor/type_node/`がリゾルバインフラを担い、`plugins/rigor-typescript-utility-types/`が本番プラグイン。ADR-16フォローアップ（合成メソッドティアのリゾルバチェイン配線）は需要駆動のまま。
+## サマリー
+
+以下の設計のうち3つの部分は記載どおりには実装されなかった（2026-12-01）。プラグインは5つのシェイプ射影のみをマッピングし、他のTypeScript名に対する`degraded` / `unsupported`マーカーは存在しない（§「変換テーブル: TypeScript → Rigor」に注記）。リゾルバチェーンは`type-node-shadow`競合を報告しない（§「`Plugin::TypeNodeResolver`シェイプ」の競合ポリシーに注記）。同じ3つの識別子が§「公開APIドリフトサーフェス」、スライシング、およびWD3に再登場するが、いずれも存在しない。
 
 ## コンテキスト
 
@@ -105,7 +107,11 @@ class RigorTypescriptUtilityTypes < Rigor::Plugin::Base
 end
 ```
 
-競合ポリシー: 2つのプラグインがリゾルバを登録してもよい（MAY）;最初の非nil戻り値がノードごとに勝ちます。後のプラグインのリゾルバが同じノードに対して**異なる**非nil型を生成したであろう場合、`plugin.<id>.type-node-shadow``:info`診断が表面化します（エンジンはデバッグモードではすべてのリゾルバに尋ねますが、通常モードでは最初のマッチを使います）。これはADR-9のファクト（fact）ストア競合の表面化と同じ形です。
+競合ポリシー: 2つのプラグインがリゾルバを登録してもよい（MAY）;最初の非nil戻り値がノードごとに勝ちます。後のプラグインのリゾルバが同じノードに対して**異なる**非nil型を生成したであろう場合、`plugin.<id>.type-node-shadow``:info`診断が表面化します（エンジンはデバッグモードではすべてのリゾルバに尋ねますが、通常モードでは最初のマッチを使います）。
+
+> **実装済み（2026-12-01）**。`type-node-shadow`診断およびデバッグモードの「すべてのリゾルバに尋ねる」パスは実装されなかった: `TypeNode::ResolverChain`は最初の非nilの回答を返し、それ以上のリゾルバには尋ねないため、シャドウされたリゾルバはサイレントになる。登録順による最初勝ちが現在の競合ポリシーのすべてである。
+
+これはADR-9のファクト（fact）ストア競合の表面化と同じ形です。
 
 ### 正準型関数の追加
 
@@ -154,6 +160,8 @@ end
 
 「縮退」行はユーザーが境界を監査できるよう、`plugin.typescript-utility-types.unsupported`provenanceマーカー付きで`Dynamic[top]`を生成します。関数型射影（`Parameters`、`ReturnType`）は、Rigorが`params_of[F]` / `return_of[F]`コア演算子を導入すると到達可能になります — フォローアップとしてキュー。
 
+> **実装済み（2026-12-01）**。プラグインは5つのシェイプ射影（`Pick`、`Omit`、`Partial`、`Required`、`Readonly`）に対してのみリゾルバを登録する。テーブル内の他のすべての名前 ── 「コア演算子」および「直接RBS形式」の行、すべての「縮退」行、および`NoInfer<T>` ── はマッピングされていない: `#resolve`はそれらに対して`nil`を返し、パーサのデフォルトのフォールバックはそれを`Dynamic[top]`ではなくその名前の`Nominal`（`Nominal[ReturnType, …]`）として読み取る。`plugin.typescript-utility-types.unsupported`も`.degraded`も存在しない。プラグイン自身のヘッダーコメント（`plugins/rigor-typescript-utility-types/lib/rigor/plugin/typescript_utility_types.rb`）も同じ内容を記録している。
+
 ## ADR-2との境界（拡張API）
 
 ADR-2§「カスタムPHPDoc型の含意」（PHPStan拡張サーフェステーブルの*「Rigorは...カスタムRBS拡張型のパースを優先すべき」*という行）は、このフックをスコープ内に予期していましたが、契約を固定していませんでした。このADRは、リゾルバ形状、呼び出し順序、競合ポリシーを固定することでそのギャップを閉じます。
@@ -190,6 +198,8 @@ ADR-1はRBSを正準のエクスポート契約として固定します。新し
   - `plugin.typescript-utility-types.degraded`（損失のあるTSマッピング）。
   - `plugin.typescript-utility-types.unsupported`（Rigorに対応物がないTS名）。
 
+> **実装済み（2026-12-01）**。どちらの`plugin.typescript-utility-types.*`識別子も実装されなかった（§「変換テーブル: TypeScript → Rigor」の注記を参照）。
+
 すべての更新は実装と同じコミットで`spec/rigor/public_api_drift_spec.rb`にランディングします。
 
 ## 実装のスライス分け
@@ -207,7 +217,7 @@ ADR-1はRBSを正準のエクスポート契約として固定します。新し
 5.  **コア型関数 — フェーズB（タプル + オブジェクトシェイプ）。— LANDED (v0.1.4)**
     フェーズAのカバレッジをタプルとオブジェクトシェイプキャリアに拡張;非シェイプ入力に対するlossy-projection診断。
 6.  **`plugins/rigor-typescript-utility-types/`。— LANDED (v0.1.4)**
-    v1カットでは5つのリゾルバ（Pick、Omit、Partial、Required、Readonly）;7つの「縮退」行は`plugin.typescript-utility-types.unsupported`戻り値として出荷。`plugins/`直下に着地（`examples/`ではなく）。
+    v1カットでは5つのリゾルバ（Pick、Omit、Partial、Required、Readonly）。（実装済み: 「縮退」行はマーカーとして出荷されなかった ── マッピングテーブル下の注記を参照。当初の計画は次のとおりであった:）7つの「縮退」行は`plugin.typescript-utility-types.unsupported`戻り値として出荷。`plugins/`直下に着地（`examples/`ではなく）。
 7.  **ドキュメント更新。— LANDED (v0.1.4)**
     ハンドブック章がプラグインを相互参照;`examples/README.md`比較テーブルがTypeScriptユーティリティ型行を得る。
 
@@ -229,7 +239,7 @@ RBSのパーサはRigorのペイロード構文（`pick_of[T, K]`、`int<a, b>`�
 
 ### WD3 — なぜ競合解決にオーソリティ階層ではなくプラグイン登録順を？
 
-ADR-2§「プラグイン貢献マージング」は**フロー貢献**（戻り値型、ファクト、ミューテーション）に対してオーソリティ階層を定義します。型ノード解決は異なる操作 — ランタイムのファクトマージではなくパース時のルックアップです。同じ名前にリゾルバを登録する2つのプラグインは設定上の選択を示します（ユーザーが両方をインストールした）;最初勝ちは`Plugin::Base#diagnostics_for_file`の慣習（登録順）と一致します。`plugin.<id>.type-node-shadow`診断は競合を表面化するため、ユーザーは選択できます。
+ADR-2§「プラグイン貢献マージング」は**フロー貢献**（戻り値型、ファクト、ミューテーション）に対してオーソリティ階層を定義します。型ノード解決は異なる操作 — ランタイムのファクトマージではなくパース時のルックアップです。同じ名前にリゾルバを登録する2つのプラグインは設定上の選択を示します（ユーザーが両方をインストールした）;最初勝ちは`Plugin::Base#diagnostics_for_file`の慣習（登録順）と一致します。`plugin.<id>.type-node-shadow`診断は競合を表面化するため、ユーザーは選択できます。（実装済み: その診断は実装されなかった; §「`Plugin::TypeNodeResolver`シェイプ」の注記を参照。）
 
 ### WD4 — なぜ関数型射影（`Parameters<F>`、`ReturnType<F>`）はこのADRにランディングしないのか？
 

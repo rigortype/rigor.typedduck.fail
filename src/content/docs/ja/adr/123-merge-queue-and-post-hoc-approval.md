@@ -3,17 +3,15 @@ title: "ADR-123 — マージキューによる着地と事後承認"
 description: "rigortype/rigor docs/adr/123-merge-queue-and-post-hoc-approval.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/adr/123-merge-queue-and-post-hoc-approval.md"
 sourcePath: "docs/adr/123-merge-queue-and-post-hoc-approval.md"
-sourceSha: "515cbed7361cd10c9553ee4d5c7f60a1f88a2bc00f4d8d3bdd2c65cf4b58975b"
-sourceCommit: "f6764bdb6e31ef848e10dccabd863adf0de6f519"
+sourceSha: "5f01ab46a8a0985babc4ce136378185327abbf2410ab948d249a0d1cdd959924"
+sourceCommit: "56b1b2e9fc99c4ddb90fb741f2885c63bbf5a5b4"
 sourceDate: "2026-11-14T06:38:19+09:00"
 translationStatus: "translated"
 sidebar:
   order: 4123
 ---
 
-ステータス: **Accepted、2026-10-19**。`ci.yml`は`merge_group`イベントに応答し、フロー文書はキューによる着地を記述している。キュー自体は`master`上の`master merge queue`ルールセットであり、同日にメンテナーの承認を得て有効化された。承認キュー（`approval-queue.d/`、`spec/docs/approval_queue_spec.rb`によりゲートされる）および`rigor-release-prep`の追認ステップは本ADRとともに着地する。
-
-アーキタイプ: 機械的／ポリシー。ステークス: 中——マージがいつ検査されるか、およびどの決定がメンテナーを待つかを移動する。
+ステータス: **Accepted、2026-10-19**。
 
 ## コンテキスト
 

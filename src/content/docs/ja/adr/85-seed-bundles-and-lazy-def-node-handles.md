@@ -3,17 +3,15 @@ title: "ADR-85 — ファイルごとのシードバンドルと遅延def-node�
 description: "rigortype/rigor docs/adr/85-seed-bundles-and-lazy-def-node-handles.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/adr/85-seed-bundles-and-lazy-def-node-handles.md"
 sourcePath: "docs/adr/85-seed-bundles-and-lazy-def-node-handles.md"
-sourceSha: "6d4c164e1092fc4d57bb2c4813f0bf0247e6b89374283bc197883bbe24f03f96"
-sourceCommit: "2a65ec8e52462c931fbfec94df68a18139259a43"
+sourceSha: "64b5efb8e84734cda4dcd9bae5a5f3291cac28ab0fe6bbbe7efbfaa41fbd5da7"
+sourceCommit: "56b1b2e9fc99c4ddb90fb741f2885c63bbf5a5b4"
 sourceDate: "2026-09-05T01:10:20+09:00"
 translationStatus: "translated"
 sidebar:
   order: 4085
 ---
 
-ステータス: **Accepted — WD1（インクリメンタルなプラグインprepareキャッシュのスレッディング）は[PR #81](https://github.com/rigortype/rigor/pull/81)で着地。WD2/WD3（シードバンドル＋遅延ハンドル）は[PR #82](https://github.com/rigortype/rigor/pull/82)で実装。WD5（ハンドル上に運ばれる記録されたdef nesting）は[#707](https://github.com/rigortype/rigor/issues/707)で着地**。[PR #77](https://github.com/rigortype/rigor/pull/77)が開いたウォーム/インクリメンタルの一連の流れを完結させる。キャッシュHITはすでに発見事前パスをスキップしているが、本ADRはそれをMISSパスからも取り除く──`--incremental`な再チェックは、キャッシュされたファイルごとのバンドルからクロスファイルの発見を再導出し、実際にdefボディが要求されたファイルだけをパースする。
-
-基礎資料: [`20260714-p6-seed-cache-recon.md`](../../notes/20260714-p6-seed-cache-recon/)（測定の基礎: コスト分割、ADR-54テスト、需要統計、マージセマンティクスの監査）＋[`20260713-corpus-perf-campaign.md`](../../notes/20260713-corpus-perf-campaign/)（この流れの起点）。
+ステータス: **Accepted、2026-07-13**。
 
 ## コンテキスト
 

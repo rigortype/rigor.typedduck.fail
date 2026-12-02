@@ -3,17 +3,23 @@ title: "ADR-2: 拡張API戦略"
 description: "rigortype/rigor docs/adr/2-extension-api.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/adr/2-extension-api.md"
 sourcePath: "docs/adr/2-extension-api.md"
-sourceSha: "50efbb0cc1bc11b0039190f597e3252d6cd4359313c9d566f71bc2bdf1d7bff9"
-sourceCommit: "d19c9306f46b59d84bde8ac1a5a43f54be23c023"
+sourceSha: "f217dba1a3e157e00ba3d8bb6c8db1fead57e892a9892871dadcf7f0d44920e2"
+sourceCommit: "56b1b2e9fc99c4ddb90fb741f2885c63bbf5a5b4"
 sourceDate: "2026-09-26T06:13:45+09:00"
 translationStatus: "translated"
 sidebar:
   order: 4002
 ---
 
-ステータス: **Accepted;実装・出荷済み。2026-09-26改訂**。
+ステータス: **Accepted、2026-05-29**。
 
-v0.1.0実装スライス（slice）（4 — 内部ナローイング（narrowing）を通じたFlowContributionの配線、5 — プラグイン診断エミッションプロトコル、6 — プラグイン側キャッシュプロデューサー、作業決定は[ADR-7](../7-v0.1.0-slice-decisions/)に固定）はすべてランディングした。拡張APIはその後、[ADR-9](../9-cross-plugin-api/)（クロスプラグインファクト）、[ADR-13](../13-typenode-resolver-plugin/)（TypeNodeリゾルバ）、[ADR-16](../16-macro-expansion/)（マクロ基板）、[ADR-25](../25-plugin-contributed-rbs/)（`signature_paths:`）、[ADR-26](../26-activerecord-relation-typing/)（`open_receivers:`）、[ADR-28](../28-path-scoped-protocol-contracts/)（`protocol_contracts:`）、[ADR-32](../32-rbs-inline-comment-ingestion/)（`source_rbs_synthesizer:`）で記録されたサーフェスを成長させてきた。*何を*解析器がするかについては型モデルと仕様コーパスが権威を持ち続ける;本ADRは*なぜ*を記録する。
+追跡先: #1413。
+
+## サマリー
+
+**2026-09-26改訂**（[#700](https://github.com/rigortype/rigor/issues/700)）: プラグインの`dynamic_return`の回答は、RBSの戻り値より暗黙のうちに優先されます。エンジンはv0.1.1からこれを行ってきました。ADRでは非互換な戻り値は競合診断になるとしていましたが、その規則は戻り値型については撤回されました。セーフガードは実行時診断ではなく、`overrides_rbs:`宣言を用いたテスト時の整合性チェック（[#1413](https://github.com/rigortype/rigor/issues/1413)、改訂時点で計画中）です。この決定、基準、および却下された代替案は§「Amendment 2026-09-26 — a `dynamic_return` answer outranks the RBS return」にあります。
+
+*何を*解析器がするかについては型モデルと仕様コーパスが権威を持ち続けます;本ADRは*なぜ*を記録します。
 
 ## コンテキスト
 

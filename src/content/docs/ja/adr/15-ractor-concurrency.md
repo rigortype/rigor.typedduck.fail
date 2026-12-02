@@ -3,16 +3,14 @@ title: "ADR-15 — アナライザーのRactorベース並行性モデル"
 description: "rigortype/rigor docs/adr/15-ractor-concurrency.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/adr/15-ractor-concurrency.md"
 sourcePath: "docs/adr/15-ractor-concurrency.md"
-sourceSha: "030dad6e19d299b957e6407cfcb7c76bf4511bb8383f13e09a9a9dd6bd90e8bb"
-sourceCommit: "aec4ca7f5f87b1972dea8fecaaf5b62c8880a3af"
+sourceSha: "fa4ae5801003d635e8dd74cdcc31222a3a0c72d1c1af4f798f6a9b48f83435e6"
+sourceCommit: "56b1b2e9fc99c4ddb90fb741f2885c63bbf5a5b4"
 translationStatus: "translated"
 sidebar:
   order: 4015
 ---
 
-ステータス: **Accepted, 2026-05-14;フォークベースのバックエンドがアクティブな並行バックエンド（修正2026-05-20）**。
-
-フェーズ1 / 2a / 2b / 3a / 4a / 4b / 4b.x / 4cはすべてランド済み。Ractorプール（フェーズ4b/4cの配線）はRuby Bug #22075によりブロック中;`workers > 0`の出荷バックエンドはフォークプール。フェーズ3bとOQ1 / OQ2は需要駆動。
+ステータス: **Accepted、2026-05-23**。
 
 ## コンテキスト
 

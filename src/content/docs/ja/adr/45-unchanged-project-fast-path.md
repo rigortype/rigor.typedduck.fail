@@ -3,21 +3,25 @@ title: "ADR-45 — 変更なしプロジェクトの高速パス（実行結果�
 description: "rigortype/rigor docs/adr/45-unchanged-project-fast-path.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/adr/45-unchanged-project-fast-path.md"
 sourcePath: "docs/adr/45-unchanged-project-fast-path.md"
-sourceSha: "30b1e62c15bb8de5aff084fa452f98e965597547054cf9fa60b6e5a6041e539f"
-sourceCommit: "2d66acadc4b2f6a7bd12f4b731d28b396c355af8"
+sourceSha: "112260649d20628eb5e603ad1c7e58d572d7d4d76957922d43de63345fe5a4f8"
+sourceCommit: "56b1b2e9fc99c4ddb90fb741f2885c63bbf5a5b4"
 sourceDate: "2026-10-17T04:22:06+09:00"
 translationStatus: "translated"
 sidebar:
   order: 4045
 ---
 
-**ステータス:** Accepted — record-and-validateの実行キャッシュがランディングした。単純な解析前フィンガープリント（fingerprint）は却下された（`pundit_plugin_spec`のクロスプロセス退行テストによって不健全（unsound）であることが実証された）。健全（sound）なrecord-and-validateの設計が実装・検証済みであり、変更のないMastodonの`app/models`（248ファイル）は11.6秒→1.8秒（約6倍）に短縮し、診断（diagnostics）はバイト単位で同一、`make verify`はグリーン。
+ステータス: **Accepted、2026-06-04**。
 
-`rigor check`は、プロジェクトに何も変更がない場合でも、呼び出しのたびに**ファイル単位の推論全体**を再実行する。永続キャッシュ（`.rigor/cache`、ADR-6）は中間成果物のみ——RBS環境とプロデューサーごとのプラグインテーブル——をコンテンツアドレス指定の`Cache::Descriptor`をキーとして保持するが、解析の**結果**はキャッシュしない。そのため、全ファイルに対する`CheckRules.diagnose`——ADR-44のプロファイリングで計測したアロケーションバウンドな処理で、ウォームな実行では壁時計時間の~90%以上を占める——は、バイト単位で同一の結果を再現するためにフルコストを支払う。GitLabの設定済みサブセット（2,630ファイル、11プラグイン）では「何も変わっていない」と知るだけに~100～150秒かかる。
+背景：[`docs/notes/20260604-gitlab-plugin-contribution-allocation.md`](../../notes/20260604-gitlab-plugin-contribution-allocation/)のプロファイルと[ADR-6](../6-cache-persistence-backend/)のキャッシュアーキテクチャ。
+
+## サマリー
+
+2026-06-04時点で、`rigor check`は、プロジェクトに何も変更がない場合でも、呼び出しのたびに**ファイル単位の推論全体**を再実行する。永続キャッシュ（`.rigor/cache`、ADR-6）は中間成果物のみ——RBS環境とプロデューサーごとのプラグインテーブル——をコンテンツアドレス指定の`Cache::Descriptor`をキーとして保持するが、解析の**結果**はキャッシュしない。そのため、全ファイルに対する`CheckRules.diagnose`——ADR-44のプロファイリングで計測したアロケーションバウンドな処理で、ウォームな実行では壁時計時間の~90%以上を占める——は、バイト単位で同一の結果を再現するためにフルコストを支払う。GitLabの設定済みサブセット（2,630ファイル、11プラグイン）では「何も変わっていない」と知るだけに~100～150秒かかる。
 
 このADRは、変更のないプロジェクトの全結果をキャッシュから提供するファストパスを設計し、自明な実装が健全でない理由を記録する。
 
-背景：[`docs/notes/20260604-gitlab-plugin-contribution-allocation.md`](../../notes/20260604-gitlab-plugin-contribution-allocation/)のプロファイルと[ADR-6](../6-cache-persistence-backend/)のキャッシュアーキテクチャ。
+単純な解析前フィンガープリント（fingerprint）は却下された（`pundit_plugin_spec`のクロスプロセス退行テストによって不健全（unsound）であることが実証された）。健全（sound）なrecord-and-validateの設計が承認時点で実装・検証済みであり、変更のないMastodonの`app/models`（248ファイル）は11.6秒→1.8秒（約6倍）に短縮し、診断（diagnostics）はバイト単位で同一、`make verify`はグリーン。
 
 ## コンテキスト——実行の診断が依存するもの
 

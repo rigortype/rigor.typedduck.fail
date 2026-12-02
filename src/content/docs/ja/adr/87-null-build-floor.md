@@ -3,17 +3,21 @@ title: "ADR-87 — NULLビルドのフロア：stat-then-digest検証、ゼロ�
 description: "rigortype/rigor docs/adr/87-null-build-floor.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/adr/87-null-build-floor.md"
 sourcePath: "docs/adr/87-null-build-floor.md"
-sourceSha: "01d90e420087e5a63d36ded71f6afd51994e94ec16e587f5745b1d9cd64c9c74"
-sourceCommit: "d19c9306f46b59d84bde8ac1a5a43f54be23c023"
+sourceSha: "43626ac00138fd8dd252761b59f09ac74edebd73c3c3ec14c4682a7051d06f12"
+sourceCommit: "56b1b2e9fc99c4ddb90fb741f2885c63bbf5a5b4"
 sourceDate: "2026-09-28T07:49:20+09:00"
 translationStatus: "translated"
 sidebar:
   order: 4087
 ---
 
-Status: **Accepted — WD1〜WD5実装済み（[PR #85](https://github.com/rigortype/rigor/pull/85)）**。Rigorのウォームパスをビルドシステムの用語で捉え直し── NULLビルド（変更ファイルゼロ）と単一編集ビルド ──、本質的でない計測済みフロア構成要素を3つ取り除く：すべてをダイジェストする検証、無条件のスナップショット書き換え、そして一度も使わないエンジン全体をブートするヒットパスである。[ADR-54](../54-cache-slimming/)の「mtime fast-path — Rejected」の行を、新たな証拠とより強力な設計に基づいて置き換える。ダイジェストは依然として変更を判定する唯一の権威（AUTHORITY）のままである。
+Status: **Accepted, 2026-07-13.**
 
 根拠：[`20260714-nullbuild-recon.md`](../../notes/20260714-nullbuild-recon/)（このADRが読み解くフェーズ帰属マトリクス）＋[`20260713-corpus-perf-campaign.md`](../../notes/20260713-corpus-perf-campaign/)。
+
+## サマリー
+
+[ADR-54](../54-cache-slimming/)の「mtime fast-path — Rejected」の行を、新たな証拠とより強力な設計に基づいて置き換える。ダイジェストは依然として変更を判定する唯一の権威（AUTHORITY）のままである。
 
 ## Context
 

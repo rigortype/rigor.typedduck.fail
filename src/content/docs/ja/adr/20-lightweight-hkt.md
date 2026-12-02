@@ -3,17 +3,15 @@ title: "ADR-20: 軽量高階多相性（Lightweight HKT）"
 description: "rigortype/rigor docs/adr/20-lightweight-hkt.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/adr/20-lightweight-hkt.md"
 sourcePath: "docs/adr/20-lightweight-hkt.md"
-sourceSha: "a43bffaf1020f63a7fcae09aad367b1cf7c3eef2f44e2fa69ed37bf5756464be"
-sourceCommit: "db7b23d42e9b47560438b67dfe16d53e03f70575"
+sourceSha: "ea642db10b77c9b307877d38774d8eea41433eedacc9fabbadd0851a450495db"
+sourceCommit: "56b1b2e9fc99c4ddb90fb741f2885c63bbf5a5b4"
 sourceDate: "2026-09-10T04:24:59+09:00"
 translationStatus: "translated"
 sidebar:
   order: 4020
 ---
 
-ステータス: **Accepted — スライス1〜6は実装済み**（スライス1〜3および6は2026-05-18;スライス4および5はv0.3.7、`rigor-dry-monads`の`Result` / `Maybe`キャリアと再帰的`type`エイリアスの暗黙的HKT登録）。
-
-当初2026-05-18にproposedとして提出されたが、同日中にスライス（slice）1、2a、2c、2d、3がエンドツーエンドで着地し、`JSON.parse`が`untyped`の代わりに再帰的な`json::value`ユニオン（union、合併型とも）を返すようになった（`rigor type-of`で検証済み）ため、acceptedに昇格した。残りのオープンスライス（§ 実装スライス分けのスライス2b、4、5、6）はスケジュールコミットメントを持たず、需要駆動で出荷される。
+ステータス: **Accepted、2026-05-18**。
 
 ## 実装ステータス
 

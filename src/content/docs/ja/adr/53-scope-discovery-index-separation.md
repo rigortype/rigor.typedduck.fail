@@ -3,31 +3,15 @@ title: "ADR-53 — Scopeの発見インデックス分離 + チェックルー�
 description: "rigortype/rigor docs/adr/53-scope-discovery-index-separation.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/adr/53-scope-discovery-index-separation.md"
 sourcePath: "docs/adr/53-scope-discovery-index-separation.md"
-sourceSha: "d6b0b403b119deb3cf168531d526ffdcb32cc78d8f68baa062d2683a1b7d8550"
-sourceCommit: "fa100695fdad83b324fbb8d1f649cd432a91d887"
+sourceSha: "9e29d32dacd502c53adffdffaee7c8fb4ed411d255cdce7ab829736d20ae4dae"
+sourceCommit: "56b1b2e9fc99c4ddb90fb741f2885c63bbf5a5b4"
 sourceDate: "2026-09-23T11:35:27+09:00"
 translationStatus: "translated"
 sidebar:
   order: 4053
 ---
 
-ステータス: **Accepted — トラックA完了（スライスA1 + A2を2026-06-10/11に着地）。
-トラックB完了（B1 + B2は2026-06-11、B3 + B4は2026-06-13）。**アーキタイプ: 熟議型。ステークス: 高（推論エンジン
-における状態キャリア（carrier）の再構成 + 正しさにクリティカルなルールのもとでの走査
-変更。すべてのスライスはバイト単位同一の診断でゲートする）。
-A1（`031f161e`）: `Scope::DiscoveryIndex`を抽出し、リーダーを委譲し、ライターをシム化
-した。これを着地させたことで、予測したバグクラスが2回顕在化し修正された — ADR-44の
-単一アロケーションbodyスコープのコンストラクタ2つがどちらも後から追加された
-テーブルを静かに取りこぼしていた（`build_fresh_body_scope`の`data_member_layouts`、
-`build_user_method_body_scope`の`data_member_layouts` + `discovered_method_visibilities`）。
-A2（`063823e4`）: 14個のテーブルごとのライターを削除し、3つのシーディング箇所を
-`with_discovery`に畳み込んだ。ゲートは保たれた: スイートとsteepがグリーン、self-check
-とMastodon（146）/ Redmine（12）コーパスの診断がバイト単位同一、bench-perfのウォール
-時間がフラット。**トラックB完了**（B1シャドウラン等価性ハーネス → B2フローコレクターのマージ → B3完全なルールウォーク統合 → B4でADR-52 WD4の`Plugin::NodeRuleWalk`と収束）。
-
-トラックB B1+B2（`6858872c`）: シャドウラン等価性ハーネス + 2つのflowコレクターを1つの`CheckRules::RuleWalk`に載せた。トラックB B3（`b85c51c6` IvarWrite + `4f1745aa` DeadAssignment + `963a2947`メインパス）: `RuleWalk`を一般化し、統合コンテキスト（`in_loop_or_block` + 修飾されたクラス／モジュールのプレフィックス + `inside_def`）を1つのイミュータブルなノードごとの`Context`でスレッドするようにした；コレクターは`NODE_CLASSES`、任意の`RULE_WALK_GATES`（各レガシーウォークの走査プルーニングを再現するウォーク所有のサプレッション）、および`#visit(node, context)`を宣言し、その収集／フィルタロジックはそのまま移植される。5つの組み込みのファイルごとのウォーク（2つのflow + IvarWrite + DeadAssignment + メインの`NodeWalker.each`パス — 最後のものはウォーク上に`MainPassCollector`としてホストされる）は、いまや1つの走査に乗る。各スライスは、self-checkツリー、プラグイン／examples、Mastodon`app/models`、kramdown`lib`、haml`lib`の上で`RIGOR_SHADOW_RULE_WALK=1`をアクティブかつサイレントにしてバイト単位同一（診断）でゲートした（それはメインパスの最初の実行で、いかなるドリフトよりも前に、本物のidentity-`==`の不一致を捕捉した）；`rule_walk_equivalence_spec`が5つのコレクターすべてをホストする（174例）；bench-perfはニュートラル。
-
-B4（2026-06-13）: 組み込みの`RuleWalk`とプラグインの`NodeRuleWalk`が、いまや1つのファイルごとの走査を共有する — `RuleWalk::CollectorDriver`（コンパイル済みフックテーブル + スタンドアロンウォークが適用したのと同じContext降下）が、`NodeRuleWalk`の単一の`each_with_ancestors`型のDFSの内部で駆動され、それがライブの`ancestors`スタック（プラグインの`NodeContext`）とイミュータブルな`RuleWalk::Context`（組み込みコレクター）を一緒にスレッドする。組み込みは厳密なノードクラスディスパッチを保ち、プラグインルールは`is_a?`メモマッチングを保つ。両者は別々のバケツ（コレクターごとの`results` / プラグインごとの`Result`）に蓄積し、それぞれ独自の診断ビルダーが組み立てるので、順序とプラグインごとのエラー分離が構造上保たれる。Runner / `WorkerSession`は完成した`scope_index`からコレクターを構築し、収束したウォークを一度実行し（`CheckRules.build_node_collectors` + `node_collector_driver`）、母集団を満たした集合を`diagnose`へ渡す（`node_collectors:`）；`diagnose`は直接の呼び出し元（`node_collectors`がnil）のためにスタンドアロンの`RuleWalk.run`パスを保つ。B4はB3cと合成されたので、収束したウォークは5つの組み込みコレクターすべて — メインパスを含む — をホストする。よってファイルはいまや、すべての組み込みおよびプラグインのノードルールについて一度だけウォークされ、ADRの「ファイルごとに1ウォーク」目標を満たす（以前のB3c前の「ファイルごとに2」という枠組みはもはや当てはまらない: 分離したメインの`NodeWalker.each`パスはもう残っていない）。レガシーのコレクターごとの`#collect`オラクル、メインパスのインラインの`NodeWalker.each`オラクル、およびスタンドアロンの`RuleWalk`ウォークは保持される — 等価性スペック（収束したウォーク、メインパスを含む、を駆動するよう拡張された）と`RIGOR_SHADOW_RULE_WALK=1`の両方がそれらに依存する。ゲート: `make verify` + bench-perfがグリーン、self-check / check-plugins / Mastodon`app/models`（6プラグイン）と`app/controllers`+`app/mailers`（プラグインヘビー）の診断がバイト単位同一、シャドウハーネスは両方でダイバージェンスなし。
+ステータス: **Accepted、2026-06-11**。
 
 根拠:
 [`docs/notes/20260610-lib-rigor-architecture-rereview.md`](../../notes/20260610-lib-rigor-architecture-rereview/)
@@ -35,6 +19,12 @@ B4（2026-06-13）: 組み込みの`RuleWalk`とプラグインの`NodeRuleWalk`
 [`…-structural-repetition-audit.md`](../../notes/20260604-structural-repetition-audit/)
 （テーマB、走査等価性ハーネスを待って延期）に、先行する性能判定は
 [ADR-44](../44-dispatch-allocation-churn/)に根拠を置く。
+
+アーキタイプ: 熟議型。ステークス: 高（推論エンジンにおける状態キャリア（carrier）の再構成 + 正しさにクリティカルなルールのもとでの走査変更。すべてのスライスはバイト単位同一の診断でゲートする）。
+
+## サマリー
+
+組み込みは厳密なノードクラスディスパッチを保ち、プラグインルールは`is_a?`メモマッチングを保つ。両者は別々のバケツ（コレクターごとの`results` / プラグインごとの`Result`）に蓄積し、それぞれ独自の診断ビルダーが組み立てるので、順序とプラグインごとのエラー分離が構造上保たれる。レガシーのコレクターごとの`#collect`オラクル、メインパスのインラインの`NodeWalker.each`オラクル、およびスタンドアロンの`RuleWalk`ウォークは保持される — 等価性スペック（収束したウォーク、メインパスを含む、を駆動するよう拡張された）と`RIGOR_SHADOW_RULE_WALK=1`の両方がそれらに依存する。
 
 ## コンテキスト
 

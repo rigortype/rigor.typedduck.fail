@@ -3,17 +3,23 @@ title: "ADR-102 — 未使用コードの到達可能性レポートは診断で
 description: "rigortype/rigor docs/adr/102-unused-code-reachability-report.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/adr/102-unused-code-reachability-report.md"
 sourcePath: "docs/adr/102-unused-code-reachability-report.md"
-sourceSha: "842c680308127ce14a7ef2fc32eec29b066784654d1978dca3a608d399a3fdbb"
-sourceCommit: "2d66acadc4b2f6a7bd12f4b731d28b396c355af8"
+sourceSha: "13c69a0c4902b5d182a55946531e324b7021bb528be0d16efdab422260286531"
+sourceCommit: "56b1b2e9fc99c4ddb90fb741f2885c63bbf5a5b4"
 sourceDate: "2026-10-15T12:54:01+09:00"
 translationStatus: "translated"
 sidebar:
   order: 4102
 ---
 
-ステータス: **Accepted、2026-08-15 — 実装済み; `rigor unused`はv0.3.4で出荷**。`rigor unused`のスライス群が依拠する決定を固定する（[#344](https://github.com/rigortype/rigor/issues/344)がアンブレラ;[#347](https://github.com/rigortype/rigor/issues/347)がトレーサーバレット）。8つの作業上の決定はすべて確定済み——WD5とWD8は1回の改訂のあいだ未決のまま持ち越され、2026-08-15にクローズした。
+ステータス: **Accepted、2026-09-10**。
+
+追跡先: #344。
 
 根拠: [`docs/notes/20260813-unused-constant-fp-baseline.md`](../../notes/20260813-unused-constant-fp-baseline/)（3プロジェクトのコーパス計測、redmineは全件裁定済み）と、RigorがShopifyのrubydexから何を消費し、何にはならないかをすでに確定した[ADR-21](../21-rubydex-evaluation/)。
+
+## サマリー
+
+`rigor unused`のスライス群が依拠する決定を固定する（[#344](https://github.com/rigortype/rigor/issues/344)がアンブレラ;[#347](https://github.com/rigortype/rigor/issues/347)がトレーサーバレット）。8つの作業上の決定はすべて確定済み——WD5とWD8は1回の改訂のあいだ未決のまま持ち越され、2026-08-15にクローズした。
 
 ## コンテキスト
 

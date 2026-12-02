@@ -3,29 +3,14 @@ title: "ADR-65 — 診断の証拠ティアとドキュメントURL"
 description: "rigortype/rigor docs/adr/65-diagnostic-evidence-tier-and-doc-url.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/adr/65-diagnostic-evidence-tier-and-doc-url.md"
 sourcePath: "docs/adr/65-diagnostic-evidence-tier-and-doc-url.md"
-sourceSha: "5db7c9c13a927cbf7859ad6b286d1cd4cb1bde21adf47ec34c6c9a56ffb7edfb"
-sourceCommit: "bed65a462b04db02312f208b9dda2dda3a26ef13"
+sourceSha: "b4723a7c8a73b5632e93f0affd1bb226e383107a7b170f48aebacda222418b2d"
+sourceCommit: "56b1b2e9fc99c4ddb90fb741f2885c63bbf5a5b4"
 translationStatus: "translated"
 sidebar:
   order: 4065
 ---
 
-ステータス: **Accepted — 2026-06-15に実装;`documentation_url`は
-GitHubのblobパスから公開ドキュメントホストへ移動（Amendment
-2026-08-23）**。公開診断サーフェス（surface）に
-追加した2つのフィールド。すべての組み込みルールが
-**`evidence_tier`**（`high` / `medium` / `low`、情報提供用ヘルパーには
-付かない）── 発火が真陽性であるというRigor自身の確信度 ── を持ち、さらに
-公開された診断カタログ内のルールアンカーを指す安定した
-**`documentation_url`**を持つ。どちらも`rigor check --format json`では
-診断ごとに、ルールカタログ（`rigor explain` / `rigor explain --format
-json`）ではルールごとに出力される。精度に対して加算的（precision-additive）
-であり、新しい診断は出ず、深刻度も変わらず、診断集合はバイト単位で同一。
-[ADR-61](../61-agent-friendly-diagnostic-statistics/)（ストリーム上の
-構造化フィールド）の後続であり、ここでは*確信度*軸と*参照*軸を追加する。
-同じ変更でカタログの欠落も塞ぐ ── `call.unresolved-toplevel`には
-`RuleCatalog`エントリーがなかった ── うえで、この欠落が再発しないよう
-網羅性スペックを追加する。
+ステータス: **Accepted、2026-06-15**。
 
 根拠: 2026-06-15の型ツール比較開発者フィードバックレポート
 （`rigor-developer-feedback-2026-06-15.md`、§4＋§5.1）。§4が筆頭の要望で

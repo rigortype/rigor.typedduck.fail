@@ -3,17 +3,15 @@ title: "ADR-93 — rbs-inlineのデフォルト取り込み: ADR-32のオプト�
 description: "rigortype/rigor docs/adr/93-default-rbs-inline-ingestion.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/adr/93-default-rbs-inline-ingestion.md"
 sourcePath: "docs/adr/93-default-rbs-inline-ingestion.md"
-sourceSha: "3ce7e03071068f811c5e6de80ba75077d9f381de63f7fccdb1eee019f06a9471"
-sourceCommit: "db7b23d42e9b47560438b67dfe16d53e03f70575"
+sourceSha: "c4055ab85e8c84a29d87f2c13365ea8424f01fc480350a3c7ab94f212bb319a6"
+sourceCommit: "56b1b2e9fc99c4ddb90fb741f2885c63bbf5a5b4"
 sourceDate: "2026-09-10T04:25:12+09:00"
 translationStatus: "translated"
 sidebar:
   order: 4093
 ---
 
-Status: **Accepted、2026-07-18**。2026-07-16にProposed。WD4の初回測定は同日に実施され（§「WD4 — first measurement」）、3つの作業上の決定すべてがその後着地した: WD1のデフォルト切り替え（[#186](https://github.com/rigortype/rigor/pull/186)）、`enabled: false`オプトアウト付きのWD2の`Configuration.load`自動配線、そしてWD3の`rbs.coverage.inline-annotations-unsynthesized`ルーティングヒント。`overview.md` § 「Compatibility hierarchy」マーカーは今や、[ADR-92](../92-normative-status-fidelity/)に従い、解決された状態（`rbs-inline`が存在するところではどこでも適合。WD3が運ぶスタンドアロンの残余）を記録する。
-**2026-07-19改訂** ── WD5（下記）は実装済みであり、WD2のgem名requireで表面化したエンジン↔プラグインのバージョンスキューの危険（[#194](https://github.com/rigortype/rigor/issues/194)）を閉じる: バンドルされたプラグインの解決がエンジンにアンカーする。
-**2026-09-08改訂** ── WD6（下記）は実装済みであり、[#823](https://github.com/rigortype/rigor/issues/823)を閉じる: WD1のファイルゲートは`untyped`スケルトンをファイル境界で阻止したが、アノテーション付きファイル内部では阻止できず、そこでは依然としてアノテーションのないすべての兄弟メソッドの推論型を置き換えていた。デフォルト設定された型スロットは今や`%a{rigor:v1:inferred-return}`を運び、ディスパッチャーはそれを辞退する。
+ステータス: **Accepted、2026-07-18**。
 
 根拠: [`docs/notes/20260716-dspec-formal-spec-substrate-evaluation.md`](../../notes/20260716-dspec-formal-spec-substrate-evaluation/) § 「第四の事例」── 裁定、タイムライン、およびupstreamの`disabled`処理の検証。
 

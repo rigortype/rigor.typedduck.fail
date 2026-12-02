@@ -3,26 +3,15 @@ title: "ADR-54 — キャッシュのスリム化: definitions-blobの廃止、�
 description: "rigortype/rigor docs/adr/54-cache-slimming.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/adr/54-cache-slimming.md"
 sourcePath: "docs/adr/54-cache-slimming.md"
-sourceSha: "269a5ef3e01c622229a4d9e20e01400d2b89faa8a2499ee2abef5372ec625b77"
-sourceCommit: "e12ab45fa55707ed2acc0eae2e273b99a72dc077"
+sourceSha: "b391db2852b3a7bad9d51479d97a0507c9459fe3d6d9b8eb7730e7ac3bb4fa40"
+sourceCommit: "56b1b2e9fc99c4ddb90fb741f2885c63bbf5a5b4"
 sourceDate: "2026-09-28T01:53:10+09:00"
 translationStatus: "translated"
 sidebar:
   order: 4054
 ---
 
-ステータス: **Accepted — WD1〜WD4を2026-06-10に実装**（提案と同日。コミット
-`5f53db09`がWD1、`0c671e04`がWD2、`d2465fe1`がWD3、`5ced88f1`がWD4）。
-[2026-06-10のキャッシュディスク + ウォームロード監査](../../notes/20260610-cache-disk-runtime-audit/)
-に根拠を置く（以下の数値はすべてそのノート由来。Mastodonキャッシュ、v0.1.17の作業
-ツリー）。着地後の観測: 圧縮された`rbs.environment`エントリーは1.76 MB（11.0 MBの生
-blobの16%）と計測された。リポジトリ自身の`.rigor/cache` — 長命なチェックアウト —
-は約2 MB / 14エントリーのアクティブ集合に対して約180 MB / 47エントリーを保持しており、
-WD3のオーファン（孤児）の筋書きをライブで確認した（キャップ付き実行がまさに古い
-エントリーを刈り取り、次の実行はウォームのままだった）。すべてのスライスは診断同一の
-self-check実行（`--no-cache` / コールド / ウォーム）+ キャッシュ / 環境 / 設定の
-スペックでゲートした。コーパス横断のMastodon等価性実行は監査ノートのフォローアップに
-記録されている。
+ステータス: **Accepted、2026-06-10**。
 
 ## コンテキスト
 

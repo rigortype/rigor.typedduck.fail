@@ -3,14 +3,18 @@ title: "ADR-59 — スペックのアサーションは実装のシグネチャ�
 description: "rigortype/rigor docs/adr/59-spec-assertions-are-not-signatures.md からインポート。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/adr/59-spec-assertions-are-not-signatures.md"
 sourcePath: "docs/adr/59-spec-assertions-are-not-signatures.md"
-sourceSha: "397a8f8bbfe8402088d3faf31c45fa85ee6dbca4b18fb861916efac1e7706256"
-sourceCommit: "636f8725dd79aab2f711249ace6357a98b7e73a4"
+sourceSha: "d2a8b18139a2db889feff6ae5271f0bd65618d475c1d896d3d77968f7bb14701"
+sourceCommit: "56b1b2e9fc99c4ddb90fb741f2885c63bbf5a5b4"
 translationStatus: "translated"
 sidebar:
   order: 4059
 ---
 
-ステータス: **Accepted（強形は棄却）、2026-06-12**。RSpecのアサーションを*実装に対する*型推論のソースとして使えるのではないか — `expect(foo(1)).to be_a(String)` ⇒ `foo: (Integer) -> String`を採用する — という創設期のアイデアは、先送りではなくポリシーとして棄却する。偽陽性の<ruby>規律<rp>（</rp><rt>discipline</rt><rp>）</rp></ruby>と両立する3つの弱形（矛盾診断、`Dynamic`内部のヒント、ランタイムトレース→sig-gen）は、認可された将来の道筋としてここに記録する。いずれも需要ゲート付きである。READMEのコミットメント#2は、公開されている語り口が実際に出荷されたものと一致するよう、同じ変更で文言を改める。
+ステータス: **Accepted, 2026-06-12**。
+
+## サマリー
+
+RSpecのアサーションを*実装に対する*型推論のソースとして使えるのではないか — `expect(foo(1)).to be_a(String)` ⇒ `foo: (Integer) -> String`を採用する — という創設期のアイデアは、先送りではなくポリシーとして棄却する。
 
 ## コンテキスト
 

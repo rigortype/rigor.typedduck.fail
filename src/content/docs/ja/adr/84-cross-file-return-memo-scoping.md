@@ -3,15 +3,15 @@ title: "ADR-84 — クロスファイル戻り値メモのスコープ設定とt
 description: "rigortype/rigor docs/adr/84-cross-file-return-memo-scoping.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/adr/84-cross-file-return-memo-scoping.md"
 sourcePath: "docs/adr/84-cross-file-return-memo-scoping.md"
-sourceSha: "841afdd7b54478d921a9e7f2fe9a1b59ec682a11656c307b69c4c64030247d86"
-sourceCommit: "04668e5f0d6205fdd5c8f44662041add7ab33ca3"
+sourceSha: "f8e8e482369de855f925b8c8d9549dce9f9a2c6b24e1d25a7c4a43300d7de2e3"
+sourceCommit: "56b1b2e9fc99c4ddb90fb741f2885c63bbf5a5b4"
 sourceDate: "2026-09-09T14:15:00+09:00"
 translationStatus: "translated"
 sidebar:
   order: 4084
 ---
 
-ステータス: **Accepted — WD1（メモプロファイルカウンタ＋記録健全性のピン留め）は[PR #79](https://github.com/rigortype/rigor/pull/79)でランディング済み。WD2（runスコープのバケット＋依存関係のキャッシュ＆リプレイ）とWD3（イベントテイントのストアゲート）は実装済み（本PR、以下のゲート）。それぞれ、バイト単位で同一のコーパス診断＋WD1カウンタが対象の拒否量がヒットに転換していることを示すことをゲートとする**。本ADRサイクルで生まれた2つの設計は、自身の計測によって却下され、再追跡されないようWD4に記録する。WD6（相互再帰コンポーネントの走査を制限するtop戻り値の免除）は[#872](https://github.com/rigortype/rigor/issues/872)でランディングした。
+ステータス: **Accepted、2026-07-13**。
 
 根拠: [`20260713-corpus-perf-campaign.md`](../../notes/20260713-corpus-perf-campaign/)（PR #62のコールサイトごとのcallee評価に起因するmail +2.05M / +10.8%）＋[PR #79](https://github.com/rigortype/rigor/pull/79)のカウンタ表（§コンテキスト — 意思決定の証拠に再掲）。
 

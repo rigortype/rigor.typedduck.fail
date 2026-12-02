@@ -3,15 +3,21 @@ title: "ADR-73 — SKILL駆動のRigorユーザー体験（`rigor-next-steps`エ
 description: "rigortype/rigor docs/adr/73-skill-driven-user-experience.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/adr/73-skill-driven-user-experience.md"
 sourcePath: "docs/adr/73-skill-driven-user-experience.md"
-sourceSha: "09032797489728c1d0a065c1f6db8fe98defb6cf651543f581762042f1cfcb1c"
-sourceCommit: "db7b23d42e9b47560438b67dfe16d53e03f70575"
+sourceSha: "7eb19b44bacb9dad4b778634768ab8feeec4e1bc1a3c96a3cb15d2f9a73a4e4f"
+sourceCommit: "56b1b2e9fc99c4ddb90fb741f2885c63bbf5a5b4"
 sourceDate: "2026-09-10T04:27:35+09:00"
 translationStatus: "translated"
 sidebar:
   order: 4073
 ---
 
-ステータス: **Accepted — WD1〜WD5を2026-06-20に実装;thin-shell / live-coreの分割をすべてのスキルへ一般化 + `rigor skill --full`を2026-07-05に追加（改訂を参照）**。「このプロジェクトでRigorを使って次に何をすべきか」のための単一のSKILL駆動エントリーポイント——`rigor-next-steps`——を確立し、それをライブでバージョン同期した`rigor skill --describe`が支えることで、配布されるガイダンスが決して陳腐化しないようにします。保留されていた`rigor-protection-uplift`スキルを出荷セットへ昇格させ、ユーザー向けSKILLをどこで配布するか（vercel-labs/skillsとバンドルされたgem）を確定します。`describe`カタログは**成長する**ように設計されています（「カタログの拡張」を参照）。最初の7つの追加——`rigor-rbs-setup`、`rigor-editor-setup`、`rigor-mcp-setup`、`rigor-monkeypatch-resolve`、`rigor-plugin-tune`、`rigor-upgrade`、`rigor-doctor`——が同日に実装されました。
+ステータス: **Accepted, 2026-06-20**。
+
+根拠: 既存の`rigor skill`コマンド（[`lib/rigor/cli/skill_command.rb`](https://github.com/rigortype/rigor/blob/master/lib/rigor/cli/skill_command.rb)、[ADR-22](../22-baseline-and-project-onboarding/) WD8によりv0.1.13で出荷）、保留されていたact-on-coverageスケルトン（[`docs/design/20260616-act-on-coverage-skill.md`](../../design/20260616-act-on-coverage-skill/)、[ADR-63](../63-type-protection-coverage/) WD5、パイロット検証済み）、そして[`docs/install.md`](../../install/)のエージェント向けインストールフロー。
+
+## サマリー
+
+「このプロジェクトでRigorを使って次に何をすべきか」のための単一のSKILL駆動エントリーポイント——`rigor-next-steps`——を確立し、それをライブでバージョン同期した`rigor skill --describe`が支えることで、配布されるガイダンスが決して陳腐化しないようにします。保留されていた`rigor-protection-uplift`スキルを出荷セットへ昇格させ、ユーザー向けSKILLをどこで配布するか（vercel-labs/skillsとバンドルされたgem）を確定します。
 
 **改訂（2026-07-05）—— thin-shell / live-coreの分割を、すべてのスキルへ一般化**。WD1の配布基準——*`rigor`が存在する前に実行しなければならないものだけを配布SKILLへ凍結し、バージョンに結び付いたものはすべてgemからライブで提供する*——は、当初はエントリポイント`rigor-next-steps`についてのみ実現されていました。他のユーザー向けスキルは依然として完全な手順を各自のSKILL.md本体に凍結していたため、`npx skills add`（WD5のセット全体インストール）経由でベンダリングされたコピーはインストール済みgemからドリフトします: 陳腐化した`.claude/skills/<name>/SKILL.md`はエージェントによって自身の`description:`で自動トリガーされ、そのときバイナリのものではなく前四半期のフラグ / 設定に従ってしまいます。この改訂は、その分割を**すべての**スキルの本体へ適用します。
 
@@ -21,9 +27,7 @@ sidebar:
 
 `rigor skill --full`は、既存の`rigor skill`サーフェスと並んで、[ADR-50](../50-release-engineering-and-stability-strategy/) WD1のもとv1.0で凍結された公開語彙に加わります。
 
-**改訂（2026-06-21）—— `rigor skill`のフラグ文法**。[ADR-74](../74-offline-doc-access-and-llms-txt/)の`rigor docs`変更に揃えて、`rigor skill`の発見系の動詞はフラグへ移動しました: `rigor skill <name>`（引数なし＝本体を出力）、`rigor skill --list`、`rigor skill --path <name>`。`describe`アクションは**変わりません**——`rigor skill describe`と`rigor skill --describe`はどちらも引き続き第一級です（これは引数なしのアクションであって、名前スロットを取る動詞ではないため）。トップレベルの`rigor describe`エイリアスも同様です。レガシーの`list` / `print <name>` / `path <name>`動詞は引き続き動作しますが、1行のstderr非推奨通知を出力し、**v0.3.0で削除されます**（ROADMAP §「Scheduled CLI deprecations」を参照）。バンドルされたジェネレータ——`rigor skill --describe`のカタログ＋推奨出力、`rigor-next-steps` SKILL、CI検出ヒント——は、いまや正規の`rigor skill <name>`形のみを出力するため、SKILL駆動のUXが自らの非推奨通知を引き起こすことはありません。
-
-根拠: 既存の`rigor skill`コマンド（[`lib/rigor/cli/skill_command.rb`](https://github.com/rigortype/rigor/blob/master/lib/rigor/cli/skill_command.rb)、[ADR-22](../22-baseline-and-project-onboarding/) WD8によりv0.1.13で出荷）、保留されていたact-on-coverageスケルトン（[`docs/design/20260616-act-on-coverage-skill.md`](../../design/20260616-act-on-coverage-skill/)、[ADR-63](../63-type-protection-coverage/) WD5、パイロット検証済み）、そして[`docs/install.md`](../../install/)のエージェント向けインストールフロー。
+**改訂（2026-06-21）—— `rigor skill`のフラグ文法**。[ADR-74](../74-offline-doc-access-and-llms-txt/)の`rigor docs`変更に揃えて、`rigor skill`の発見系の動詞はフラグへ移動しました: `rigor skill <name>`（引数なし＝本体を出力）、`rigor skill --list`、`rigor skill --path <name>`。`describe`アクションは**変わりません**——`rigor skill describe`と`rigor skill --describe`はどちらも引き続き第一級です（これは引数なしのアクションであって、名前スロットを取る動詞ではないため）。トップレベルの`rigor describe`エイリアスも同様です。レガシーの`list` / `print <name>` / `path <name>`動詞は引き続き動作しますが、1行のstderr非推奨通知を出力し、**v0.3.0で削除されます**（[`docs/CHANGELOG-0.2.x.md`](../../changelog-02x/)、非推奨化が記録された箇所を参照）。バンドルされたジェネレータ——`rigor skill --describe`のカタログ＋推奨出力、`rigor-next-steps` SKILL、CI検出ヒント——は、いまや正規の`rigor skill <name>`形のみを出力するため、SKILL駆動のUXが自らの非推奨通知を引き起こすことはありません。
 
 ## コンテキスト
 

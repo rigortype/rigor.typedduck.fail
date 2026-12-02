@@ -3,17 +3,21 @@ title: "ADR-86 — 残余のホットパスに対する部分的ネイティブ�
 description: "rigortype/rigor docs/adr/86-partial-native-extensions.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/adr/86-partial-native-extensions.md"
 sourcePath: "docs/adr/86-partial-native-extensions.md"
-sourceSha: "f8862949dbfa3c7f286a7ca0b12b3698b918f4b7bed33df43fc0493759bcd69b"
-sourceCommit: "db7b23d42e9b47560438b67dfe16d53e03f70575"
+sourceSha: "775209fddc8644d445e08dd638e4791713af3108e3bfe605284ddf6aa2cd0aad"
+sourceCommit: "56b1b2e9fc99c4ddb90fb741f2885c63bbf5a5b4"
 sourceDate: "2026-09-10T04:47:52+09:00"
 translationStatus: "translated"
 sidebar:
   order: 4086
 ---
 
-ステータス: **Accepted、2026-07-14 — 恒久的なREJECTION（却下）**。残余のホットパスをC/Rust/Go拡張で置き換える案は、v0.3.0キャンペーンの終盤プロファイルに照らして評価され、却下された。下記の基準を満たす残余のカーネルは1つも存在せず、ネイティブ速度への需要はrigor-rsという兄弟ポートへ振り向けられる。需要ゲート付きの非ネイティブ候補が1件だけ記録されている（WD4）。再評価のトリガーは明示されている。この問いをゼロから蒸し返さないために、このADRが存在する。
+ステータス: **Accepted, 2026-07-14**。
 
 背景: [`20260713-corpus-perf-campaign.md`](../../notes/20260713-corpus-perf-campaign/)の§「Closing re-profile」（この決定が読む残余プロファイルのバケット分類）。
+
+## サマリー
+
+残余のホットパスをC/Rust/Go拡張で置き換える案は、v0.3.0キャンペーンの終盤プロファイルに照らして評価され、却下された。下記の基準を満たす残余のカーネルは1つも存在せず、ネイティブ速度への需要はrigor-rsという兄弟ポートへ振り向けられる。
 
 ## コンテキスト
 

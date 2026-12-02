@@ -3,40 +3,31 @@ title: "ADR-43 — RBS完全な祖先解決（許可リストによる継承メ�
 description: "rigortype/rigor docs/adr/43-rbs-complete-ancestor-resolution.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/adr/43-rbs-complete-ancestor-resolution.md"
 sourcePath: "docs/adr/43-rbs-complete-ancestor-resolution.md"
-sourceSha: "a7f36c6a864a9eb9548dc8a31447fb5003579767feaa7ed0658e00666be640e9"
-sourceCommit: "bbea1bac4931fec934d37c6dda208bdd978985be"
+sourceSha: "9a73afa0db3f69ed04cafd5551243e6b6671de5f8336c8316f22af30f8768c95"
+sourceCommit: "56b1b2e9fc99c4ddb90fb741f2885c63bbf5a5b4"
 sourceDate: "2026-11-15T09:50:10+09:00"
 translationStatus: "translated"
 sidebar:
   order: 4043
 ---
 
-ステータス: **Accepted — 全面的に着地（WD1–WD7）、2026-06-03**。WD7およびWD4の`rbs_complete_extends:`側は#1097で着地した。WD8（ブロック、オーバーライド、リーダー位置）は2026-11-04に#2681で改訂された。ブリッジがサブクラスレシーバー上に否定的な呼び出しルールを運ぶという決定の主張は、**2026-11-15に[#3240](https://github.com/rigortype/rigor/pull/3240)で撤回された**──コンテキスト §「改訂2026-11-15」を参照；ブリッジが運ぶのは精度のみであり、ADR-5によればそれが正しい側である。却下された代替案Aは[ADR-114](../114-core-stdlib-ancestor-dispatch/)（2026-09-20）によって部分的に置き換えられ、gemのケースへと絞り込まれ、本ADRのアローリストはその拒否のバイパスとして保持される。
-`rigor check`が、Rubyソースのサブクラスの*継承された*メソッド呼び出しを、
-**アローリスト化された**RBSのみの祖先に対して解決できるようにする。これにより
-エンジンはその祖先の契約（contract）サーフェス（surface）の誤用を警告できる。
-動機となったケースは`Rigor::Plugin::Base`プラグイン契約そのものである。アロー
-リスト解決（WD1–WD3）、その`scope`スレッディング（WD2）、そしてFP計測（WD5）は
-実装・検証済みである。バンドル済みプラグインの**lib**ツリーでは、`manifest.rbs`を
-完成させたあとこの変更による正味の診断（diagnostic）追加は**ゼロ**になる（解決が
-最初に表面化させた26件のFPはすべて`Manifest#id`／`#protocol_contracts`であり、
-`Manifest`自身のRBSにあった真の欠落だった。いまは塞がれており、Layer 1が
-`IoBoundary`で踏んだのと同じパターンである）。**WD6は完了**：プラグインlibツリーが
-抱えていた16件の*既存の*診断──本ADRとは無関係（`Analysis::Diagnostic`シングルトン
-ファクトリーと`Plugin::AccessDeniedError`の`< StandardError`の不完全なRBS、加えて
-`rigor-rspec`の`Prism::Node#block`フローナローイングの欠落1件で、明示的な
-`is_a?(Prism::CallNode)`ナローイングで修正）──は片付けられ、`make check-plugins`
-ターゲット（`make verify`に連結され、CIではコールドセルフチェックのバリアントで
-ゲートされる）がプラグインlibツリーをクリーンに保つ。いまやバンドル済みプラグインの
-いずれかで契約を誤用するとビルドが`call.undefined-method`で失敗し、これは
-エンドツーエンドで検証済みである（`manifest.bogus`を注入→非ゼロ終了）。決定、
-偽陽性の境界、そして却下された代替案を以下に記録する。
+ステータス: **Accepted、2026-06-03**。
 
 根拠:
 [`docs/notes/20260603-plugin-contract-self-typing-spike.md`](../../notes/20260603-plugin-contract-self-typing-spike/)
 （完全なスパイク：なぜSteepはプラグインごとのRBSなしにプラグイン契約を強制できない
 のか、この欠落を特定した`dump_type`プローブ、そして`call.undefined-method`の効力と
 FP安全性に関する知見）。
+
+## サマリー
+
+`rigor check`が、Rubyソースのサブクラスの*継承された*メソッド呼び出しを、
+**アローリスト化された**RBSのみの祖先に対して解決できるようにする。これにより
+エンジンはその祖先の契約（contract）サーフェス（surface）の誤用を警告できる。
+動機となったケースは`Rigor::Plugin::Base`プラグイン契約そのものである。決定、
+偽陽性の境界、そして却下された代替案を以下に記録する。
+
+ブリッジがサブクラスレシーバー上に否定的な呼び出しルールを運ぶという決定の主張は、**2026-11-15に[#3240](https://github.com/rigortype/rigor/pull/3240)で撤回された**──コンテキスト §「改訂2026-11-15」を参照；ブリッジが運ぶのは精度のみであり、ADR-5によればそれが正しい側である。却下された代替案Aは[ADR-114](../114-core-stdlib-ancestor-dispatch/)（2026-09-20）によって部分的に置き換えられ、gemのケースへと絞り込まれ、本ADRのアローリストはその拒否のバイパスとして保持される。
 
 ## コンテキスト
 
@@ -243,6 +234,8 @@ rigor-graphql、rigor-sorbet）は実行時にメソッドサーフェスが生�
   ──部分的なgem RBSは、省かれた継承メソッドのすべてを、動作しているコード上の
   `call.undefined-method` FPに変える。プロジェクトの最上位の偽陽性の規律に違反する。
   **ADR-114はこの却下をGEMのケースに絞り込む**：COREまたはSTDLIBの祖先（`class SubHash < Hash`、`< StandardError`、`< ::StringScanner`）は解決されるようになった。その根拠は、そのRBSは否定ルールがその直接のレシーバーに対してすでに信頼しているメソッドセットであり、それらのルールはレシーバーの`Reflection.rbs_class_known?`をゲートとしているため、Rubyソースのサブクラスレシーバーにはまったく到達しないことにある。この却下は、gemのRBS（これこそがRailsコントローラーの壁の実体である）およびアローリスト自身の役割に対しては変更なく維持される：ADR-114 WD5はその拒否のバイパスとして`ALLOWED_RBS_COMPLETE_ANCESTORS`を保持する。
+
+  > **[ADR-114](../114-core-stdlib-ancestor-dispatch/)（#527）により部分的に置き換え、2026-09-20**。上記の却下は現在gemのRBS祖先のみを対象とし、コアまたはstdlibの祖先は解決される。
 
 - **（却下）`plugins/*`上でのstrictなSteepターゲット**（ノートの§「Option A」）。
   Steepは`self`を素のRBS `Base`として型付けるため、プラグイン自身のRBS未記述ヘルパー

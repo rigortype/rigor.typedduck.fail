@@ -3,18 +3,19 @@ title: "ADR-110 — 継承された宣言はレシーバー自身のdefより優
 description: "rigortype/rigor docs/adr/110-inherited-declaration-precedence.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/adr/110-inherited-declaration-precedence.md"
 sourcePath: "docs/adr/110-inherited-declaration-precedence.md"
-sourceSha: "9f70528ec7f5c4cef122ed6dd3609667936424fec3afac5636edd6d8aa57410c"
-sourceCommit: "db7b23d42e9b47560438b67dfe16d53e03f70575"
+sourceSha: "cd4e164f0f2e591a69a227fbcac405464ddae9d9ad3404bb4fcfb11c67f787cc"
+sourceCommit: "56b1b2e9fc99c4ddb90fb741f2885c63bbf5a5b4"
 sourceDate: "2026-09-10T04:25:12+09:00"
 translationStatus: "translated"
 sidebar:
   order: 4110
 ---
 
-Status: **Accepted, 2026-09-09 — [#856](https://github.com/rigortype/rigor/issues/856)により実装**。
-本ADRは[#744](https://github.com/rigortype/rigor/issues/744)の後半、すなわち[#745](https://github.com/rigortype/rigor/pull/745)が前半を修正した際に意図的に未決のまま残した問題に答えるものです。WD1とWD3は、下記のWD5に記録されているWD5のコーパス計測とともに着地しました。条項Aは実装中に3つ目の条件を獲得し、それが述べられている箇所で修正点として明記されています。アーキタイプ: 審議型（deliberative）。ステークス: 高 — ディスパッチャー全体が依存している優先順位を動かすものであり、影響範囲はシグネチャ付きの祖先メソッドをオーバーライドするクラスを持つすべてのプロジェクトにおよび、偽陽性エンベロープに直接位置します。
+ステータス: **Accepted、2026-09-09**。
 
 根拠: [#744](https://github.com/rigortype/rigor/issues/744)（再現手順、および4つの実稼働redmineサイト）、[#745](https://github.com/rigortype/rigor/pull/745)（前半、redmineで82 → 6を測定）。
+
+アーキタイプ: 審議型（deliberative）。ステークス: 高 — ディスパッチャー全体が依存している優先順位を動かすものであり、影響範囲はシグネチャ付きの祖先メソッドをオーバーライドするクラスを持つすべてのプロジェクトにおよび、偽陽性エンベロープに直接位置します。
 
 ## 背景
 

@@ -3,9 +3,9 @@ title: "診断ポリシー"
 description: "rigortype/rigor docs/type-specification/diagnostic-policy.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/type-specification/diagnostic-policy.md"
 sourcePath: "docs/type-specification/diagnostic-policy.md"
-sourceSha: "81d0ee316ae4c7370ce7b74276b1d03d6c46b466df9a088c77dcded32d98fe1d"
-sourceCommit: "2d66acadc4b2f6a7bd12f4b731d28b396c355af8"
-sourceDate: "2026-11-10T09:40:46Z"
+sourceSha: "7d206b43e20c818b8732cc086a767a7ce0257d11c85a7ceca95fc360a8a0a45c"
+sourceCommit: "56b1b2e9fc99c4ddb90fb741f2885c63bbf5a5b4"
+sourceDate: "2026-12-02T17:06:42+09:00"
 translationStatus: "translated"
 sidebar:
   order: 2050
@@ -158,3 +158,4 @@ Rigorネイティブのマーカーは、PHPStanのアノテーションの感�
 ### 有効性規則
 
 - 未知または空のマーカーは、文書化されたマッチング挙動を保ちます（認識されないトークンはそのまま保持され、トークンのないマーカーは何も抑制しません）が、もはや静かではありません。既知の識別子——正規のルールID、レガシーエイリアス、`all`、ファミリーワイルドカード、既知の非カタログエンジンID、既知の非checkファミリー下のドット付きID（決してフラグされない`plugin.`接頭辞付きのトークンを含む）のいずれか——に解決されないマーカートークンは`suppression.unknown-rule`を、ルールをまったく挙げないマーカーは`suppression.empty`を発火します（どちらもすべてのプロファイルで`:warning`）。検証は抑制フィルタリングの前に行われるため、両診断とも他のルールと同様にそれ自体を抑制できます。マーカーに言及したあと非トークンのテキストが続くだけのコメントは、通常のコメントのままです。
+- どの診断にも一致しなかったマーカー、またはその中の1つのルールトークンは、`suppression.unused`を発火します（`lenient`および`balanced`では`:info`、`strict`では`:warning`）。これはファイル単位の解析内で、抑制やフィルタの前にそのファイルに対して生成されたすべてのcheckルール行（到達不能なバージョンガードの分岐がその後落とす行も含む）に対して判定されるため、後から落とされる行（重複排除、`:off`への再スタンプ、ベースライン化）でもそのマーカーの功績として数えられ、ワーカープール、結果キャッシュ、インクリメンタル再チェック、言語サーバー（language server）といったすべての実行形態がファイルの他の行とともにその結果を運びます。行マーカーは自身の行上の行によって、ファイルマーカーはファイル内の任意の場所の行によって功績を認められ、1つの行はそれを覆うすべてのマーカーとトークンに功績を与えます。トークンが判定されるのは、その実行がその場所でそのルールを生成しえた場合に限られます：解決先のカタログIDのいずれも`disable:`、解決済みの`:off`、または（`call.deprecated-ruby2-keywords`について）指定されたRubyで実行されないことによる無効化を受けておらず、いずれもファイル単位の解析の外部で生成されるもの（`effect.*`、`rbs.contradicting-signature`）や`call.self-undefined-method`（意図的な先送りにより免除：逐次ランナーとワーカープールの双方が現在これを生成しており、実行形態をまたいだ答えがまだ固定されていないため）ではなく、かつ`all`、`pre-eval`、`plugin.`接頭辞付きのトークン、または`suppression.unused`ではない場合です。未知のトークンは`suppression.unknown-rule`に委ねられます。到達不能なバージョンガードの分岐内にあるマーカーは判定されません。すべてのトークンが遊休状態であるマーカーはそのコメント位置で1回だけ報告され、そうでなければ各遊休トークンがそれぞれの列位置で報告されます。この行には`all`や`suppression`ファミリーが到達しないため、遊休状態の包括マーカーが自身の報告を黙らせることはできません。`suppression.unused`自体を名指しするマーカー（行単位またはファイル全体）と`disable:`はこれを抑制します。

@@ -3,17 +3,23 @@ title: "ADR-95 — Homebrew配布: 単一バイナリの後ろへ先送り"
 description: "rigortype/rigor docs/adr/95-homebrew-tap-deferral.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/adr/95-homebrew-tap-deferral.md"
 sourcePath: "docs/adr/95-homebrew-tap-deferral.md"
-sourceSha: "393ea8e3dd3633853bfe49d1de2ede1e72cee7d66ee426106306e4aab6b2834c"
-sourceCommit: "78b18cea6a576475c92bce020535269f2eebc20d"
+sourceSha: "199b454601aa15f188a051453d8e8ff565a1ac3d8fa238ba2bb0b5b0d50377cc"
+sourceCommit: "56b1b2e9fc99c4ddb90fb741f2885c63bbf5a5b4"
 translationStatus: "translated"
 sidebar:
   order: 4095
 ---
 
-Status: <strong>Proposed（先送り、トリガーによるゲート）、2026-07-17。</strong>何も実装されておらず、何も計画されていない。RigorはHomebrewフォーミュラを出荷しない── homebrew-coreにも（今日では知名度をクリアしないであろう）、サードパーティタップとしても（タップは書くのは安価だが、生かし続けるのは高価であり、その理由は[ADR-27](../27-tool-distribution-model/) WD5が投入されれば自ずと消える）。このADRが存在するのは、問いが生きているのにコーパスが**まったく答えを持たなかった**からである: ADR-27は2026-05に配布チャネルを列挙したがHomebrewには一度も触れず、そのため問われるたびに調査がやり直される。次の問いが安価になるよう、再評価トリガーとともにここに記録する。
+Status: **Accepted, 2026-12-02.**
+
+Tracked in: #926.
 
 根拠:
-[`docs/notes/20260717-install-channel-evaluation.md`](../../notes/20260717-install-channel-evaluation/) § 5（Homebrewの発見。ノートには並行して実施されたmise / Bundlerの評価も含まれる）。
+[`docs/notes/20260717-install-channel-evaluation.md`](../../notes/20260717-install-channel-evaluation/) § 5（Homebrewの発見。ノートには並行して実施されたmise / Bundlerの評価も含まれる）。2026-12-02にメンテナーにより承認された（#3506）。
+
+## サマリー
+
+RigorはHomebrewフォーミュラを出荷しない── homebrew-coreにも（2026-07-17時点では知名度をクリアしないであろう）、サードパーティタップとしても（タップは書くのは安価だが、生かし続けるのは高価であり、その理由は[ADR-27](../27-tool-distribution-model/) WD5が投入されれば自ずと消える）。このADRが存在するのは、問いが生きているのにコーパスが**まったく答えを持たなかった**からである: ADR-27は2026-05に配布チャネルを列挙したがHomebrewには一度も触れず、そのため問われるたびに調査がやり直された。次の問いが安価になるよう、再評価トリガーとともにここに記録する。
 
 ## Context
 

@@ -3,28 +3,24 @@ title: "ADR-57 — implicit-self呼び出しの戻り値採用ゲートを開く
 description: "rigortype/rigor docs/adr/57-self-call-return-adoption.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/adr/57-self-call-return-adoption.md"
 sourcePath: "docs/adr/57-self-call-return-adoption.md"
-sourceSha: "2b96a0e4e69edaf26e0dbb0e76d185135cbf157cc63def5bb698d5a5bcc8cb56"
-sourceCommit: "db7b23d42e9b47560438b67dfe16d53e03f70575"
+sourceSha: "05c1d4471a5429d3622fe65823c7ef1001913cd3ae741cf9326dd277b3b9ef15"
+sourceCommit: "56b1b2e9fc99c4ddb90fb741f2885c63bbf5a5b4"
 translationStatus: "translated"
 sidebar:
   order: 4057
 ---
 
-ステータス: **Accepted — ゲートは2026-06-12にオープン（スライス1〜3）；オーバーライド可能メソッドの採用ゲートを2026-06-13に追加（追補を参照）；WD3（クロスファイルディスカバリーシードにおけるモジュール定数）を2026-07-10に実装；シングルトン継承チェーン（`extend` / `extend self` / `module_function`）がv0.3.7で出荷（[#554](https://github.com/rigortype/rigor/pull/554)）**。
-裁定のアークは完了した。ゲートオープンで発火するすべてのクラスを分類し、
-アーティファクトを根本で修正し（スライス1〜3）、残余をgenuine-or-winまで
-減らし、WD2に従ってゲートを恒久的にオープンした。
-`ExpressionTyper#adoptable_self_call_result?`は削除された。解決済みの
-ユーザーメソッド呼び出しは、呼び出し先の推論された戻り値を無条件に採用する。
-アーキタイプ: 評価提案（evaluation-proposal）。ステークス: 高（このゲートは
-計測された偽陽性（false positive、FP）リグレッションが理由で存在していた。
-偽陽性の規律という価値が拘束する）。
+ステータス: **Accepted、2026-06-12**。
 
 根拠: 下記のゲートオープン実験（2026-06-12）と
 [2026-06-12 Dynamic-fall調査](../../notes/20260612-dynamic-fall-pattern-survey/)
 （バケットB2、再診断: 調査の「非定数パラメータ」という枠組みは誤りだった
 ── 非定数引数を伴うトップレベル呼び出しは既に精密に型付けされる。実際の残余は
 このゲートである）。
+
+アーキタイプ: 評価提案（evaluation-proposal）。ステークス: 高（このゲートは
+計測された偽陽性（false positive、FP）リグレッションが理由で存在していた。
+偽陽性の規律という価値が拘束する）。
 
 ## コンテキスト
 

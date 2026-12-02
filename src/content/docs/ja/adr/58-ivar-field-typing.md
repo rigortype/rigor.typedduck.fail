@@ -3,33 +3,15 @@ title: "ADR-58 — インスタンス変数のフィールド型付け: 宣言�
 description: "rigortype/rigor docs/adr/58-ivar-field-typing.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/adr/58-ivar-field-typing.md"
 sourcePath: "docs/adr/58-ivar-field-typing.md"
-sourceSha: "620f9b2813934e9d377ef886550a9ea0e17b9b28dfc37df7166576b9bab6f96f"
-sourceCommit: "2d66acadc4b2f6a7bd12f4b731d28b396c355af8"
+sourceSha: "cb76d22de8d7fcfb18b4d954f59717eaecc047baa2282fbcd0423c071181b648"
+sourceCommit: "56b1b2e9fc99c4ddb90fb741f2885c63bbf5a5b4"
 sourceDate: "2026-11-07T06:12:16+09:00"
 translationStatus: "translated"
 sidebar:
   order: 4058
 ---
 
-ステータス: **Accepted、2026-06-12**。WD1は部分実装（束縛出自サブセット、
-2026-06-12；メソッド戻り値経由の残余であるWD1bは、需要にゲートされた獲得された保守主義へと再裁定された ── WD2下のWD1b裁定を参照）。WD2は既に実現済み（already-realized）として解決
-（2026-06-12 ── フローインセンシティブな書き込みユニオンが既に
-`join(writes) | nil`を生む。コーパス収量は～ゼロで、WD2ステータスの
-とおりuntypedパラメータ／再帰戻り値のDynamicソースに拘束される）。
-WD3は実装済み（2026-06-12 ── 無条件の同一クラス呼び出しを通して
-コンストラクタの確定代入をクレジット。ipaddrの`@mask_addr` 6サイト
-クラスタを解消、WD3ステータス参照）。WD5は実装済み（2026-07-19 ──
-`initialize`内の`MultiWriteNode` ivarターゲットがクラスivarの型
-ユニオンには記録されていたものの`init_writes`には記録されて
-いなかったため、read-before-write nilゲートがすべての兄弟読み取りで
-偽の`nil`を再注入していた。`detect_read_before_write`はいまやmassign
-ターゲットを書き込みとしてカウントする、WD5ステータス参照。`||=`
-シードの延伸はそこで**理由付きで見送り（deferred-with-reason）**である）。WD2は修正された（2026-09-26、#541 ── `attr_writer` / `attr_accessor`宣言がuntypedな書き込みとしてカウントされるようになった、WD2修正条項を参照）。WD2は再び修正された（2026-10-20、#1154 ── 宣言されたパラメータからの書き込みは宣言された型を記録し、2026-10-21にリテラル書き込みとのパリティに保持された;および2026-10-21、#1406 ── 宣言されたivar型が書き込みに勝る）。2026-10-28に修正条項が提案された（#2079 / #2170 ── 別ファイルおよびチェインの書き込みが既存のセンサスエントリーに粗く型付けされて合流する;「却下／先送りした代替案」の前の修正条項を参照）。
-アーキタイプ: 熟議的（deliberative）。ステークス: 高 ── これは
-`possible-nil-receiver`がivar由来のオプショナリティに対していつ発火してよいかを
-規定するものであり、慣用的なデータ構造Rubyにおける最大の偽陽性（false positive、
-FP）クラス（アルゴリズムコーパス全体でpossible-nilエラーの94%）であって、
-偽陽性の規律という価値が拘束する。
+ステータス: **Accepted、2026-06-12**。
 
 根拠:
 [`docs/notes/20260612-algorithm-corpora-survey.md`](../../notes/20260612-algorithm-corpora-survey/)
@@ -38,6 +20,12 @@ FP）クラス（アルゴリズムコーパス全体でpossible-nilエラーの
 コンストラクタシードにより、読み取りは`Dynamic[top] | nil`に型付けされ、`nil`が
 発火する）と、CRuby標準ライブラリ調査の先送りされたC2クラスタ
 （[`20260612-cruby-stdlib-survey.md`](../../notes/20260612-cruby-stdlib-survey/)）。
+
+アーキタイプ: 熟議的（deliberative）。ステークス: 高 ── これは
+`possible-nil-receiver`がivar由来のオプショナリティに対していつ発火してよいかを
+規定するものであり、慣用的なデータ構造Rubyにおける最大の偽陽性（false positive、
+FP）クラス（アルゴリズムコーパス全体でpossible-nilエラーの94%）であって、
+偽陽性の規律という価値が拘束する。
 
 ## コンテキスト
 

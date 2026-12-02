@@ -3,14 +3,16 @@ title: "ADR-8: Steepに着想を得た改善"
 description: "rigortype/rigor docs/adr/8-steep-inspired-improvements.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/adr/8-steep-inspired-improvements.md"
 sourcePath: "docs/adr/8-steep-inspired-improvements.md"
-sourceSha: "062778bfabe35c31cde2809143cb1761f96acc62499c830722236f4a8a9bead0"
-sourceCommit: "d19c9306f46b59d84bde8ac1a5a43f54be23c023"
+sourceSha: "29ef951c6c2c9e9309c14b43312b1b8aa314153db06451a1a704818872e35b3e"
+sourceCommit: "56b1b2e9fc99c4ddb90fb741f2885c63bbf5a5b4"
 translationStatus: "translated"
 sidebar:
   order: 4008
 ---
 
-ステータス: **承認（作業上の決定）**。
+ステータス: **Accepted, 2026-05-06**。
+
+## サマリー
 
 Rigor自己解析レポート（非公式）と[`docs/notes/20260503-steep-cross-check-triage.md`](../../notes/20260503-steep-cross-check-triage/)にあるv0.0.5 Steepクロスチェックトリアージの付属物。診断IDファミリー階層、重大度プロファイル、`return-type-mismatch`ルールファミリーという3つのSteepに触発された改善の実装選択を記録する。
 

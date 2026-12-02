@@ -3,17 +3,19 @@ title: "ADR-27 — ツール配布・インストールモデル"
 description: "rigortype/rigor docs/adr/27-tool-distribution-model.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/adr/27-tool-distribution-model.md"
 sourcePath: "docs/adr/27-tool-distribution-model.md"
-sourceSha: "352537c997714fe75b9616ee9e232bb08cfc931446f06eb959b77546babfe798"
-sourceCommit: "2d66acadc4b2f6a7bd12f4b731d28b396c355af8"
+sourceSha: "af8e288226dab9edac75cfd06c655fb01be25d044fb7d1e403626d3f2b01e43b"
+sourceCommit: "56b1b2e9fc99c4ddb90fb741f2885c63bbf5a5b4"
 sourceDate: "2026-11-04T11:17:27+09:00"
 translationStatus: "translated"
 sidebar:
   order: 4027
 ---
 
-ステータス: **Accepted、2026-05-22;部分実装**。
+ステータス: **Accepted、2026-05-29**。
 
-エンドユーザーへのRigorの配布・インストール方法を記録する。中心的な原則 — **RigorをターゲットプロジェクトのGemfileに追加しない** — は批准済みであり、それが依拠する最新Ruby専用の立場（WD7）も同様。チャンネル推奨事項は以下のとおり：ランタイムバージョンマネージャー（`mise` / `asdf`）が最前線のパス、コピー＆ペーストできるスタンドアロンCIワークフローテンプレートがCIパス（Nixは代替であってヘッドラインではない）、コンテナイメージと自己完結型シングルバイナリが二次的・将来的なオプション。**ここまでに出荷:** Nix flakeの`packages` / `apps`出力、公開されたコンテナイメージ（`Dockerfile` + `.github/workflows/container.yml`）、`Gemfile`エントリーを非推奨にする機械可読インストールガイド（`docs/install.md`、v0.1.14）、そしてコピー＆ペーストできるスタンドアロンCIワークフローテンプレート——これは[ADR-51](../51-ci-diagnostic-output-formats/) WD6（`docs/manual/ci-templates/`＋ 同梱の`rigor-ci-setup`スキル）で着地した。**なお保留:**自己完結型シングルバイナリ。**2026-11-04改訂（#2725、メンテナー決定）:** WD9により、`.github/rigor/`にコミットされたRigor専用のピン留めバンドルがバージョンマネージャーの下位の文書化されたチャンネルとなり、WD10によりVS Code拡張機能が初回ユーザー向けにそのバンドルのユーザー単位形式をインストールできるようになった（WD10で着地）。WD1は隔離バンドルを除外しなくなった。
+## サマリー
+
+エンドユーザーへのRigorの配布・インストール方法を記録する。中心的な原則 — **RigorをターゲットプロジェクトのGemfileに追加しない** — は批准済みであり、それが依拠する最新Ruby専用の立場（WD7）も同様。チャンネル推奨事項は以下のとおり：ランタイムバージョンマネージャー（`mise` / `asdf`）が最前線のパス、コピー＆ペーストできるスタンドアロンCIワークフローテンプレートがCIパス（Nixは代替であってヘッドラインではない）、コンテナイメージと自己完結型シングルバイナリが二次的・将来的なオプション。**2026-11-04改訂（#2725、メンテナー決定）:** WD9により、`.github/rigor/`にコミットされたRigor専用のピン留めバンドルがバージョンマネージャーの下位の文書化されたチャンネルとなり、WD10によりVS Code拡張機能が初回ユーザー向けにそのバンドルのユーザー単位形式をインストールできるようになった（WD10で着地）。WD1は隔離バンドルを除外しなくなった。
 
 ## コンテキスト
 
@@ -123,7 +125,7 @@ Rigorの`required_ruby_version`は`>= 4.0, < 4.1`のまま維持される。フ�
 
 ### WD9 — ピン留めバンドルを文書化された二次チャンネルとする
 
-*メンテナーにより2026-11-04に決定（[#2725](https://github.com/rigortype/rigor/issues/2725)）。***1つの正規パス`.github/rigor/`**にコミットされたRigor専用の`Gemfile`とそのロックファイルであり、`BUNDLE_GEMFILE`で選択する（`BUNDLE_GEMFILE=.github/rigor/Gemfile bundle exec rigor check`）。このパスはCIテンプレート（WD3、マニュアル第11章）と`rigor-ci-setup`スキルがすでに使用しているものである。WD3のCI専用`Gemfile`はこのWDをCIに適用したものとなる想定だが、そのテンプレートにはまだ`ruby`行や現在のバージョン制約が含まれていない（[#2759](https://github.com/rigortype/rigor/issues/2759)）。
+*メンテナーにより2026-11-04に決定（[#2725](https://github.com/rigortype/rigor/issues/2725)）。***1つの正規パス`.github/rigor/`**にコミットされたRigor専用の`Gemfile`とそのロックファイルであり、`BUNDLE_GEMFILE`で選択する（`BUNDLE_GEMFILE=.github/rigor/Gemfile bundle exec rigor check`）。このパスはCIテンプレート（WD3、マニュアル第11章）と`rigor-ci-setup`スキルがすでに使用しているものである。WD3のCI専用`Gemfile`はこのWDをCIに適用したものとなる想定である。`ruby`行および現在のバージョン制約を備えた形にテンプレートを揃える作業は[#2759](https://github.com/rigortype/rigor/issues/2759)である。
 
 バージョンマネージャーの下位、素の`gem install`（WD6）の上位に位置する。これにより得られるもの：プロジェクトのバンドルからの隔離（Rigorのgemがアプリケーションの解決と交わることはない）、Dependabotによるアップデート、ローカル実行とCIの両方で参照される単一のピン、そしてバージョンマネージャーの`gem:`バックエンドでは読み込めない可能性があるサードパーティ製プラグインgemの置き場所（[#2752](https://github.com/rigortype/rigor/issues/2752)）。
 

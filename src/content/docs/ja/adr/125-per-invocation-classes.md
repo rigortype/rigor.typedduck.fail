@@ -3,17 +3,15 @@ title: "ADR-125 — プラグインが宣言する呼び出し単位クラス"
 description: "rigortype/rigor docs/adr/125-per-invocation-classes.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/adr/125-per-invocation-classes.md"
 sourcePath: "docs/adr/125-per-invocation-classes.md"
-sourceSha: "860d77a5054311622f28a3abf2879ae12e92675cf6ba82ae98f7c0a77653fcbf"
-sourceCommit: "2d66acadc4b2f6a7bd12f4b731d28b396c355af8"
+sourceSha: "87e24b0f94657569cabb61efe7d305b3453c813f104dc631c07f0a7abb51a5d3"
+sourceCommit: "56b1b2e9fc99c4ddb90fb741f2885c63bbf5a5b4"
 sourceDate: "2026-10-23T06:30:21+09:00"
 translationStatus: "translated"
 sidebar:
   order: 4125
 ---
 
-ステータス: **Accepted、2026-10-22**。メンテナーは#575でv0.4.6向けにこの設計（オプションA）を選択した。2つのマニフェストフィールド、`Registry`の集約、絞り込まれた`def.ivar-write-mismatch`、およびrigor-actionpackの宣言が#575でまとめて導入される。rigor-actionmailerの宣言は#2308で続いた。
-
-アーキタイプ: 熟議的。リスク: 中。この変更はプラグインコントラクトへの追加的変更であり、検出結果を差し控えることしかしないが、プラグインがエンジンルールに伝えられる内容を広げる。
+ステータス: **Accepted、2026-10-22**。
 
 ## コンテキスト
 

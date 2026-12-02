@@ -3,14 +3,14 @@ title: "ADR-62 — アナライザーのミューテーションテスト（偽�
 description: "rigortype/rigor docs/adr/62-mutation-testing-teeth-measurement.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/adr/62-mutation-testing-teeth-measurement.md"
 sourcePath: "docs/adr/62-mutation-testing-teeth-measurement.md"
-sourceSha: "5105621c55d4f27f857a697ba14b56bae6298205473b7eab46a3d27deebafcdf"
-sourceCommit: "db7b23d42e9b47560438b67dfe16d53e03f70575"
+sourceSha: "625259486ec2dac6062e3335755bad6d7165162c9e3822e6cef884239af2a7a6"
+sourceCommit: "56b1b2e9fc99c4ddb90fb741f2885c63bbf5a5b4"
 translationStatus: "translated"
 sidebar:
   order: 4062
 ---
 
-ステータス: **Accepted — ハーネスと最初の修正は2026-06-13に着地。方法論とその裁定の<ruby>規律<rp>（</rp><rt>discipline</rt><rp>）</rp></ruby>は有効。残りのバックログは需要ゲートされている**。開発専用のミューテーションハーネス（`tool/mutation/`）は、解析対象コードを型から見える形で壊し、*生き残った*ミュータント（mutant）を偽陰性（false negative）の候補として読み取る — Rigorの反偽陽性（anti-false-positive）の規律の双対である。`lib/rigor`へのスイープからランク付けされたバックログが生まれ、そこから2件の修正が着地した（ユニオンレシーバーの未定義メソッドの歯（teeth）、RBSクラスエイリアスの解決）。1件の候補は*意図的な沈黙*と裁定されて先送りされ、残りは下記に記録する。
+ステータス: **Accepted、2026-06-13**。
 
 根拠: [`docs/notes/20260613-mutation-teeth-harness.md`](../../notes/20260613-mutation-teeth-harness/)（メカニズム、スイープのテーブル、クラスタごとのトリアージ）。
 

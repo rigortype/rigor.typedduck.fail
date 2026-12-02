@@ -3,8 +3,8 @@ title: "ADR-23 — 診断トリアージコマンド（`rigor triage`）"
 description: "rigortype/rigor docs/adr/23-diagnostic-triage-command.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/adr/23-diagnostic-triage-command.md"
 sourcePath: "docs/adr/23-diagnostic-triage-command.md"
-sourceSha: "fe76d64486c16158bfdfb14dd3be179ba4a38e27986ca7e14a050b0ce2c4a67d"
-sourceCommit: "840db09d878cd50bf66f76b9b66fe7a16eeb15b4"
+sourceSha: "7c2c2c76df624ecddb101a990f3defb1d25093a52d3b884e88aa28176a5f0a8f"
+sourceCommit: "56b1b2e9fc99c4ddb90fb741f2885c63bbf5a5b4"
 sourceDate: "2026-06-21T19:31:02+09:00"
 sourceLanguage: "en"
 translationStatus: "translated"
@@ -12,10 +12,11 @@ sidebar:
   order: 4023
 ---
 
-ステータス: **Accepted、2026-05-20;スライス（slice）1+2+3+4はv0.1.9で実装済み。
-WD6（ボリュームビューからinfoをデフォルトで除外）はv0.2.3で実装済み**。
+ステータス: **Accepted、2026-05-23**。
 
-`lib/rigor/triage/`がカタログを担い、`rigor triage`は本番サブコマンド。プラグイン提供認識器（WD2拡張ポイント）は見送り。`check`派生のサブコマンド設計を記録する。プロジェクトの診断ストリームを要約し — ルールIDの分布、ファイルごとのホットスポット、ヒューリスティックな「なぜ」ヒントを提示する。[ADR-22](../22-baseline-and-project-onboarding/)の仲間:ADR-22は*今日あるもの*（ベースライン（baseline））を記録し;ADR-23はそれが*何を意味するか*と*次に何をすべきか*を説明する。
+## サマリー
+
+`check`派生のサブコマンド設計を記録する。プロジェクトの診断ストリームを要約し — ルールIDの分布、ファイルごとのホットスポット、ヒューリスティックな「なぜ」ヒントを提示する。[ADR-22](../22-baseline-and-project-onboarding/)の仲間:ADR-22は*今日あるもの*（ベースライン（baseline））を記録し;ADR-23はそれが*何を意味するか*と*次に何をすべきか*を説明する。
 
 ## コンテキスト
 

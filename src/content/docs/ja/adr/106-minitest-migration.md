@@ -3,14 +3,16 @@ title: "ADR-106 — スペックスイートのminitestへの移行"
 description: "rigortype/rigor docs/adr/106-minitest-migration.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/adr/106-minitest-migration.md"
 sourcePath: "docs/adr/106-minitest-migration.md"
-sourceSha: "12b43b0854bd5623f391419609221d22ec2797bfb355368bfe3ddcb8ae43dbfe"
-sourceCommit: "8e1432f5ada5240b33f140cb2024e6025450b2f9"
+sourceSha: "f28207f1eb25f7cad4372b66a6672831283bd59d1f4be94ccf4f5a90840ecdb3"
+sourceCommit: "56b1b2e9fc99c4ddb90fb741f2885c63bbf5a5b4"
 translationStatus: "translated"
 sidebar:
   order: 4106
 ---
 
-ステータス: **Accepted（却下——スイートはRSpecのまま）、2026-09-02**。
+ステータス: **Accepted、2026-09-02**。
+
+## サマリー
 
 「新しいテストはminitestで書き、徐々に移行し、その間は両方のフレームワークを許容すべきか？」という問いに対するプロジェクトの答えを記録し、この問いが蒸し返されるのではなく、書かれた前提に対して決着するようにする。答えは**ノー**であり、その理由はふつう挙げられるものではない: ここでは移行の算術は成り立つし、スイートのコストはフレームワークではない。この提案が実際に求めているのは、スイートの共有ハーネスの2つ目のコピーであり、そしてRigorのユーザーが書くコードの形からの離脱である。**このADRは何もスケジュールしない**;下記の再評価トリガーが戻ってくるための道である。
 

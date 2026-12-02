@@ -3,17 +3,17 @@ title: "ADR-3: 内部型表現"
 description: "rigortype/rigor docs/adr/3-type-representation.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/adr/3-type-representation.md"
 sourcePath: "docs/adr/3-type-representation.md"
-sourceSha: "09749261c5df1151ccf83d777eb644b91917f6cc938a6ddeb4f0f7f1583e12b9"
-sourceCommit: "d19c9306f46b59d84bde8ac1a5a43f54be23c023"
+sourceSha: "7c4cf96b3bab199f39de4f9701f66ec2638465643a3e50663d9f80a9668d5497"
+sourceCommit: "56b1b2e9fc99c4ddb90fb741f2885c63bbf5a5b4"
 sourceDate: "2026-09-03T19:00:16+09:00"
 translationStatus: "translated"
 sidebar:
   order: 4003
 ---
 
-ステータス: **Accepted;実装・出荷済み**。
+ステータス: **Accepted、2026-05-29**。
 
-内部の型オブジェクトレイアウト（OQ1〜OQ3の作業決定を含む）はライブである;`Rigor::Type::*`キャリア（carrier）と[`docs/internal-spec/internal-type-api.md`](../../internal-spec/internal-type-api/)契約（contract）がそれを実現する。
+## サマリー
 
 ADR-3は、Rigorの内部型オブジェクトレイアウト（型モデルを実装するRubyのクラス、モジュール、メソッド、値オブジェクト）の設計空間を記録します。ADR-3はセマンティクスを再定義**しません**——それはADR-1と型仕様が所有します——そしてプラグイン契約（contract）も定義**しません**——それはADR-2が所有します。ADR-3は、ADR-1とADR-2が付着する解析器側のデータ形状を取り巻く根拠とオープンクエスチョンを捉えます。
 

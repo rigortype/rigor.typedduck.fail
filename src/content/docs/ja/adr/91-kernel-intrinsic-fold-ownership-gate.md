@@ -3,14 +3,14 @@ title: "ADR-91 — Kernelイントリンシック畳み込みの所有権ゲー�
 description: "rigortype/rigor docs/adr/91-kernel-intrinsic-fold-ownership-gate.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/adr/91-kernel-intrinsic-fold-ownership-gate.md"
 sourcePath: "docs/adr/91-kernel-intrinsic-fold-ownership-gate.md"
-sourceSha: "88ab8c3501a0f2c59d34cd3be6f39a31403e2213211f690e97ea50c6bd2be35c"
-sourceCommit: "78b18cea6a576475c92bce020535269f2eebc20d"
+sourceSha: "f9719c4ff342fb32b6e43e0c8ad27e23c2463bfbd840910734d3ec86c501868c"
+sourceCommit: "56b1b2e9fc99c4ddb90fb741f2885c63bbf5a5b4"
 translationStatus: "translated"
 sidebar:
   order: 4091
 ---
 
-Status: <strong>Accepted — 2026-07-16実装済み（WD1–WD4、同一ブランチ）。</strong>WD4ゲートは裁定時の想定より強い結果を返した: mail / kramdown / hamlの`lib`とMastodonの`app/models`はmasterと**バイトレベルで同一**であり（これらのコーパスには外部レシーバーによるintrinsic表記の呼び出し箇所が存在せず、想定していたハイジャック除去のdiffすら生じなかった）、`make verify`はグリーン、WD3のパリティspec（34例）が不変条件を固定する。
+ステータス: **Accepted、2026-07-16**。
 
 根拠: rigor-rs移植のupstreamフィードバックノート（rigor-rsの`docs/notes/20260716-upstream-feedback.md`、項目1）と、それが促したPR [#110](https://github.com/rigortype/rigor/pull/110)の修正。
 

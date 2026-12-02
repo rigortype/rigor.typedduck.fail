@@ -3,8 +3,8 @@ title: "診断"
 description: "rigortype/rigor docs/manual/04-diagnostics.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/manual/04-diagnostics.md"
 sourcePath: "docs/manual/04-diagnostics.md"
-sourceSha: "45d31070e6f6bb0f56859a652c2bb1ce69f5462b544ff968933b5cb87c203198"
-sourceCommit: "d4a04a505"
+sourceSha: "2b9399ecad9f82826ab46ce39556d03cbc300b9826b5b32cd3e258f5f38fbfe7"
+sourceCommit: "56b1b2e9fc99c4ddb90fb741f2885c63bbf5a5b4"
 sourceDate: "2026-11-08T10:09:17+09:00"
 translationStatus: "translated"
 sidebar:
@@ -75,6 +75,7 @@ app/user.rb:11:3: error: undefined method `lenght' for "hello" [call.undefined-m
 | <a id="rule-suppression-unknown-rule"></a>`suppression.unknown-rule` | `# rigor:disable[-file]`コメントが存在しないルール（多くはタイポ）を挙げているため、抑制が静かに何もしない。`plugin.`接頭辞付きのトークンは決してフラグされない。 | high |
 | <a id="rule-suppression-empty"></a>`suppression.empty` | `# rigor:disable[-file]`コメントがルールを1つも挙げていないため、何も抑制しない。 | high |
 | <a id="rule-suppression-unknown-marker"></a>`suppression.unknown-marker` | コメントがRigorの認識しない抑制マーカーを使っている。典型的にはRuboCopの反射で`# rigor:disable-next-line <rule>`や`# rigor:enable <rule>`。Rigorのマーカーは`# rigor:disable <rules>`（その行で抑制）と`# rigor:disable-file <rules>`だけなので、このコメントは何も抑制しない。 | high |
+| <a id="rule-suppression-unused"></a>`suppression.unused` | `# rigor:disable[-file]`コメント、またはその中の1つのルールが、この実行で何も抑制しなかった。その場所でこの実行が報告し得たルールだけが判定される: 無効または`off`のルール、`all`、`plugin.`または`pre-eval`トークン、ファイルごとの解析の後に報告されるルール（`effect.*`、`rbs.contradicting-signature`）、および`call.self-undefined-method`（あらゆる実行形状が一致するかの確認待ちで、当面は除外）は沈黙したままとなる。`suppression.unused`自身を挙げたマーカーだけがそれを黙らせる。 | high |
 | <a id="rule-rbs_extended-unsatisfied-conformance"></a>`rbs_extended.unsatisfied-conformance` | クラスがRBSで`%a{rigor:v1:conforms-to _Interface}`を宣言しているが、インターフェースが要求するメソッドを欠いている。存在ベース: 明確に欠落している必須メソッドのみが発火する。 | — |
 | <a id="rule-assert-type-mismatch"></a>`assert.type-mismatch` | `assert_type`の期待値が推論型と一致しない。 | high |
 | <a id="rule-dump-type"></a>`dump.type` | `dump_type`呼び出し。情報として推論型を出力する。 | — |
@@ -103,14 +104,14 @@ app/user.rb:11:3: error: undefined method `lenght' for "hello" [call.undefined-m
 | --- | --- |
 | `lenient` | 証明された診断のみがエラー。不確かなものは`warning` / `info`に下がる。レガシーコードへの段階的導入向け。 |
 | `balanced` *（デフォルト）* | ほとんどのルールが`error`。`dump.type`は`info`。不確かなルールは`warning`。 |
-| `strict` | ほぼすべてのルールが`error`。例外は次のとおり: `call.self-undefined-method`、`static.value-use.void`、および`plugin.api-surface`は`off`のまま（3つともオプトインのみ）、`flow.unreachable-clause`は偽陽性ゲート待ちで`warning`のまま、そして3つの`suppression.*`ルールは`warning`のまま —— 古くなった抑制コメントは知らせる価値があるが、ビルドを失敗させる理由にはならない。CIに適している。 |
+| `strict` | ほぼすべてのルールが`error`。例外は次のとおり: `call.self-undefined-method`、`static.value-use.void`、および`plugin.api-surface`は`off`のまま（3つともオプトインのみ）、`flow.unreachable-clause`は偽陽性ゲート待ちで`warning`のまま、そして4つの`suppression.*`ルールは`warning`のまま —— 古くなった抑制コメントは知らせる価値があるが、ビルドを失敗させる理由にはならない。CIに適している。 |
 
 `balanced`では、`error`として発行され**ない**ルールは次のとおりです:
 
 | 重要度 | ルール |
 | --- | --- |
 | `warning` | `call.unresolved-toplevel`、`def.ivar-write-mismatch`、`def.return-type-mismatch`、`def.override-visibility-reduced`、`def.override-return-widened`、`def.override-param-narrowed`、`flow.unreachable-branch`、`flow.always-truthy-condition`、`flow.dead-assignment`、`flow.duplicate-hash-key`、`flow.return-in-ensure`、`flow.shadowed-rescue-clause`、`suppression.unknown-rule`、`suppression.empty`、`suppression.unknown-marker`、`effect.envelope-exceeded`、`effect.liskov-widened` |
-| `info` | `flow.unreachable-clause`、`dump.type`、`effect.unknown-label`、`effect.annotations-unchecked` |
+| `info` | `flow.unreachable-clause`、`dump.type`、`suppression.unused`、`effect.unknown-label`、`effect.annotations-unchecked` |
 | `off` | `call.self-undefined-method`、`static.value-use.void`、`plugin.api-surface` |
 
 それ以外はすべて`error`として発行されます。任意の1つのルールについて、3つのプロファイルすべてにわたり、`rigor explain <rule>`は`Authored severity:`と`Severity by profile:`を表示します —— この出力はルールカタログ自体から生成されるため、ルール単位の真実の情報源です。
@@ -198,6 +199,8 @@ config.merge(extra)  # rigor:disable call.undefined-method
 このマーカーは**コメントの先頭**になければなりません——行全体の`# rigor:disable …`か、末尾の`expr  # rigor:disable …`です。このマニュアルが随所でそうしているように、構文を単に引用しているだけのコメントは普通の散文です: それは何も抑制せず、何も警告しません。二重にした`## rigor:disable …`や、`=begin` / `=end`ブロックの中に書かれたマーカーについても同様です——どちらも作動しません。
 
 機能し得ないマーカーは、静かに無視されるのではなくフラグされます。既知のルールを1つも指さないトークン（`call.undefined-metod`のようなタイポ）は[`suppression.unknown-rule`](#rule-suppression-unknown-rule)を、ルールをまったく持たない素のマーカーは[`suppression.empty`](#rule-suppression-empty)を、Rigorの文法の外にあるマーカー語（RuboCopの反射である`# rigor:disable-next-line <rule>`や`# rigor:enable`）は[`suppression.unknown-marker`](#rule-suppression-unknown-marker)を発火します。いずれもすべてのプロファイルで`:warning`です。`plugin.`接頭辞のトークンは決してフラグされず（プラグインのルール語彙は動的にロードされるため）、これらの抑制診断はいずれも他のルールと同様にそれ自体を抑制できます。
+
+かつて機能していたがもはや何も抑制しなくなったマーカーは[`suppression.unused`](#rule-suppression-unused)（`info`、`strict`では`warning`）を発火します: その行でルールが何も報告しなかった行マーカー、またはファイル内でルールが何も報告しなかったファイルマーカーです。マーカー内のいくつかのルールが依然として必要な場合、遊休状態のものだけがそれぞれの列で報告されます。判定されるのはその実行が報告し得たものだけです: `disable:`や重要度プロファイルでオフにされたルール、`all`、`plugin.`トークン、ファイルごとの解析の後に報告されるルール（`effect.*`、`rbs.contradicting-signature`）、`call.self-undefined-method`（あらゆる実行形状が一致するかの確認待ちで、当面は除外）、およびそのようなメンバーを含むファミリーは沈黙したままとなります。`all`と`suppression`ファミリーはそれを黙らせません —— 意図的に遊休状態のものを残すには、マーカーに`suppression.unused`を挙げてください。
 
 **ソース内、ファイル全体**。ファイル内のどこかに`# rigor:disable-file <rules>`を記述すると、すべての行でそれらのルールが抑制されます。`# rigor:disable-file all`でファイル内のすべての組み込みルールを黙らせます（プラグインの診断には上記と同様に修飾IDが必要です）。慣例では先頭付近に置きます —— 典型的には生成ファイル、フィクスチャ、またはベンダリングされたスニペットで —— が、ファイル内のすべてのコメントがスキャンされるため、どこに置いても機能します。
 

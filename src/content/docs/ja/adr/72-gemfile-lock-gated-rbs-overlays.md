@@ -3,15 +3,15 @@ title: "ADR-72 — Gemfile.lockでゲートされたバンドルRBSオーバー�
 description: "rigortype/rigor docs/adr/72-gemfile-lock-gated-rbs-overlays.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/adr/72-gemfile-lock-gated-rbs-overlays.md"
 sourcePath: "docs/adr/72-gemfile-lock-gated-rbs-overlays.md"
-sourceSha: "ebe000f7c9d791b7e09b0589bd901adb1103f6dccaf3dcd5fc1a6610c2bbbb9d"
-sourceCommit: "2d66acadc4b2f6a7bd12f4b731d28b396c355af8"
+sourceSha: "72258cd0beb8564e35010c11b3b2fefb09ff7f6e3069a59e95ddd43dd1bb1e79"
+sourceCommit: "56b1b2e9fc99c4ddb90fb741f2885c63bbf5a5b4"
 sourceDate: "2026-11-08T19:44:04+09:00"
 translationStatus: "translated"
 sidebar:
   order: 4072
 ---
 
-**ステータス:** Accepted — 2026-06-17実装。プロジェクトの`Gemfile.lock`にgemがロックされているが、どの解決経路（デフォルトライブラリ、vendoredスタブ、バンドルの`sig/`、`rbs collection`）を通じてもRBSを同梱していないとき、Rigorはそのgem向けの小さなRBSオーバーレイを自動ロードします（ADR-58 §「自動オーバーレイ」）。これにより、最も一般的なActiveSupportの拡張（`Time.current`、`3.days`、`Array.wrap`、`"x".squish`、`obj.blank?`）がゼロコンフィグで解決されます。
+ステータス: **Accepted、2026-06-17**。プロジェクトの`Gemfile.lock`にgemがロックされているが、どの解決経路（デフォルトライブラリ、vendoredスタブ、バンドルの`sig/`、`rbs collection`）を通じてもRBSを同梱していないとき、Rigorはそのgem向けの小さなRBSオーバーレイを自動ロードします（ADR-58 §「自動オーバーレイ」）。これにより、最も一般的なActiveSupportの拡張（`Time.current`、`3.days`、`Array.wrap`、`"x".squish`、`obj.blank?`）がゼロコンフィグで解決されます。
 
 ## 文脈
 
@@ -51,9 +51,18 @@ sidebar:
 
 **実際のgemの存在でゲートすることが、オーバーレイを健全にします**。ロックファイルに`activesupport`がない素のRubyプロジェクトは、依然として本物の`undefined method 'minutes' for 3`を受け取ります——オーバーレイはロードされません。なぜなら、そこではそのメソッドが本当に存在しないからです。
 
+> **改訂（2026-12-01；#2857）**。 ActiveSupportはもはや唯一のオーバーレイではなく、`:missing`も唯一のゲートではありません。`data/gem_overlay/addressable/`は`rbs collection`が出荷する`Addressable::URI.parse`シグネチャ（`parse(nil)`はnilを返す）を訂正するため、`:rbs_collection`カバレッジの下でのみロードされます。そこではコレクションのコピーの上に合成され、`:missing`カバレッジの下ではアンロードされたままになります。`Environment::GEM_OVERLAY_COVERAGE_SOURCES`がこれらのgemごとの例外を保持し、そこに名前のないすべてのgemは上記の`:missing`ゲートを保ちます。
+
 ### WD2 — 偽陽性に安全な方向のみ
 
 オーバーレイは`call.undefined-method`を*取り除く*ことしかできず（加算的なRBSが、フラグされていたメソッドを解決する）、しかもそのgemをロードするプロジェクトでのみ（つまりメソッドがランタイムで実在する箇所でのみ）行います。新しい診断を作り出すことはできません。コアレシーバー上の本物のタイポ（`5.minuets`）はオーバーレイに*含まれていない*ので、依然として`evidence_tier: :high`で発火します——メソッド名のアローリストなしには格下げ式の代替案ができなかった弁別です。これはADR-58と同じロバストネスの立場です（宣言由来のファクトは診断の燃料ではない）。精度が加えられるのは、間違っても動作するコードを怖がらせない箇所だけです。
+
+> **改訂（2026-12-01；#632、#534、#2857）**。「新しい診断を作り出すことはできない」は加算的RBSの性質ではありません。オーバーレイが、そうでなければ環境が未宣言のままにするクラスを宣言しない間だけ成り立ちます。いったんオーバーレイがクラスの部分的なサーフェスを宣言すると、そのクラスはRBS既知となり、宣言が省略したすべてのメンバーが偽の`call.undefined-method`として読まれることになります。2つのエンジンルールがWD2を真に保ちます:
+>
+> - activesupportオーバーレイの部分的に宣言されたレシーバーである`ActiveSupport::Duration`（#632）と`ActiveSupport::Concern`（#534）は、`CheckRules::ReceiverPredicates::GEM_OVERLAY_OPEN_RECEIVERS`に列挙されています。このリストは、そのオーバーレイまたはそのプラグイン双子の`sig/`がロードされているときにのみ有効になります。
+> - addressableオーバーレイの部分的な`Addressable::URI`は`:missing`カバレッジの下では決してロードされません（WD1）。
+>
+> 規範的な記述は[inference-engine.md](../../internal-spec/inference-engine/)の`Environment#plugin_registry`エントリーおよび#2857のgem-overlay箇条書きにあります。
 
 ### WD3 — 仕組み: シグネチャパスのダイジェストに便乗する
 
@@ -73,6 +82,13 @@ sidebar:
 ### WD5 — 一般化
 
 `GEM_OVERLAY_PLUGIN_IDS`と`data/gem_overlay/<gem>/`ツリーは、フィードバックの「ActiveSupportを超えて一般化する」という要望の、永続的で一般化可能な形です。別の系統的なコア型モンキーパッチャ（i18n、Sequelなど）は、オーバーレイディレクトリを追加し、オプトインのプラグイン双子があればマップエントリーを追加することでオンボードされます——エンジンの変更は不要です。追加のオーバーレイは需要ゲート式です。
+
+> **改訂（2026-12-01）**。実際には、オーバーレイは他の2つのgemごとのエンジンエントリーの一方または両方も必要とする場合があります:
+>
+> - `:missing`以外のカバレッジクラスの下でロードしなければならない場合の`GEM_OVERLAY_COVERAGE_SOURCES`行（WD1）;
+> - クラスを部分的にのみ宣言する場合の`GEM_OVERLAY_OPEN_RECEIVERS`メンバー（WD2）。
+>
+> それぞれは定数エントリーであり、新しい機構ではありません。2番目のオーバーレイ`addressable`は最初のものを必要としました。したがって「エンジンの変更は不要」は「新しいエンジン機構は不要」と読むべきです。
 
 ## 却下した代替案
 

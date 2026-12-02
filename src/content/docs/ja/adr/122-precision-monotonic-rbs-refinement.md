@@ -3,17 +3,23 @@ title: "ADR-122 — 精度単調なRBSリファインメントとレイアウト
 description: "rigortype/rigor docs/adr/122-precision-monotonic-rbs-refinement.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/adr/122-precision-monotonic-rbs-refinement.md"
 sourcePath: "docs/adr/122-precision-monotonic-rbs-refinement.md"
-sourceSha: "bb4cb1777bd549ba9ee9224f5482a8f9d06feb0a91bcaaafe4ff745703aa12a1"
-sourceCommit: "9cc10f58aa968f6e3116557a491aae41bc8a89e1"
+sourceSha: "29240207e39d682d0d18b938d2cbc82636b3f7248c328f871aab903cbb3a22ce"
+sourceCommit: "56b1b2e9fc99c4ddb90fb741f2885c63bbf5a5b4"
 sourceDate: "2026-10-12T03:29:50+09:00"
 translationStatus: "translated"
 sidebar:
   order: 4122
 ---
 
-ステータス: **Proposed、2026-10-12**。#1487、#1488、および#1489に対処。Rigorのシグネチャ生成および既存RBSのリファインメント（`rigor sig-refine`）に対する、精度単調性（precision-monotonicity）とレイアウト安定（layout-stable）の契約を確立する。
+ステータス: **Accepted、2026-12-02**。
 
-根拠: [`docs/notes/20261012-alba-onboarding-rbs-inline-pilot.md`](../../notes/20261012-alba-onboarding-rbs-inline-pilot/)におけるAlbaドッグフーディングパイロット;未解決の不具合である#1487（tighter-return候補が既存の精密なパラメータを`untyped`に拡大してしまう）、#1488（再オープンされたモジュールでの`DuplicatedMethodDefinitionError`）、および#1489（リテラル呼び出し引数から推論された特異メソッドパラメータ型）;ならびにSteepのミュータブルなインスタンス変数ナローイング境界。
+追跡先: #1487。
+
+根拠: [`docs/notes/20261012-alba-onboarding-rbs-inline-pilot.md`](../../notes/20261012-alba-onboarding-rbs-inline-pilot/)におけるAlbaドッグフーディングパイロット;2026-10-12時点で未解決の不具合である#1487（tighter-return候補が既存の精密なパラメータを`untyped`に拡大してしまう）、#1488（再オープンされたモジュールでの`DuplicatedMethodDefinitionError`）、および#1489（リテラル呼び出し引数から推論された特異メソッドパラメータ型）;ならびにSteepのミュータブルなインスタンス変数ナローイング境界。2026-12-02にメンテナーにより承認（#3506）。
+
+## サマリー
+
+Rigorのシグネチャ生成および既存RBSのリファインメント（`rigor sig-refine`）に対する、精度単調性（precision-monotonicity）とレイアウト安定（layout-stable）の契約を確立する。#1487、#1488、および#1489に対処する。
 
 ## コンテキスト
 

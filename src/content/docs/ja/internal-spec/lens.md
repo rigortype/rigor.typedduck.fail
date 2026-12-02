@@ -3,8 +3,8 @@ title: "`rigor lens`出力: `lens/v0`、リビジョン1"
 description: "rigortype/rigor docs/internal-spec/lens.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/internal-spec/lens.md"
 sourcePath: "docs/internal-spec/lens.md"
-sourceSha: "027c122d66c7f427b59766875eac3de0e500495a609feda9f467c34b9b2d8b33"
-sourceCommit: "d4a04a505"
+sourceSha: "5825f32564ae5f1b3c09cc551611183ea7cfc285a0711089b82c9bf4e8c532f3"
+sourceCommit: "56b1b2e9fc99c4ddb90fb741f2885c63bbf5a5b4"
 sourceDate: "2026-11-05T09:18:01+09:00"
 translationStatus: "translated"
 sidebar:
@@ -248,4 +248,4 @@ rigor lens [--format text|json] [--config FILE] [--workers N] FILE...
 
 ## リビジョン1に含まれないもの
 
-名前付き型参照、継承されたメンバー、シンボルクエリ、プラグインが合成したメンバー、`@extrbs`、推論されたリファインメント、エフェクトラベル、ソース本体、および呼び出し元。それぞれが後のケイパビリティであり、出荷時に`capabilities`に現れます。ドキュメントの主張チェック（documentation claim checking）は[`lens-claims.md`](../lens-claims/)で仕様化されていますが、まだ出荷されていません。
+名前付き型参照、継承されたメンバー、シンボルクエリ、プラグインが合成したメンバー、`@extrbs`、推論されたリファインメント、エフェクトラベル、ソース本体、および呼び出し元。それぞれが後のケイパビリティであり、出荷時に`capabilities`に現れます。ドキュメントの主張チェック（`--claims`、v0.4.8でリリース）は[`lens-claims.md`](../lens-claims/)で仕様化されています。

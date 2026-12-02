@@ -3,15 +3,17 @@ title: "ADR-100 — `static.*`診断ファミリーの形と`void_origins`サイ
 description: "rigortype/rigor docs/adr/100-static-diagnostic-family-and-void-origins.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/adr/100-static-diagnostic-family-and-void-origins.md"
 sourcePath: "docs/adr/100-static-diagnostic-family-and-void-origins.md"
-sourceSha: "f44a87444a7d18cf7aa9ea84ebfbd243c51e4178542f9cb19ab4e6eefea674fe"
-sourceCommit: "db7b23d42e9b47560438b67dfe16d53e03f70575"
+sourceSha: "8bcdc08cc5dd6f0e06182154893e9597906fdb448f4d8908238ed5a3eb78cb1a"
+sourceCommit: "56b1b2e9fc99c4ddb90fb741f2885c63bbf5a5b4"
 sourceDate: "2026-09-10T04:25:19+09:00"
 translationStatus: "translated"
 sidebar:
   order: 4100
 ---
 
-ステータス: **Accepted、2026-07-18**。予約された`static.*`ファミリーの*形*を、その最初の識別子がそれを枠にはめ込まないように直し、仕様が義務づける「void値の使用」診断が必要とする`void_origins`サイドテーブルを規定する。直接に作者が宣言した`void`のスライス（slice）が出荷され（#187／#192）、WD4が設計した推移的／祖先フォールバックのケースは2026-07-19に`Inference::VoidTailSummary`として出荷された。`static.incomplete-inference.*`予算識別子（[#158](https://github.com/rigortype/rigor/issues/158) / [ADR-41](../41-inference-budget-design/)）は先送りのまま残る。
+ステータス: **Accepted、2026-07-18**。
+
+追跡先: #158.
 
 根拠: [#162](https://github.com/rigortype/rigor/issues/162);[special-types.md](../../type-specification/special-types/) § `void`（「void値の使用」のMUST）;[diagnostic-policy.md](../../type-specification/diagnostic-policy/) § `static.*`予約;[ADR-92](../92-normative-status-fidelity/)（`void → top`を解決し、選択肢（a）を未完成の設計として持ち越した）;[ADR-75](../75-dynamic-provenance/)（本ADRが反映する、由来をサイドチャネルとする先例）。
 

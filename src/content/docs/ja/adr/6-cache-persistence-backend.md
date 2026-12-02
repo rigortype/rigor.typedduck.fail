@@ -3,17 +3,17 @@ title: "ADR-6: キャッシュ永続化バックエンド"
 description: "rigortype/rigor docs/adr/6-cache-persistence-backend.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/adr/6-cache-persistence-backend.md"
 sourcePath: "docs/adr/6-cache-persistence-backend.md"
-sourceSha: "5222fcaa2700a0c0c9df0c09b4a527da1aefacc6dc82534265f9326ee3c93494"
-sourceCommit: "d19c9306f46b59d84bde8ac1a5a43f54be23c023"
+sourceSha: "6f1c3393c58528a58ff0bfe336c04fa75be5d6cc287ccd5a1adcd1dc2b83d05a"
+sourceCommit: "56b1b2e9fc99c4ddb90fb741f2885c63bbf5a5b4"
 sourceDate: "2026-09-10T04:47:52+09:00"
 translationStatus: "translated"
 sidebar:
   order: 4006
 ---
 
-ステータス: **承認済み**。
+ステータス: **Accepted, 2026-05-23**。
 
-v0.0.8実装向けに作業上の決定を記録;RBS環境キャッシュ、プロセスごとのメモ、Monitor-safeスレッドレイヤーがv0.1.4でランドした時点で承認された。
+根拠: v0.0.8実装向けに作業上の決定を記録し、RBS環境キャッシュ、プロセスごとのメモ、Monitor-safeスレッドレイヤーがv0.1.4でランドした時点で承認された。
 
 ## コンテキスト
 

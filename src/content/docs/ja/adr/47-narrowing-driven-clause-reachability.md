@@ -3,23 +3,15 @@ title: "ADR-47 — ナローイング駆動の節到達可能性（`flow.unreach
 description: "rigortype/rigor docs/adr/47-narrowing-driven-clause-reachability.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/adr/47-narrowing-driven-clause-reachability.md"
 sourcePath: "docs/adr/47-narrowing-driven-clause-reachability.md"
-sourceSha: "250d8bdd6301c0752b591a75525bf74de8a55adf289d359b7a59bb2d5532f437"
-sourceCommit: "e4685d12ad7454982fdfed674e1cd0cd6f168fd8"
+sourceSha: "eaca6e210dc26aa168949d22ffac22644a0ddcd843ba114d3c1c91f581137d3b"
+sourceCommit: "56b1b2e9fc99c4ddb90fb741f2885c63bbf5a5b4"
 sourceDate: "2026-10-10T23:24:05+09:00"
 translationStatus: "translated"
 sidebar:
   order: 4047
 ---
 
-ステータス: **Accepted —— WD1 + WD2 + WD3a + WD5実装済み。Rigorの既存の2つの`if`/`unless`到達可能性ルールを、フロー（flow）エンジンが既に計算しているナローイング（narrowing）を用いて`case`/`when`および`case`/`in`節に拡張する。WD5は鏡像の方向を実行する——決定可能なバージョンガードが非選択とした`if`/`unless`ブランチは到達不能であり、何も報告しない。Elixir v1.20の冗長な`case`節報告に触発されたもの;Rigorの偽陽性エンベロープ内に収まるようスコープを限定する**。**WD5は2026-10-10に修正（#1692）: 明示的な`target_ruby`は指定されたランタイムでもあり、Rubyの非推奨化ルールによってのみ読み取られる**。
-
-**WD1 landed（v0.1.17）**。`flow.unreachable-clause`は、`case <local>`節のクラス/モジュール定数条件（`when String` / `when MyClass`）が対象を`Type::Bot`に絞り込むときに発火する —— `scope_index`（評価器自身の節ごとの`body_scope`）から読み返すため、ルールとボディ型付けは乖離しえない。単一の`body_scope == bot`シグナルが設計で挙げる両方の形をカバーする（節ごとのdisjointnessと先行網羅の両方。網羅済みの入口スコープも`bot`に絞り込まれるため）。偽陽性エンベロープを強制: 対象は絞り込み済みのローカルでなければならず、`Dynamic`（<ruby>漸進的保証<rp>（</rp><rt>gradual guarantee</rt><rp>）</rp></ruby>）でも既に`Bot`（デッドコード）でもいけない。クラス/モジュール定数条件のみ（`when nil` / 範囲 / 正規表現 / 式は除外）、ループ/ブロック内の節はスキップ。**WD4**に従い、lenient + balanced（デフォルト）では`:info`、strictのみ`:warning`で出荷。balanced→`:warning`昇格は回帰コーパスFPゲートを待つ;Rigor自身の`lib` + `plugins` + `examples`でクリーン（ゼロ発火）。
-
-**WD2 landed（v0.1.17）**。メッセージ精度向上 + デッドな末尾`else`。デッドな`when`はWD1の`:disjoint`表現に対して`:prior_exhaustion`（「より前の`when`で既にカバー済み」）と表現されるようになった。節に入る時点のスコープで区別する: `eval_case_when_branches`は節の最初の条件ノードにその入口`falsey_scope`を記録し（`on_enter`のみ、新しい型付けなし;`propagate`が保持）、コレクターはそのエントリーが既に対象を`bot`に絞り込んでいたかどうかで分類する。末尾の`else`で、最終的な`falsey_scope`が対象を`bot`に絞り込む場合も`:exhausted_else`としてフラグされる —— ただし防御的な`else`ボディ（むき出しの`raise` / `fail` / `throw` / `abort` / `exit`）は除く。これは意図的なガードであり、削除可能なデッドコードではないからだ（偽陽性規律のカーブアウト）。新しいナローイングなし;エンジン自身のスコープを読む。Rigor自身のコーパスでもクリーン;同じ`:info`/`:warning`の重大度姿勢。
-
-**WD3a landed（v0.1.17）**。**裸のクラスパターンのみ**の`case`/`in`（`CaseMatchNode`）—— `in C` / `in C => x`はマッチが正確に`C === subject`（純粋な`is_a?`、分解なし）のため、`when C`と同様に健全に絞り込まれる。`eval_case_when_branches`は裸クラスの`in`を`Narrowing.case_when_scopes`にルーティングし（`bare_class_pattern_node`が`ConstantReadNode` / `ConstantPathNode`と、それをラップする`CapturePatternNode`を認識）;コレクターは同じ`body_scope == bot`シグナルで`CaseMatchNode` + `InNode`を処理する。これはその場限りの網羅性ではない —— 真偽両方のナローイングが健全な、唯一のパターン形状に限定して、既存の健全な`when`クラスナローイングを再利用する。Rigor自身のコーパスでクリーン。**WD4 run（v0.1.17）**。16のOSSコーパスをスイープ（[`docs/notes/20260605-adr47-unreachable-clause-corpus-sweep.md`](../../notes/20260605-adr47-unreachable-clause-corpus-sweep/)を参照）—— ゼロ発火、偽陽性ゼロ。ヒットなしの空虚なパス（vacuous pass）はデフォルトをより大きくする積極的根拠にはならないため、**balancedは`:info`のまま**（strictは`:warning`を維持）;昇格は実際の発火を待つ。**残り:** WD3b（分解 / 値 / 変数キャッチオールパターンの網羅性 —— ADR-36の`is_a?`網羅性隣接プロジェクトである真に大規模な作業;その場限りで推論して出荷**しない**こと;ゼロ発火スイープで優先度を下げ）。
-
-**WD5 landed**。バージョンガードのブランチ到達可能性（[#627](https://github.com/rigortype/rigor/issues/627)）。実行中のRuby（またはデフォルトgemのバージョン）をリテラルと比較するガードは決定可能であり、それが非選択としたブランチはユーザーがチェックに使用しているRuby上ではデッドである——したがってそこでの診断は最悪ケースの解釈ではなく偽陽性である。`Inference::VersionGuard.verdict`は、`RUBY_VERSION <cmp> "x.y.z"`（実行されるものに合わせるためStringセマンティクス）、`Gem::Version.new(a) <cmp> Gem::Version.new(b)`（両辺ともラップ）、`RUBY_ENGINE ==`/`!=`、および実行中のRubyのデフォルトgemに対する`X::VERSION`を決定する;それ以外のものはすべて両方のブランチを生存させたままにする。`StatementEvaluator`は`if false`に対して行うのとまったく同様にデッドなブランチを省略し（評価されないため、その書き込みが`if`を越えて結合することはない）、`CheckRules::DeadVersionGuardArms`は診断時に同じ純粋関数を再度参照して、そのブランチの内部にある診断をドロップする。`flow.always-truthy-condition`は意図的にガード上で発火**しない**——バージョンガードは意図的なものだからである。規範的サーフェス: [control-flow-analysis.md § バージョンガードの条件畳み込み](../../type-specification/control-flow-analysis/#バージョンガードの条件畳み込み)。
+ステータス: **Accepted、2026-06-05**。
 
 ## 動機
 
@@ -71,6 +63,8 @@ Rigorはこの作業の難しい半分を既に行っている。欠けている
 - **ループ / ブロック内をスキップ** —— 同じミューテーション追跡のギャップ。
 - **防御的な形の対象 / 節をスキップ** —— エンジンがnilになりえないと信じているRBS厳格な戻り値に対して防御する`when nil`を咎めない。
 - **具体的な絞り込み済みキャリアを要求する** —— `Nominal` / `Constant` / `Tuple` / 互いに素なユニオン（union、合併型とも）で発火する;`Dynamic[T]`や未解決のシェイプ（shape）では決して発火しない。`Dynamic`に対するdisjointnessは決して証明できないため、そこでは決して発火しない —— 漸進的保証が保たれる。
+
+> **[ADR-117](../117-standard-streams-typed-by-idiom/)（決定ポイント3）により部分的に置き換え**。 `Nominal`の対象はそれ単独ではもはや十分ではない。`when C` / 裸の`in C`節に入る対象が`C`と互いに素な`Nominal`を保持しているとき、このルールは発火しない。その`Nominal`はプログラムが遵守していない慣用的な期待（`$stdout`が`IO`と型付けされている、テストが`StringIO`を渡している）である可能性があり、それに対するクラスガードはデッドコードではなく証拠である（#1429、PR #1453、`Narrowing.disjoint_nominal_guard?`）。慣用的な代役が到達する`IO` / `File`対象をカバーする節の後の末尾`else`も同様に静かである（#2071）。規範的ルールは[control-flow-analysis.md](../../type-specification/control-flow-analysis/) § クラスガードの箇条書きにある。互いに素なメンバーが、ファイルが文字通り示すものを記録するキャリア（`Constant`、`Tuple`、`HashShape`、`Singleton`）または値に固定された`nil` / `true` / `false`クラスのみである対象は、引き続き上記のとおり発火する。
 
 ## 作業決定スライス
 

@@ -3,21 +3,23 @@ title: "ADR-101 — 分岐の削除は楽観的にnilフリーとされたキャ
 description: "rigortype/rigor docs/adr/101-optimistic-carrier-branch-elision.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/adr/101-optimistic-carrier-branch-elision.md"
 sourcePath: "docs/adr/101-optimistic-carrier-branch-elision.md"
-sourceSha: "6cdece5c03aa75704ea464c95967651a9ed2dcb6d17d887e5e8ff841da2618fe"
-sourceCommit: "e12ab45fa55707ed2acc0eae2e273b99a72dc077"
+sourceSha: "b74904dfda2c4842474d208ebac42aed4ecbe2f742b3ad2db90194df9635ec80"
+sourceCommit: "56b1b2e9fc99c4ddb90fb741f2885c63bbf5a5b4"
 sourceDate: "2026-09-26T07:27:46+09:00"
 translationStatus: "translated"
 sidebar:
   order: 4101
 ---
 
-ステータス: **Accepted —— 2026-08-06に実装**。`Inference::OptimisticOrigin`は、そのnilフリー性が`RbsDispatch`の意図的に読み飛ばす`%a{implicitly-returns-nil}`に依拠している値をマークし、`if`/`unless`の分岐の削除は、そのような値が運ぶ確実性の判定を辞退する。11プロジェクトでの実測: 2,060件の判定のうち47件が影響を受け、診断はすべてのターゲットで両方向ともバイト単位で同一であり、正しいコードに対する再現可能な偽陽性が1件除去される。
+ステータス: **Accepted、2026-08-06**。
+
+根拠: 3番目の消費者を見つけた[形状の調査](../../notes/20260805-issue-286-if-unless-truthiness-elision-census/)と、それを計測してキャリア形状という選択肢を退けた[provenanceの調査](../../notes/20260806-issue-286-optimistic-carrier-provenance-census/)。いずれも[issue #286](https://github.com/rigortype/rigor/issues/286)のためのもの。
+
+## サマリー
 
 **フォローアップ（2026-09-24、[PR #1278](https://github.com/rigortype/rigor/pull/1278)）—— リテラルハッシュはもはや例ではありません**。コンテキストの`MAP = { a: "x", b: "y" }.freeze; MAP[key]`はもはや楽観的なキャリアを生成しません: クローズドで空でない`HashShape`は、計算されたキー自身に対して値`| nil`で応答するようになり（`docs/internal-spec/inference-engine.md`、シェイプティア）、読み取りは正直にnil許容（nilable）となります。決定自体は変更されておらず、楽観的なまま留まる読み取り —— `Hash[K, V]`の名前的型、オープンまたは空のシェイプ、`Array#first`、計算されたインデックスの`Array#[]` —— を依然として拘束し、ガードスペックは現在それらからキャリアを構築しています。
 
 **フォローアップ（2026-09-24、[PR #1295](https://github.com/rigortype/rigor/pull/1295)）—— マークは分解代入とぼっち演算子（safe-navigation）の呼び出しを追従します**。コーパスの需要ではなく再現可能な偽陽性に基づき、後述の先送りされた「さらに先のチェーン」の行の一部が採用されました: `k, v = pairs.first`はすべての固定スロットをマークし（ミス時はそれぞれに`nil`が束縛される）、リテラルの右辺は要素ごとにスロットをマークし、`recv&.m`は`recv`のマークへと解決されます（`recv`が`nil`であるときは常に`nil`となるため）。要素の読み取りは除外されたままです —— `pairs.first.last`や、`&.`が1つの呼び出ししかスキップしないことによる`pairs.first&.last.abs`。これらは値を生成するのではなくミス時に例外を発生させるからです。19の調査ターゲットにRigor自身のツリーを加えた実測: 新しいパスは49の異なる箇所をマークし、すべてのターゲットで診断（7,335件）および辞退された判定（285件）は変化しませんでした。束縛規則は`docs/internal-spec/inference-engine.md`（§「That deferred-to answer…」および§ Multi-Target Binder）にあります。
-
-根拠: 3番目の消費者を見つけた[形状の調査](../../notes/20260805-issue-286-if-unless-truthiness-elision-census/)と、それを計測してキャリア形状という選択肢を退けた[provenanceの調査](../../notes/20260806-issue-286-optimistic-carrier-provenance-census/)。いずれも[issue #286](https://github.com/rigortype/rigor/issues/286)のためのもの。
 
 ## コンテキスト
 

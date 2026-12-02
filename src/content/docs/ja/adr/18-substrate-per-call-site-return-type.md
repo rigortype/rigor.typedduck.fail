@@ -3,16 +3,18 @@ title: "ADR-18 — 基板の呼び出しサイトごとの戻り値型DSL"
 description: "rigortype/rigor docs/adr/18-substrate-per-call-site-return-type.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/adr/18-substrate-per-call-site-return-type.md"
 sourcePath: "docs/adr/18-substrate-per-call-site-return-type.md"
-sourceSha: "675772997a0b230d3d0b4ce46a2181c1e5a2f63a0e72249a7a0c73fe36cd2f44"
-sourceCommit: "aec4ca7f5f87b1972dea8fecaaf5b62c8880a3af"
+sourceSha: "dd4a543db5f36f6f06eeea81ff0ba8ae0e57384e3cd9e9547908fa7209931cbf"
+sourceCommit: "56b1b2e9fc99c4ddb90fb741f2885c63bbf5a5b4"
 translationStatus: "translated"
 sidebar:
   order: 4018
 ---
 
-ステータス: **Accepted、2026-05-16; v0.1.6で実装**。
+ステータス: **Accepted、2026-05-29**。
 
-[ADR-16](../16-macro-expansion/)のマクロ展開基板を改訂し、合成されるメソッドにおいて呼び出しサイトごとの戻り値型をサポートする。`Plugin::Macro::HeredocTemplate::Emit`行の`returns_from_arg:` / `lookup_via:` DSLが出荷され、その最初の動作する消費者 — `rigor-dry-struct`が`rigor-dry-types`（[ADR-12](../12-dry-rb-packaging/)）の公開するADR-9の`:dry_type_aliases`ファクト（fact）を通じて`attribute :city, Types::String`を解決すること — が同じリリースでエンドツーエンドに着地した（ディスパッチャーで`Nominal[String]`、ファクトが不在または呼び出し形が解決不能なときは静かに`Dynamic[Top]`へフォールバック）。
+## サマリー
+
+[ADR-16](../16-macro-expansion/)のマクロ展開基板を改訂し、合成されるメソッドにおいて呼び出しサイトごとの戻り値型をサポートする。
 
 ## コンテキスト
 

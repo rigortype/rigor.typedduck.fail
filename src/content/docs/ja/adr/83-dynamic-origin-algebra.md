@@ -3,16 +3,20 @@ title: "ADR-83 — Dynamic-origin代数: `Dynamic`へ吸収せずユニオンア
 description: "rigortype/rigor docs/adr/83-dynamic-origin-algebra.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/adr/83-dynamic-origin-algebra.md"
 sourcePath: "docs/adr/83-dynamic-origin-algebra.md"
-sourceSha: "934298e89ae9b31035d76f76c555db2f70ac75a885f89e759cb873bd3e9c6a98"
-sourceCommit: "4c03f62d04f594030bd79aa00f3a5978e0457d4c"
+sourceSha: "1f0e945200a4e5fbbece6b0752296f59b5537688690908437f5eb7b13beeefe6"
+sourceCommit: "56b1b2e9fc99c4ddb90fb741f2885c63bbf5a5b4"
 translationStatus: "translated"
 sidebar:
   order: 4083
 ---
 
-ステータス: **Accepted、2026-07-11**。[`value-lattice.md`](../../type-specification/value-lattice/)にある創設期のdynamic-origin **join**代数（`T | Dynamic[U] = Dynamic[T | U]`）は**廃止**された——エンジンは意図的にこれを実装しておらず、スパイクによって実装してもユーザーに見える価値はゼロで、しかも誤った方向を向いている（具体的なユニオンアームを`Dynamic`へ吸収する）ことが確認された。規範的な挙動はエンジンが実際に行うものになる。すなわち`union`は別々のアームを保ち、フローナローイングはガードされた`Dynamic`を具体化する。仕様は同じ変更の中でこれに合わせて改訂される。
+ステータス: **Accepted, 2026-07-11**。
 
 根拠: [2026-07-11 dynamic-facet代数スパイク](../../notes/20260711-dynamic-facet-algebra-spike/)（計測）＋この乖離を浮かび上がらせた[2026-07-11仕様監査台帳](../../notes/20260711-docs-audit-type-spec/)。
+
+## サマリー
+
+[`value-lattice.md`](../../type-specification/value-lattice/)にある創設期のdynamic-origin **join**代数（`T | Dynamic[U] = Dynamic[T | U]`）は**廃止**された——エンジンは意図的にこれを実装しておらず、スパイクによって実装してもユーザーに見える価値はゼロで、しかも誤った方向を向いている（具体的なユニオンアームを`Dynamic`へ吸収する）ことが確認された。
 
 ## コンテキスト
 

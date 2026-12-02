@@ -3,21 +3,23 @@ title: "ADR-16 — マクロ / DSL展開基板"
 description: "rigortype/rigor docs/adr/16-macro-expansion.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/adr/16-macro-expansion.md"
 sourcePath: "docs/adr/16-macro-expansion.md"
-sourceSha: "0319cab3b4d48a17cb3f4d9d36dd2ea62576fc697643ff7094ab753f24204345"
-sourceCommit: "d19c9306f46b59d84bde8ac1a5a43f54be23c023"
+sourceSha: "fc88379014d454c5f0898ef4af4392ab6e0de543e40167d52deeaea785077b60"
+sourceCommit: "56b1b2e9fc99c4ddb90fb741f2885c63bbf5a5b4"
 sourceDate: "2026-09-20T02:22:32+09:00"
 translationStatus: "translated"
 sidebar:
   order: 4016
 ---
 
-ステータス: **Accepted — フロア + 精度プロモーション着地（スライス（slice）1〜7 + 6a/6b）、スライス5b + ユーティリティ型戻り値のためのADR-13リゾルバチェイン配線は需要に先送り**、2026-05-15。
+ステータス: **Accepted、2026-05-15**。
+
+## サマリー
 
 > **命名注記（2026-06-13）:** [ADR-60 WD2](../60-pre-freeze-plugin-contract-consolidation/)は、このADRの例がまだ元の綴りで示している2つのマニフェスト値オブジェクトキーワードをリネームしました——`Macro::BlockAsMethod`の`verbs:`→`method_names:`、`Macro::NestedClassTemplate`の`name_arg_position:`→`symbol_arg_position:`。現在のバインディング形状は[`macro-substrate.md`](../../internal-spec/macro-substrate/)にあり、古いキーワードは`ArgumentError`を上げるようになりました。
 
 > **拡張注記（2026-09-20、#1099）:** `Macro::BlockAsMethod`の`self_type:`は、DSLがブロックを`instance_eval`する対象のクラス名を指定するStringも受け付けるようになりました——`"Grape::Validations::ParamsScope"`は名前的型（nominal type）の`self`を束縛し、`"singleton(Grape::API::Instance)"`はクラスオブジェクト自身を束縛します。Tier Aの元の規約（`:receiver_instance`、Sinatraの形状）は変更されていません。String形式は、サーベイのGrapeの形状で要求されたように、レシーバーとは*異なる*オブジェクト上でブロックが実行されるDSLをカバーします。文法は[`macro-substrate.md`](../../internal-spec/macro-substrate/)で固定されています。
 
-Rails（`ActiveSupport::Concern`、ActiveStorage attachedマクロ）、AASM、Devise、GraphQL-Ruby、factory_bot、Sinatra、Sequel、Redmineをカバーするライブラリごとのサーベイ[`docs/notes/20260515-macro-expansion-library-survey.md`](../../notes/20260515-macro-expansion-library-survey/)が発端。基板フロアは14のコミット（584ae85…d7b1943）にわたって配信;ADR-12（dry-rbパッケージング）は引き続き予約;このADRは並行して座り、それに依存しません。スライスごとのステータス詳細は § 実装のスライス分けに記載。
+Rails（`ActiveSupport::Concern`、ActiveStorage attachedマクロ）、AASM、Devise、GraphQL-Ruby、factory_bot、Sinatra、Sequel、Redmineをカバーするライブラリごとのサーベイ[`docs/notes/20260515-macro-expansion-library-survey.md`](../../notes/20260515-macro-expansion-library-survey/)が発端。
 
 ## コンテキスト
 

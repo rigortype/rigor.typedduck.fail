@@ -3,16 +3,20 @@ title: "ADR-76 — `freeze` / `dup` / `clone`のエフェクトモデリング�
 description: "rigortype/rigor docs/adr/76-effect-modeling-freeze-dup-shape-preservation.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/adr/76-effect-modeling-freeze-dup-shape-preservation.md"
 sourcePath: "docs/adr/76-effect-modeling-freeze-dup-shape-preservation.md"
-sourceSha: "b27c2bfbc4e58246b56723b486deb17fd121fd2434d4551156cc8baefbef6f10"
-sourceCommit: "d19c9306f46b59d84bde8ac1a5a43f54be23c023"
+sourceSha: "754b6f3cb84e814cffb00e67deb135a65b10603b31df3bf358d7be0146c5fcda"
+sourceCommit: "56b1b2e9fc99c4ddb90fb741f2885c63bbf5a5b4"
 translationStatus: "translated"
 sidebar:
   order: 4076
 ---
 
-ステータス: **Accepted — WD1は2026-06-24に実装済み（`2751bc78`）。WD2は2026-06-26に完全着地（HashShape + Tupleの保存。ADR-78 WD1のブロックフォームのオーバーフォールドガードが残存する反射的発火を取り除いたことによる）**。エフェクト／ミューテーションのモデリングに関する分割決定を記録します。**保守的無効化**の半分——非ミューテーションな呼び出しはファクトを保存し、エイリアシングされたミューテーションを伴う呼び出しはそれらを無効化する——は互換安全な内部精度であり、WD1のスライスとして**着地済み**です。`MutationWidening`は`freeze` / `dup` / `clone` / `itself`を純粋な自己返却メソッド（`PURE_SELF_RETURNERS` + `pure_self_returner?`、`widen_after_call` / `widen_for_outer_receiver`内の早期リターン）として扱うようになり、これによりレシーバーのファクトを無効化する代わりに保存します。診断や語彙の変更はなく、self-checkはクリーンです（12件の反射的な`always-truthy`は**再発しませんでした**——この変更は無効化の経路にとどまり、ディスパッチの戻り値型の階層には触れていません）。**シェイプキャリアの保存を純粋な自己返却メソッド**（`freeze` / `dup` / `clone` / `itself`）**を通じて行う**部分——これは実在するフォールドギャップを塞ぐものです——は`HashShape`と`Tuple`の両方について**2026-06-26に完全着地**しました（`ShapeDispatch`のハンドラテーブル内の`shape_self`）。Tupleの半分は、まずそれが露呈させた残存オーバーフォールド——ブロックフォームのフォールド（`CONST = [...].freeze; CONST.any? { … }`がブロックを無視してブロックなしの結果を畳み込んでしまう）——を修正する必要があり、これは[ADR-78](../78-reflexive-overfold-always-truthy/)のWD1のブロックガードによって`ShapeDispatch.try_dispatch`内で根本修正されました。`lib`とmail／kramdownコーパスに対してmasterと診断が完全一致します。このADRはスコープと順序を固定し、精度の修正が冷えた状態から再試行されないようにしました。
+ステータス: **Accepted, 2026-06-24**。
 
 根拠: [2026-06-22の強化サーベイ](../../notes/20260622-rigor-0.2.x-compatibility-safe-strengthening-survey/)§4とその「避けるべき互換性の罠」の項目、そして[2026-06-14の精度フォールドギャップ調査ノート](../../notes/20260614-precision-foldgap-recon/)§「唯一の実在するフォールドギャップ（見つかったが修正は差し戻された）」——ここでシェイプ保存の修正が実装され、コーパスFP安全であることが検証され（8プロジェクト、mailを含め新規発火ゼロ）、その後、Rigor自身の定数畳み込み器（constant-folder）上で12件の反射的な`always-truthy`発火を露呈させたため**差し戻されました**。
+
+## サマリー
+
+エフェクト／ミューテーションのモデリングに関する分割決定を記録します。このADRはスコープと順序を固定し、精度の修正が冷えた状態から再試行されないようにしました。
 
 ## コンテキスト
 

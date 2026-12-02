@@ -3,17 +3,19 @@ title: "ADR-120 — ローカルcheckのデフォルトルートとしての--in
 description: "rigortype/rigor docs/adr/120-incremental-by-default.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/adr/120-incremental-by-default.md"
 sourcePath: "docs/adr/120-incremental-by-default.md"
-sourceSha: "81c6ec2b6331073f3bcbdc481374e50ed0102226a1bee8e47e13eb7ca0e24370"
-sourceCommit: "2e694082a9cbec0251e3d21f1c1b477e8549d14c"
+sourceSha: "0fc6b5a288f5e89c6726b79ed70890ab5aaa7bfa6e9e65871ce8b7e1c0eda049"
+sourceCommit: "56b1b2e9fc99c4ddb90fb741f2885c63bbf5a5b4"
 sourceDate: "2026-10-01T01:59:12+09:00"
 translationStatus: "translated"
 sidebar:
   order: 4120
 ---
 
-ステータス: **Proposed、2026-10-01**。メンテナー向けに#120に回答する。これを受け入れても何も反転（flip）しない: デフォルトは、WD8のプレビューの後、WD7のゲートをクリアしたPRにおいてのみ変更される。
+ステータス: **Accepted、2026-12-02**。
 
-根拠: #1507のウォームジャーニーの測定結果、`e0c6b3bcb`での`engine-warm.yml`の2回の実行、#120に関する2026-07-18のメンテナーの裁定、および#1545、#1552、#1577のレビュー中に起票された古い回答に関するissue。
+追跡先: #120、#1561、#980。
+
+根拠: #1507のウォームジャーニーの測定結果、`e0c6b3bcb`での`engine-warm.yml`の2回の実行、#120に関する2026-07-18のメンテナーの裁定、および#1545、#1552、#1577のレビュー中に起票された古い回答に関するissue。2026-12-02にメンテナーにより承認（#3506）; §「2026-12-02の改訂」を参照。
 
 ## コンテキスト
 
@@ -139,3 +141,7 @@ sidebar:
 - [ADR-51](../51-ci-diagnostic-output-formats/) WD7: そのプロバイダテーブルが、`RIGOR_CI_DETECT`を無視する述語を通じて`auto`下のルートを選択する（WD5）。
 - [ADR-88](../88-incremental-plugin-fact-soundness/): ファクトダイジェストはキー内に残る。不透明なプラグインはフルルートを採用する（WD5）。
 - [ADR-103](../103-effect-labels/): エフェクトが有効化されたプロジェクトは、セッションがエフェクト有効でスロットを書き込むようになるまで、`auto`下でフルルートを採用する。`effects-on-by-default`がその前に昇格した場合、`auto`はあらゆる場所でフルルートを採用し、反転はそれを待つ。
+
+## 2026-12-02の改訂 — 承認済み;反転は引き続きゲートされる
+
+メンテナーは2026-12-02に本ADRを承認した（#3506）。これを承認しても何も反転しない。デフォルトは、WD8のプレビューの後、WD7のゲート（G1〜G4）をクリアするPRにおいてのみ変更される。そのPRはユーザーが目にするデフォルトを変更するため、マージ前にメンテナーへ差し戻される。

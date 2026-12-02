@@ -3,19 +3,23 @@ title: "ADR-131 — 宣言は契約である: RBS作成ソースとしてのド�
 description: "rigortype/rigor docs/adr/131-declarations-are-contracts.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/adr/131-declarations-are-contracts.md"
 sourcePath: "docs/adr/131-declarations-are-contracts.md"
-sourceSha: "cfbd4a5fd4dc439f0027c89970e31faff392a7bcfdc1ed7fb5f43b7998f735f9"
-sourceCommit: "2d66acadc4b2f6a7bd12f4b731d28b396c355af8"
+sourceSha: "10b6ba35a6642ca0e88640b0a204e127e2641dd43ca8d883e55cabc686512a27"
+sourceCommit: "56b1b2e9fc99c4ddb90fb741f2885c63bbf5a5b4"
 sourceDate: "2026-11-11T08:01:45+09:00"
 translationStatus: "translated"
 sidebar:
   order: 4131
 ---
 
-Status: **Accepted, 2026-11-11 — [#3061](https://github.com/rigortype/rigor/pull/3061)により実装**。`skills/rigor-rbs-contract/`（本文、5つの`references/`、評価スイート）を出荷し、両者が一致するよう`rigor-type-oracle`スキルとその`AGENTS.md`フラグメントを改訂する。エンジン内の変更はない。アーキタイプ: 熟議的（deliberative）。ステークス: 中 — ガイダンスのみであり1つのドキュメントPRで可逆だが、導入先プロジェクトの`sig/`や`ruby/gem_rbs_collection`に送るRBSへエージェントが何を書くかを左右する。
-
-**2026-11-11改訂（rgl 0.6.7でのフィールドトライアル後）**。ウィットネスは陰性対照が失敗した後にのみ有効とみなされ（WD7）、スキルには新しい宣言セット向けのパスが追加された。根拠: [`docs/notes/20261111-rbs-contract-field-trial-rgl.md`](../../notes/20261111-rbs-contract-field-trial-rgl/)。
+ステータス: **Accepted、2026-11-11**。
 
 根拠: コレクション監査（[2026-11-06](../../notes/20261106-gem-rbs-collection-audit/)、[2026-11-10](../../notes/20261110-gem-rbs-collection-audit-rerun/)）およびそれらが生成したプルリクエスト: ruby/gem_rbs_collection#1126（retryable）、#1129（sidekiq）、#1130（marcel）。また、このリポジトリ専用に`docs/agents/type-authoring.md`へ§「宣言された`void`を尊重する」を追加した`50f4750fe`。
+
+アーキタイプ: 熟議的（deliberative）。ステークス: 中 — ガイダンスのみであり1つのドキュメントPRで可逆だが、導入先プロジェクトの`sig/`や`ruby/gem_rbs_collection`に送るRBSへエージェントが何を書くかを左右する。
+
+## サマリー
+
+**2026-11-11改訂（rgl 0.6.7でのフィールドトライアル後）**。ウィットネスは陰性対照が失敗した後にのみ有効とみなされ（WD7）、スキルには新しい宣言セット向けのパスが追加された。根拠: [`docs/notes/20261111-rbs-contract-field-trial-rgl.md`](../../notes/20261111-rbs-contract-field-trial-rgl/)。
 
 ## 背景
 

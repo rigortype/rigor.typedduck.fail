@@ -3,15 +3,15 @@ title: "ADR-0: Rigorの基盤とコアアーキテクチャ"
 description: "rigortype/rigor docs/adr/0-concept.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/adr/0-concept.md"
 sourcePath: "docs/adr/0-concept.md"
-sourceSha: "0aee1f27de3acba9de7c67d9b2c1176b8361e6adcf7a9838086f0e43a737e669"
-sourceCommit: "2d66acadc4b2f6a7bd12f4b731d28b396c355af8"
+sourceSha: "8f373242585e95f49dd9d1463e7f513d6e7873c84be853d765cde5a514a7049c"
+sourceCommit: "56b1b2e9fc99c4ddb90fb741f2885c63bbf5a5b4"
 sourceDate: "2026-11-01T18:30:39+09:00"
 translationStatus: "translated"
 sidebar:
   order: 4000
 ---
 
-ステータス: **採択済み**
+ステータス: **Accepted、2026-04-26**。
 
 ## コンテキスト
 

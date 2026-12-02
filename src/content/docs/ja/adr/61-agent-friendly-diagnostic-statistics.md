@@ -3,16 +3,14 @@ title: "ADR-61 — エージェントに優しい診断統計（構造化セレ�
 description: "rigortype/rigor docs/adr/61-agent-friendly-diagnostic-statistics.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/adr/61-agent-friendly-diagnostic-statistics.md"
 sourcePath: "docs/adr/61-agent-friendly-diagnostic-statistics.md"
-sourceSha: "be3a68fba01ddcd31f78dbfeb91424790f79db3b2b5b808375d1b46fe2fbd4b3"
-sourceCommit: "aec4ca7f5f87b1972dea8fecaaf5b62c8880a3af"
+sourceSha: "6c0fdc9dcab0547c6dd164d1e195a7fefa69e8f211ae93d6b4ac5e530dda97f5"
+sourceCommit: "56b1b2e9fc99c4ddb90fb741f2885c63bbf5a5b4"
 translationStatus: "translated"
 sidebar:
   order: 4061
 ---
 
-ステータス: **Accepted — 2026-06-13に実装**。加算的な2つのサーフェス（surface）。`rigor check --format json`が各診断に構造化された`receiver_type`／`method_name`フィールドを載せるようになり、`rigor triage`に`selectors`セクションが加わった。これは既存のルールごとの`distribution`とファイルごとの`hotspots`と並ぶ、（クラス,メソッド）別の集計軸である。どちらも、AIエージェント（または`jq`パイプライン）が実行結果からクラス／メソッド統計を**診断メッセージ文字列をパースせずに**算出できるようにする。精度に対して加算的であり、新しい診断もなく、深刻度の変更もなく、診断はバイト単位で同一である。[ADR-23](../23-diagnostic-triage-command/)（triageの*内部*をメッセージパースから切り離した）のフォローアップであり、本ADRはそのルールを公開ストリームへ引き上げ、集計プリミティブを追加する。
-
-根拠は、これを動機づけた対話（`jq`経由でクラス／メソッド別にトリアージしたいエージェント）と、診断が散らばるのではなく構造的原因ごとにクラスタを成すことを確立したADR-23の5プロジェクト調査＋Mastodon計測である。
+ステータス: **Accepted、2026-06-13**。
 
 ## コンテキスト
 

@@ -3,17 +3,23 @@ title: "ADR-121 — Rubyのrefinementを通じた呼び出しの型付け、お�
 description: "rigortype/rigor docs/adr/121-ruby-refinement-typing.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/adr/121-ruby-refinement-typing.md"
 sourcePath: "docs/adr/121-ruby-refinement-typing.md"
-sourceSha: "b77fe2761b71246a6acc89da4ee61f38963f09f0d93323a945f2d9ac82412901"
-sourceCommit: "2d66acadc4b2f6a7bd12f4b731d28b396c355af8"
+sourceSha: "c5457b9b73b543ad6a5ea44427026c86eb44130879d8270245d14c7b2eb121c3"
+sourceCommit: "56b1b2e9fc99c4ddb90fb741f2885c63bbf5a5b4"
 sourceDate: "2026-10-15T17:45:02+09:00"
 translationStatus: "translated"
 sidebar:
   order: 4121
 ---
 
-ステータス: **Accepted、2026-10-09；2026-10-10に実装済み；2026-10-11に修正（WD7、積極的知識［positive knowledge］）**。#1670のもとで着地: 再定義されたメソッドの辞退（#1685）、include展開（#1684）、gemのrefine本体（#1686）、クエリ（#1729）、型付けアーム（#1747）、およびRuby 4.1の`Proc#refined`向けのシグネチャ（#1711）、リファインされたリテラル（#1738）、`BlockAsMethod`フィールド（#1744）。WD7は#1796および#1799をクローズし、独自の定義元証明によって#1740および#1797のリファインメントケースをクローズする。オープン: 「結果」の配下の繰り越し事項、#1669、およびgemソース推論が判明（known）させうるgemモジュール（#1814）。規範的なルールは`docs/internal-spec/inference-engine.md` §「Rubyリファインメント」にある。
+ステータス: **Accepted、2026-10-09**。
+
+追跡先: #1670、#1669、#1814。
 
 根拠: #1664および#1667に関する2026-10-09の設計セッション、master `54da094f0`および`7baff7b1f`上のプローブ（#1670に一覧）、CRuby `334b4ffa7f`の`doc/syntax/refinements.rdoc`および`test/ruby/test_proc.rb`（`test_refined*`）、ならびに[Feature #22097](https://bugs.ruby-lang.org/issues/22097)。ADR-49アーキタイプ: 熟議型（deliberative）;ステークス: 中（すべてのリファインされた呼び出しの偽陽性エンベロープ、および公開プラグインマニフェストフィールド）。
+
+## サマリー
+
+規範的なルールは`docs/internal-spec/inference-engine.md` §「Rubyリファインメント」にある。
 
 ## コンテキスト
 

@@ -3,19 +3,25 @@ title: "ADR-112 — `@extrbs`: RBSが表現できないもののためのRigor�
 description: "rigortype/rigor docs/adr/112-extrbs-comment-channel.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/adr/112-extrbs-comment-channel.md"
 sourcePath: "docs/adr/112-extrbs-comment-channel.md"
-sourceSha: "426f7171bbb7b1feffc657340e1c1040899c24f495ce8964edfc4f32e473c420"
-sourceCommit: "e12ab45fa55707ed2acc0eae2e273b99a72dc077"
+sourceSha: "e5b39721e250afdd009b75a3f27194be58ac536f3340113fbd63e57f33a6dd10"
+sourceCommit: "56b1b2e9fc99c4ddb90fb741f2885c63bbf5a5b4"
 sourceDate: "2026-09-26T09:33:47+09:00"
 translationStatus: "translated"
 sidebar:
   order: 4112
 ---
 
-ステータス：**Accepted、2026-09-19。WD5は`sig/`対インライン`@rbs` / `#:`について2026-09-26に実装（[#1075](https://github.com/rigortype/rigor/issues/1075)）；WD4のデフォルト書き込み、スキップ設定、および`sig-gen --check`は2026-09-26に実装（[#1422](https://github.com/rigortype/rigor/pull/1422)）；WD4とWD5の`@extrbs`側、およびWD1〜WD3はまだ未実装**。[#996](https://github.com/rigortype/rigor/issues/996)について、[ADR-111](../111-inline-refinement-carrier/)の推奨とは逆の裁定を下します。ADR-111は全体として置き換えられ、そのプローブが本ADRの根拠（grounding）となります。本ADRは[ADR-32](../32-rbs-inline-comment-ingestion/) WD13を部分的に置き換え、「メンバーごとに`sig/`が勝つ」をWD5の整合性ルールで置き換えます。[ADR-0](../0-concept/)の`RBS::Extended`の箇条書きを修正します。実装は#1073〜#1076で追跡されます。
+ステータス: **Accepted、2026-09-19**。
+
+追跡先: #1075、#1073、#1076。
 
 根拠（Grounding）：
 [`docs/notes/20260912-inline-refinement-carrier-probe.md`](../../notes/20260912-inline-refinement-carrier-probe/)。
 `rbs-inline` gem、rbsの`RBS::InlineParser`、およびインラインモードのSteep 2.0.0を通じて14の記法を検証しました。行Xは`@extrbs`を測定しました：3つのリーダーすべてがそれを無視し、その横の`@rbs` / `#:`行は引き続き束縛されました。行Bは`@rbs-ext`を測定しました：rbs-inlineはそれを`@rbs`アノテーションとして読み取り、Steepはそれをエラーとして報告しました。
+
+## サマリー
+
+ADR-111は全体として置き換えられ、そのプローブが本ADRの根拠（grounding）となります。本ADRは[ADR-32](../32-rbs-inline-comment-ingestion/) WD13を部分的に置き換え、「メンバーごとに`sig/`が勝つ」をWD5の整合性ルールで置き換えます。
 
 ## コンテキスト
 

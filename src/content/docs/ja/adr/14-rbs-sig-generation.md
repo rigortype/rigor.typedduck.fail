@@ -3,17 +3,15 @@ title: "ADR-14 — 推論からのRBSシグネチャ生成と拡張"
 description: "rigortype/rigor docs/adr/14-rbs-sig-generation.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/adr/14-rbs-sig-generation.md"
 sourcePath: "docs/adr/14-rbs-sig-generation.md"
-sourceSha: "c1e7ebbd1527a57fa64c0b92cb25ad54e2f45f829e51b00521a8ada4121f99ab"
-sourceCommit: "2d66acadc4b2f6a7bd12f4b731d28b396c355af8"
+sourceSha: "60e7868a441f5e9825cb11f2780c3613de1a46fa925ae00aadb19a5883939d18"
+sourceCommit: "56b1b2e9fc99c4ddb90fb741f2885c63bbf5a5b4"
 sourceDate: "2026-11-07T06:41:05+09:00"
 translationStatus: "translated"
 sidebar:
   order: 4014
 ---
 
-ステータス: **Accepted, 2026-05-12;スライス1〜5は実装済み**（v0.1.4でのスライス1のMVPに続き、`--write`、`--params=observed`、追加のメソッド形態、ハンドブック章を伴うRSpec対応の観察）。
-
-`rigor sig-gen --print` / `--diff`（戻り値型のみ、`def`メソッド）は`lib/rigor/sig_gen/`に置かれる。スライス2〜5もその後ランディングした。
+ステータス: **Accepted、2026-05-23**。
 
 ## コンテキスト
 

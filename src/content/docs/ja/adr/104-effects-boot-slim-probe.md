@@ -3,14 +3,14 @@ title: "ADR-104 — エフェクトサーフェスのためのブートスリム
 description: "rigortype/rigor docs/adr/104-effects-boot-slim-probe.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/adr/104-effects-boot-slim-probe.md"
 sourcePath: "docs/adr/104-effects-boot-slim-probe.md"
-sourceSha: "575ddc964f31eb3648927bcda7bb5cbd02d08549648066c9a8b38b6ddba25163"
-sourceCommit: "18d6992f544e6222fd7ed015ba6bbee6f0bd7f14"
+sourceSha: "77c40b1f95d47183cf1cd0c86af382cc9dbd40e80dcbb29178421b46396daa31"
+sourceCommit: "56b1b2e9fc99c4ddb90fb741f2885c63bbf5a5b4"
 translationStatus: "translated"
 sidebar:
   order: 4104
 ---
 
-ステータス: **Accepted、2026-08-26**。`rigor effects`と4つのスナップショットの動詞について、このADRのスライスが吸収した#482のエントリー分割の上に実装済み（`Analysis::EffectsCacheProbe`）。2026-08-25の機能ウォーム/コールドキャンペーン（[`docs/notes/20260825-feature-warm-cold-corpus-perf.md`](../../notes/20260825-feature-warm-cold-corpus-perf/)）に基づく。
+ステータス: **Accepted、2026-08-26**。
 
 ## コンテキスト
 

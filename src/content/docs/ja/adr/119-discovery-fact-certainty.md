@@ -3,19 +3,23 @@ title: "ADR-119 — 発見ファクトの確実性、解決チェーン上の候
 description: "rigortype/rigor docs/adr/119-discovery-fact-certainty.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/adr/119-discovery-fact-certainty.md"
 sourcePath: "docs/adr/119-discovery-fact-certainty.md"
-sourceSha: "0243fd0a0aa50ff8e13c4f4c6a5d8e37ae766d2b85815f1ff5320479944c80ba"
-sourceCommit: "1c6f6ea59bac83a5227c3a879523151aeada9b3c"
+sourceSha: "08fa830f1017faf067de3be62a0e3f6346c920972339c9d77ccd091d039786f3"
+sourceCommit: "56b1b2e9fc99c4ddb90fb741f2885c63bbf5a5b4"
 sourceDate: "2026-10-09T19:42:15+09:00"
 translationStatus: "translated"
 sidebar:
   order: 4119
 ---
 
-ステータス: **Accepted、2026-10-01**（2026-09-28提案、2026-10-01にv16へ改訂）、§ メンテナー向けの未決事項のすべてのデフォルトを採用。これに先立ち、それぞれ固有のメリットに基づき先行着地したもの: #1551（階層化されたdefネスティングルックアップ）および#1563（単一のヘルパー`lib/rigor/inference/module_function_state.rb`の背後に置かれた`module_function`の読み取り）、いずれもバイト単位で同一; WD4–WD6のゲート（#1566、`spec/rigor/declaration_facts/`）; `unpositioned_mixins`メンバー（#1584、データのみで何も読み取らない）;そして解決チェーン（#1578、`lib/rigor/scope/resolution_chain.rb`、#1567、#1568、#1571、#1587を修正し、この系統で最初の振る舞い変更となるADR-24改訂）; #1593（2026-10-01、#1592の証明可能に実行されるブロック形状を記録、§ 本ADRが立脚するチェーン）; #1597（修正に伴い反転する#1570、#1572、#1573、#1594のウィットネスフィクスチャ）; #1598（#1548をクローズ: シードされたファイルの遅延範囲が再ウォークされ比較される）; #1600（すべてのコピーパスでWD1の兄弟ペアをメンバーの傍らに運ぶため、WD1はすべての兄弟が空の状態で実装される）;および#1599（コミット間の`call.wrong-arity`差分と、そのフィクスチャおよびCIジョブ）。本ADRが決定する読み取りであるWD2およびWD3はオープン: `possible`ファクトは存在せず、いかなる読み取りも*unknown*と答えず、それらに関する最初のレーン2 PR（PR C）が次に控える。**引用ベースライン:** `file:line`引用は`origin/master` `fd10d71a7`（#1599マージ済み）時点; SIは`lib/rigor/inference/scope_indexer.rb`、RCは`lib/rigor/scope/resolution_chain.rb`、MAは`lib/rigor/inference/scope_indexer/mixin_accumulator.rb`。
+ステータス: **Accepted、2026-10-01**。
+
+追跡先: #1573、#3502、#1651、#1591、#1609、#1626。
 
 根拠: #1531および#1507に関する設計レビューラウンド、#1562で敵対的にレビューされた本ADRの14のドラフト、#1578の測定結果（Rubyウィットネススイート、8,000プログラムのファズ、5つのコーパスにわたるmixinセンサス、Rigorの`lib/`およびMastodon v4.5.10に対する計測実行）、#1584の割り当てスイープ、#1593のレビュー、ならびにコンテキストおよびWD2で挙げられたプローブ。各々は`rigor check --no-cache`（ワーカー0）およびRuby 4.0.5の下、`a841adac4`のエンジン（#1593以前のmaster）に対してRuby自身の答えを傍らに置いて実行された。ADR-49アーキタイプ: 討議的（deliberative）;賭け金: 高（すべての祖先読み取りの偽陽性エンベロープ）。
 
-**スコープ**。3つの決定、3つのドキュメント、各々は成立する最小限のもの。**解決チェーン**はADR-24（§「2026-09-28の改訂」、着地済み）のもの: Rubyの線形化、それが維持される条件、およびその依存関係契約。**本ADR**はゲート、ファクトの確実性、およびそのチェーン上の候補セット読み取りを所管する。**後続のADR**はincluderごとにインスタンス化されるconcernフックを所管する。§ 本ADRが立脚するチェーンは、本ADRが依存するもののみを再掲する。
+## サマリー
+
+**スコープ**。3つの決定、3つのドキュメント、各々は成立する最小限のもの。**解決チェーン**はADR-24（§「2026-09-28の改訂」、2026-09-30時点で着地済み）のもの: Rubyの線形化、それが維持される条件、およびその依存関係契約。**本ADR**はゲート、ファクトの確実性、およびそのチェーン上の候補セット読み取りを所管する。**後続のADR**はincluderごとにインスタンス化されるconcernフックを所管する。§ 本ADRが立脚するチェーンは、本ADRが依存するもののみを再掲する。
 
 ## コンテキスト
 
@@ -178,7 +182,7 @@ ADR-116 WD5は、`ScopeIndexer`のテーブルウォーカーを単一の宣言�
 正誤表（2026-10-08）、C2が分割されC2-b1が着地（インスタンス型付けサイト;レーン2、PR #1629）:
 
 - *C2-b1は`try_user_method_inference`の定義者読み取りのみを移行する。*新しいメモ`resolve_typing_def_with_owner`が`DefinerResolution`（`question: :definer`）を通じて答える; `UNKNOWN`と`ABSENT`はそこでは両方とも`[nil, nil]`と答える（型付けサイトではabsentルールは無意味である: 定義者なしおよび未確定チェーンは両方とも`Dynamic`へとフォールスルーする）。存在の読み取り（`instance_self_answers?`、`self_call_method_known?`、self純粋性スキャン）はunionメモ上に留まる。存在の読み取りがfalseになると`call.self-undefined-method`レコードが追加されるためである;レコーダーspecがこれを固定する。
-- *固定（Pins）。* #1594のpendingの例はパスし、現在は肯定的な例である; #1572のものはC2-b1で`UNKNOWN`を読み取る（`Dynamic`、`Enumerable`からはまだ型付けされない）;条件付きincludeの形状は`[]`であり、設計上tp-lostである（条件が設定されていないRubyは例外を発生させ、もう一方の世界のStringは`M#foo`のものである）。
+- *固定（Pins）。* #1594のpendingの例はパスし、現在は肯定的な例である; #1572のものはC2-b1で`UNKNOWN`を読み取る（`Dynamic`、C2-b1は`Enumerable`から型付けしなかった）;条件付きincludeの形状は`[]`であり、設計上tp-lostである（条件が設定されていないRubyは例外を発生させ、もう一方の世界のStringは`M#foo`のものである）。
 - *`bot`例外（メンテナーにより採用、2026-10-08）。* `Unknown`は`Dynamic`と型付けされるが、チェーンが保持するすべてのプロジェクト定義者が`bot`と型付けされる場合を除き、その呼び出しは`bot`と型付けされる: `bot`は値について何も報告せず、エクスポージャーはmasterのものである。正確には: `UNKNOWN`において、予算によって切り詰められていないチェーンであり、その名前の`def`を持つ少なくとも1つのプロジェクトエントリーが存在し（順序が未知であるため任意の位置で）、各々が呼び出しのレシーバーと引数によって`bot`と推論され、その名前の唯一のレコードが本体を持たないプロジェクトエントリー（その`def`を持たない`attr_*`または`define_method`）が存在せず、`possible`またはcontestedなファクトに依存する定義者が存在せず、その名前を宣言するRBS既知の外部が存在しないこと; `ABSENT`は`Dynamic`のままである。「チェーン」とはテーブルが保持するものである: `X`の本体の外側に書かれたレシーバー形式の`X.include(M)`はそこに乗っておらず（チェーンはそれに対して`"*"`をリストする）、自身のその名前の`def`の傍らにあるエントリーの`define_method`または`attr_reader`は見えない（`def`がテーブルのスロットを保持する）、これは`Known`パス上およびmaster上の両方と同様である; 2番目のものは意図的な偽陰性として固定されている。予算によって切り詰められたチェーンは辞退し、例外を発生させる定義者が切り詰めの前にある場合に固定された偽陽性となる。これはMastodonの`lib/mastodon/cli/media.rb:281`での`fail_with_message ... unless x`の背後にある絞り込みを復元する。この絞り込みは、定義者の前にincludeされたRBS未知のモジュール（`Base`の前の`include ActionView::Helpers::NumberHelper`）によって偽陽性に変わっていた。受け入れられた失敗: RBS未知のモジュールが実際にその名前を定義してリターンするため、ガードが誤って絞り込まれ、その後の文が到達不能として読み取られる。これは`ruby_order_resolution_spec.rb`で意図的な偽陰性として固定されている。この読み取りはすべてのエントリーのクラスエッジ、各々の否定クラスエッジ、およびプロジェクトエントリーごとにメソッドエッジ（`def`を欠く場合は`read_missing(:method, "Owner#name")`）を提出する。`candidates`がnilを返すと`settle`がスキップされ、`DefinerResolution`は外部以降には何も提出しないためである。
 - *WD7（f）センサス*（`tool/typing_census.rb`、`try_user_method_inference`、`--workers 0`、ベースmaster `f65193940`、`bot`例外あり）: Rigor `lib`で型付けされた呼び出しは55,174から55,022（24ペア損失）; Mastodon `af3596316` `app lib config`（`data/oss-sweep/mastodon-rigor.yml`下）で44,398から30,841（1,710ペア損失）、プラグイン有効な`.rigor.dist.yml`下で92,128から73,103（1,712ペア損失）;プラグインなしのGitLab `289f6e1c` `app/models`および`app/controllers`で78,018から18,765（7,814ペア損失、10のコアモデルで831ペア: Project, MergeRequest, User, Ci::Build, Ci::Pipeline, Group, Note, Namespace, Member, Issue）、プラグインありで92,316から23,667（7,789ペア損失、それらのモデルで840ペア）。得られたペアはない。例外の前は、同じMastodon実行で1,814ペアが失われていた。この損失はmaster上で受け入れられている（Q9）。
 - *コーパス差分*（`tool/engine_diag_diff.rb`、すべてのルール、同一ベース）: Rigor `lib`で1から1; sweep設定下のMastodonで19から19、プラグイン下で2,611から2,602（9行削除、0行追加）;プラグインなしのGitLabで57から53、プラグインありで2,631から2,625（4行および6行削除、0行追加）。削除されたすべての行は、Mastodonの`quote_request.rb:28:26`（nilを返す`FetchRemoteStatusService#call`、`tp-lost`）を除き`fp-silenced`である。`rigor sig-gen --print`はRigor `lib`上でバイト単位で同一; Mastodonは`RoutingHelper#frontend_asset_url`の`-> String`を落とし、GitLabはconcernモジュールの15個のシグネチャを落とす（13個削除、2個拡大）、その中にはmasterの不健全な`FastDestroyAll#fast_destroy_all: () -> bot`（その被呼び出し先は各includerがオーバーライドする抽象スタブである）が含まれる。追加または絞り込まれたシグネチャはない。

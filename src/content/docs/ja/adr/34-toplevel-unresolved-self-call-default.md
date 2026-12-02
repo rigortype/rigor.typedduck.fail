@@ -3,17 +3,19 @@ title: "ADR-34 — トップレベルの未解決implicit-self呼び出しはデ
 description: "rigortype/rigor docs/adr/34-toplevel-unresolved-self-call-default.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/adr/34-toplevel-unresolved-self-call-default.md"
 sourcePath: "docs/adr/34-toplevel-unresolved-self-call-default.md"
-sourceSha: "86e28b14df93818b5295c585c2425433f7255fa900718468fb69850e75012185"
-sourceCommit: "2d66acadc4b2f6a7bd12f4b731d28b396c355af8"
+sourceSha: "67981e08d613e5d8c8d5f5c0c359bab9b0b50f7432385250dad423222a749e2a"
+sourceCommit: "56b1b2e9fc99c4ddb90fb741f2885c63bbf5a5b4"
 sourceDate: "2026-10-21T05:39:47+09:00"
 translationStatus: "translated"
 sidebar:
   order: 4034
 ---
 
-ステータス: **Accepted, 2026-05-29; v0.1.13で実装**。
+ステータス: **Accepted、2026-05-29**。
 
-可視のメソッド貢献者に対して解決に失敗するトップレベルのimplicit-self呼び出しサイトで、現在の無音な`Dynamic[top]`の挙動を反転させ、代わりに専用の`call.unresolved-toplevel`診断をemitするという決定を記録する。エスケープハッチ——monkey-patchingやメタプログラミングを通じてトップレベルメソッドを導入するプロジェクト向け——は[ADR-17](../17-monkey-patch-pre-evaluation/)の`pre_eval:`設定軸であり、同じリリースでランディングした。`call.unresolved-toplevel`ルールと`Scope#toplevel?`述語が出荷され、重大度は`severity_profile:`を通じてマップされ、クロスファイルのトップレベル`def`インデックスも整っている;ADR-29のPlaygroundデフォルト重大度の配線も出荷された——そのサンドボックス設定（`apps/rigor-playground/.rigor.yml`）が`severity_profile: strict`を設定するので、貼り付けスニペットでルールが発火する。
+## サマリー
+
+可視のメソッド貢献者に対して解決に失敗するトップレベルのimplicit-self呼び出しサイトで、現在の無音な`Dynamic[top]`の挙動を反転させ、代わりに専用の`call.unresolved-toplevel`診断をemitするという決定を記録する。エスケープハッチ——monkey-patchingやメタプログラミングを通じてトップレベルメソッドを導入するプロジェクト向け——は[ADR-17](../17-monkey-patch-pre-evaluation/)の`pre_eval:`設定軸であり、同じリリースでランディングした。
 
 このADRは意図的に狭い範囲に限定している: **トップレベル**スライス（slice）のみデフォルトを反転する。`class` / `module`ボディ内のimplicit-self呼び出しは[ADR-24 WD3](../24-self-method-call-resolution/)の下で寛容なままとなる;それらを診断に格上げすることは[ADR-24 WD4](../24-self-method-call-resolution/)の別途ゲートされた決定であり、**このADRによって開かれるものではない**。
 
@@ -168,7 +170,8 @@ WD1のステップ1ルックアップ（「同じファイルまたは解析さ�
 
 ## 未解決の問題
 
-> **ステータス（2026-09-10）:**以下の未解決の問題はいずれも、Rakeまたは`bin/*`のトップレベルDSL登録が使用するメカニズムとして`ProjectPatchedMethods` / ADR-9の`flow_contribution_for`を挙げている。そのフックは**[ADR-52 WD3](../52-compiled-plugin-contribution-dispatch/)（2026-06-11）により1.0前に削除された**——それを定義するプラグインは登録時に例外を発生させる（`lib/rigor/plugin/registry.rb`）。いずれの問題も後継サーフェス（`dynamic_return` / `narrowing_facts`）に対して再回答されていない; `pre_eval:`スニペットが、（a）ですでに挙げられている引き続き有効な代替パスである。
+> **2026-09-10注記、[ADR-52](../52-compiled-plugin-contribution-dispatch/)（WD3）により部分的に置き換え**。
+> 以下の未解決の問題はいずれも、Rakeまたは`bin/*`のトップレベルDSL登録が使用するメカニズムとして`ProjectPatchedMethods` / ADR-9の`flow_contribution_for`を挙げている。そのフックは**[ADR-52 WD3](../52-compiled-plugin-contribution-dispatch/)（2026-06-11）により1.0前に削除された**——それを定義するプラグインは登録時に例外を発生させる（`lib/rigor/plugin/registry.rb`）。いずれの問題も後継サーフェス（`dynamic_return` / `narrowing_facts`）に対して再回答されていない; `pre_eval:`スニペットが、（a）ですでに挙げられている引き続き有効な代替パスである。
 
 - **Rakeタスクファイル（`Rakefile`、`lib/tasks/*.rake`）**。これらはトップレベルだがDSLだ: `task :foo => :bar do ... end`はunresolved-toplevel呼び出し（`task`、`desc`、`namespace`、…）として読まれる（プロジェクトがRakeスタブを事前評価しない限り）。2つのパス: (a) `paths:`にRakeタスクを持つプロジェクトに推奨の`pre_eval:`スニペットをドキュメント化する、（b）`ProjectPatchedMethods`にADR-9の`flow_contribution_for`を通じてトップレベルRake DSLを登録する`rigor-rake`プラグインを提供する。スライス1のドッグフードに先送り。
 - **`bin/*`のシバンスクリプト**。通常は短く、`require_relative`が多く、`paths:`にリストされるより実行可能ファイルであることが多い。このルールでそれらをトップレベルとして扱うかどうかは、`bin/`ヒューリスティックまたはファイルごとのスコーピングが必要かもしれない。スライス1のドッグフードに先送り。

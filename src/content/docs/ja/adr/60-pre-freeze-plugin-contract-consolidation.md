@@ -3,15 +3,16 @@ title: "ADR-60: フリーズ前のプラグイン契約統合"
 description: "rigortype/rigor docs/adr/60-pre-freeze-plugin-contract-consolidation.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/adr/60-pre-freeze-plugin-contract-consolidation.md"
 sourcePath: "docs/adr/60-pre-freeze-plugin-contract-consolidation.md"
-sourceSha: "7cd33371d1ddd05036ac9f28a432b3f9545b0632f962408cc1de7e64967495d0"
-sourceCommit: "5fab9b52937efba652b9f6ecde1bb0a9954a9f77"
+sourceSha: "ec8c96f85d9479b26ef4af944fe5163b92f6de4371214b4fbb193810303839e6"
+sourceCommit: "56b1b2e9fc99c4ddb90fb741f2885c63bbf5a5b4"
 sourceDate: "2026-09-17T11:51:25+09:00"
 translationStatus: "translated"
 sidebar:
   order: 4060
 ---
 
-- ステータス: Accepted（2026-06-13）
+ステータス: **Accepted、2026-06-13**。
+
 - アーキタイプ: mechanical-policy（WD1、WD2、WD4、WD5）＋deliberative（WD3）
 - 利害: 中程度 — 1.0前に意図的に行う3件の後方互換性（BC）破壊だが、影響を受ける
   コンシューマーはすべてこのリポジトリにバンドルされており、ADR-52のスライス5bの

@@ -3,23 +3,25 @@ title: "ADR-74 — オフラインドキュメントアクセス（`rigor docs`�
 description: "rigortype/rigor docs/adr/74-offline-doc-access-and-llms-txt.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/adr/74-offline-doc-access-and-llms-txt.md"
 sourcePath: "docs/adr/74-offline-doc-access-and-llms-txt.md"
-sourceSha: "bd0512dab925c78afb25d416f840254c76f2af032e3ed4ca8e59dfb36f046f79"
-sourceCommit: "db7b23d42e9b47560438b67dfe16d53e03f70575"
+sourceSha: "454a6857d7d107d8dc77259041f52a0a80f23d3dd883cadcc0741dfc81bce5fd"
+sourceCommit: "56b1b2e9fc99c4ddb90fb741f2885c63bbf5a5b4"
 sourceDate: "2026-09-10T04:27:35+09:00"
 translationStatus: "translated"
 sidebar:
   order: 4074
 ---
 
-ステータス: **Accepted — WD1〜WD4を2026-06-20に実装**。[ADR-73](../73-skill-driven-user-experience/)のSKILL駆動UXを*ドキュメント*の軸で完成させます。インストール済みのRigorは、エージェントが必要とするドキュメントを**オフラインで**提供し（gemにバンドルされた`docs/manual`を対象とする`rigor docs`コマンド）、プロジェクトのエージェント向けドキュメント発見インデックス——`llms.txt`——は新しいスキルサーフェスを反映すると同時に、ネットワークなしでローカルにそれらのドキュメントを読めることをエージェントへ伝えます。WD1＋WD2（gemが`docs/install.md`＋`docs/llms.txt`＋`docs/manual/**`を出荷する。`rigor docs`コマンド）とWD3（スキルが`rigor docs <chapter>`を優先する）はrigor側に着地し、WD4（サイトの`llms.md` / `llms-ja.md`を`rigor-next-steps`＋オフライン注記＋第17章で更新し、ビルドのデッドリンクガードがグリーン）はサイトリポジトリに着地しました。
+ステータス: **Accepted, 2026-06-20**。
 
-**改訂（2026-06-21）—— フラグ文法＋ハンドブックのバンドル**。WD2の発見系の動詞（`rigor docs list` / `path <name>`）はフラグ（`--list [category]` / `--path <name>`）へ移動しました。これにより位置スロットが曖昧さなくドキュメントの*名前*になります（`list` / `path`という名前のページがあった場合、動詞にシャドウされかねないため）。引数なしの`rigor docs <name>`出力形は変わりません。レガシーの動詞綴りは引き続き動作しますが、1行のstderr非推奨通知を出力し、**v0.3.0で削除されます**（ROADMAP §「Scheduled CLI deprecations」を参照）。WD1のバンドルはマニュアルのみから**マニュアル＋ハンドブック**へ広がります（`docs/handbook/**/*.md`をgemspecに追加）——ハンドブックはユーザー向けのRigor運用の概念資料なので、上記のオフラインドキュメント基準を満たします。貢献者向けのADR / 仕様 / 開発レポートのコーパスは引き続きWeb限定のままです。2つのカテゴリーがあるため、`<name>`はカテゴリー修飾されたパス（`handbook/03-narrowing`）、プレフィックス付きのベース名（`03-narrowing`）、または一意なときは短い名前を解決し（`plugins`のようなカテゴリー横断の衝突は修飾された候補とともにエラーになります）、`--list`はオプションのカテゴリーフィルタを取ります。[ADR-73](../73-skill-driven-user-experience/)も同じ`rigor skill`の文法変更を受けます。凍結される公開語彙（ADR-50 WD1）は改訂後のフラグサーフェスです。
+根拠: [ADR-73](../73-skill-driven-user-experience/)（このADRが拡張するSKILL駆動UX）、デプロイ済みの`https://rigor.typedduck.fail/llms.txt`（ソースは`site/.../src/llms/llms.md`）、そして2026-06-20のオンボーディングフィールドトライアル（[`docs/notes/20260620-skill-driven-onboarding-dogfood.md`](../../notes/20260620-skill-driven-onboarding-dogfood/)）。
+
+## サマリー
+
+**改訂（2026-06-21）—— フラグ文法＋ハンドブックのバンドル**。WD2の発見系の動詞（`rigor docs list` / `path <name>`）はフラグ（`--list [category]` / `--path <name>`）へ移動しました。これにより位置スロットが曖昧さなくドキュメントの*名前*になります（`list` / `path`という名前のページがあった場合、動詞にシャドウされかねないため）。引数なしの`rigor docs <name>`出力形は変わりません。レガシーの動詞綴りは引き続き動作しますが、1行のstderr非推奨通知を出力し、**v0.3.0で削除されます**（[`docs/CHANGELOG-0.2.x.md`](../../changelog-02x/)、非推奨化が記録された箇所を参照）。WD1のバンドルはマニュアルのみから**マニュアル＋ハンドブック**へ広がります（`docs/handbook/**/*.md`をgemspecに追加）——ハンドブックはユーザー向けのRigor運用の概念資料なので、上記のオフラインドキュメント基準を満たします。貢献者向けのADR / 仕様 / 開発レポートのコーパスは引き続きWeb限定のままです。2つのカテゴリーがあるため、`<name>`はカテゴリー修飾されたパス（`handbook/03-narrowing`）、プレフィックス付きのベース名（`03-narrowing`）、または一意なときは短い名前を解決し（`plugins`のようなカテゴリー横断の衝突は修飾された候補とともにエラーになります）、`--list`はオプションのカテゴリーフィルタを取ります。[ADR-73](../73-skill-driven-user-experience/)も同じ`rigor skill`の文法変更を受けます。凍結される公開語彙（ADR-50 WD1）は改訂後のフラグサーフェスです。
 
 **フォローアップ（2026-06-21）—— `rigor-ask`スキル**。ADR-73のカタログに、このADRのエージェント向けの具現化である`rigor-ask`が加わります。ユーザーがRigorについて平易な言葉で何かを尋ねると（「なぜこれが発火したのか？」「ナローイング（narrowing）はどう動くのか？」「このフラグは何をするのか？」）、スキルは`rigor docs`を（診断idの場合は加えて`rigor explain <rule>`を）駆動し、バンドルされたソースから回答します——人間は`rigor docs`コマンドを覚える必要がなく、問いだけを覚えればよいのです。`rigor-next-steps`と対にすることで、ユーザーは2スキルのメンタルモデルを得ます——*次は何をするか？*（`rigor-next-steps`）と*Rigorについて尋ねる*（`rigor-ask`）——他のカタログスキルはこの2つを通じて到達します。ADR-73のもとカタログ限定（問いで起動し、存在検出で推奨されることは決してありません）なので、新しい公開CLIサーフェスは追加しません。`rigor skill describe`カタログに配線された`skills/`への追加です。
 
 **改訂（2026-06-21）—— `rigor-ask`をフルの質問サーフェス（ドキュメント*および*ユーザーのコード）へ拡張**。スキルは上記3つのドキュメント参照の形（診断 / 型モデルの概念 / フラグ）から、ユーザーが実際に切り出す質問の全範囲へと成長しました: Rigorが他のチェッカーとどう比較されるか（→ ハンドブックの比較付録、`handbook/10-sorbet`）、特定のフレームワークやgemに対応しているか（→ `rigor plugins`＋プラグインごとの`rigor docs rigor-<gem>`ページ）、メソッドの型付けやアノテーションの書き方（→ RBSの各章＋`rigor sig-gen`）、そして「これは何か / rubocop＋テストではなくなぜ採用するのか / 自分たちに合っているか」という採用の質問（→ `handbook/01-getting-started`）。より深い変更は*このADR自身の主張*を拡張します: 「ソースから回答し、記憶からは決して回答しない」が、バンドルされたマニュアルだけでなくユーザーの**自身のコード**も対象にするようになりました——プログラムについての質問では、スキルは読み取り専用の解析コマンド（`rigor check` / `annotate` / `type-of` / `triage` / `coverage`）を実行し、Rigorが実際に推論した内容から回答します。そしてgemはそのフルソースを出荷するため（ADR-31）、どのドキュメントページも詳細を綴っていない箇所では、スキルは推測するのではなくバンドルされたファイルを直接読んでよいのです。質問が実はタスク（「CIをセットアップする」「ベースラインを削減する」）であるときは、スキルは手短に答え、ワークフローをインラインで再実装するのではなく`rigor-next-steps`または該当する実行スキルへ引き渡します——2スキルモデルを保ったままに。依然としてカタログ限定で新しいCLIサーフェスはなく、凍結される`description`はagentskills.ioの1024文字上限（`waza check`の仕様ゲート）の内に収められます。
-
-根拠: [ADR-73](../73-skill-driven-user-experience/)（このADRが拡張するSKILL駆動UX）、デプロイ済みの`https://rigor.typedduck.fail/llms.txt`（ソースは`site/.../src/llms/llms.md`）、そして2026-06-20のオンボーディングフィールドトライアル（[`docs/notes/20260620-skill-driven-onboarding-dogfood.md`](../../notes/20260620-skill-driven-onboarding-dogfood/)）。
 
 ## コンテキスト
 

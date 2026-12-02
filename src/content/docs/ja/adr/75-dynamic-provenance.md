@@ -3,14 +3,14 @@ title: "ADR-75 — `Dynamic[T]`のprovenanceと説明"
 description: "rigortype/rigor docs/adr/75-dynamic-provenance.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/adr/75-dynamic-provenance.md"
 sourcePath: "docs/adr/75-dynamic-provenance.md"
-sourceSha: "c26eec8ba3f0b0f50a1ae88e5bf154b9fe3e42d275192a9cfb8bebbb8bc90755"
-sourceCommit: "d19c9306f46b59d84bde8ac1a5a43f54be23c023"
+sourceSha: "4a1ee83de6ed77872a877c7e2328b0938f4bcacef8c6b3d882c9944188e72bc8"
+sourceCommit: "56b1b2e9fc99c4ddb90fb741f2885c63bbf5a5b4"
 translationStatus: "translated"
 sidebar:
   order: 4075
 ---
 
-ステータス: **Accepted — 2026-06-24に実装済み（`01e291cb`）**。`Dynamic[T]`は、検証されていないソースから得た値のキャリア（carrier）としてすでに正しいものですが、エンジンはある値がなぜdynamicになったのか——その*理由*——を記録していませんでした。このADRは精度加算的な**provenance**サイドチャネルを追加します。これはキャリアに（内部にではなく）並走して運ばれ、`coverage --protection`のラベルと`--format json`メタデータを通じて加算的に表面化される、dynamic起源の原因を表す小さな固定集合です。これにより、ユーザー（またはエージェント）は対処可能な穴（RBSをインストールする、プラグインを有効化する）と対処不能な穴（フレームワークDSLの境界）を、`untyped = Dynamic[top]`関係の意味論を変えることなく区別できるようになります。ここで追加されるものは診断を発火させず、深刻度にも影響しません。
+ステータス: **Accepted、2026-06-24**。
 
 根拠: [2026-06-22の互換安全な強化サーベイ](../../notes/20260622-rigor-0.2.x-compatibility-safe-strengthening-survey/)§3 / P2（最も価値の高い*説明的*レバー）と、[ADR-73](../73-skill-driven-user-experience/)のフィールドトライアルのフォローアップ「coverage-tractabilityラベル」——これは`Dynamic`のprovenance追跡をブロッキングな前提条件として名指しし、「（`Dynamic[T]`キャリアに触れるため）おそらくそれ自体が1つのADRになる」とフラグを立てていました。
 

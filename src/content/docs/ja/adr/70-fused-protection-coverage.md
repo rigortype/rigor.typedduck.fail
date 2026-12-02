@@ -3,19 +3,20 @@ title: "ADR-70 — 静的∪動的の融合保護カバレッジ"
 description: "rigortype/rigor docs/adr/70-fused-protection-coverage.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/adr/70-fused-protection-coverage.md"
 sourcePath: "docs/adr/70-fused-protection-coverage.md"
-sourceSha: "2ea35412f9a1500e287cbf341e41bad8744b7453f69487e8c21e0b24bd846ff2"
-sourceCommit: "fd78ee0a520ab7f2dfb40f13d33b4fbae93e2c69"
+sourceSha: "ba4d17c81746dfc0add53e612444c220a239fdc0b9ea48d39f4d02f7f070b77a"
+sourceCommit: "56b1b2e9fc99c4ddb90fb741f2885c63bbf5a5b4"
 translationStatus: "translated"
 sidebar:
   order: 4070
 ---
 
-ステータス: **Accepted — 2026-06-17に実装（`coverage --protection --mutation --with-tests`）、[ADR-69](../69-pluggable-mutation-substrate/)のシーム1と同時着地、[ADR-63](../63-type-protection-coverage/)の上に**。
-オプションの**動的オーバーレイ（dynamic overlay）**を追加する。*型*チェッカーがキルできなかったミュータント（mutant）ごとに、（ADR-69の`Protection::TestSuiteOracle`を介して、ランナーフック = `--test-command`、デフォルトは`bundle exec rake`）*テスト*がそれをキルするかどうかを問い、各サイト（site）を**両軸（axis）**で分類する。成果物はこの融合である。型もテストもそのラインを守っていない**ときに限り**真に無保護であり、レポートは**より安価な欠落軸（cheaper missing axis）**（「型を足す」対「テストを足す」）を指摘する。静的な型保護と動的なテスト保護を1枚のマップに融合する既存ツールは存在しない。
-
-実装済み: `Protection::MutationScanner#scan_file_fused`（漸進的短絡＋3バケット分類）、`Protection::TestSuiteOracle`（`test_suite_oracle.rb`、`ensure`でファイルを復元する注入可能ランナーのキルオラクル）、そして`CoverageCommand#run_fused_protection`の配線（`coverage_command.rb`）＋`FusedProtectionReport`／`FusedProtectionRenderer`（テキスト＋`mode: "protection-fused"`のJSON）。
+ステータス: **Accepted, 2026-06-17**。
 
 根拠: [`docs/notes/20260617-type-guided-mutation-testing-strategy.md`](../../notes/20260617-type-guided-mutation-testing-strategy/)（判断ステップ2──安価でミッションに沿った新規の一手）、ADR-63（本ADRが拡張する保護カバレッジ（protection coverage）コマンド）、ADR-69（本ADRが消費するオラクル（oracle）シーム（seam））。
+
+## サマリー
+
+オプションの**動的オーバーレイ（dynamic overlay）**を追加する。*型*チェッカーがキルできなかったミュータント（mutant）ごとに、（ADR-69の`Protection::TestSuiteOracle`を介して、ランナーフック = `--test-command`、デフォルトは`bundle exec rake`）*テスト*がそれをキルするかどうかを問い、各サイト（site）を**両軸（axis）**で分類する。成果物はこの融合である。型もテストもそのラインを守っていない**ときに限り**真に無保護であり、レポートは**より安価な欠落軸（cheaper missing axis）**（「型を足す」対「テストを足す」）を指摘する。静的な型保護と動的なテスト保護を1枚のマップに融合する既存ツールは存在しない。
 
 ## コンテキスト
 

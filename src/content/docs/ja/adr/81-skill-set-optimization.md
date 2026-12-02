@@ -3,15 +3,21 @@ title: "ADR-81 — スキルセット最適化: スキルごとの鮮度 + `waza
 description: "rigortype/rigor docs/adr/81-skill-set-optimization.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/adr/81-skill-set-optimization.md"
 sourcePath: "docs/adr/81-skill-set-optimization.md"
-sourceSha: "3b09b39740362fa73d5f5df0feeea61ab279434a5899d975097698df03556197"
-sourceCommit: "2d66acadc4b2f6a7bd12f4b731d28b396c355af8"
+sourceSha: "8bf60d58fe7659f8df723299ed85e36d6c33be759a51381a6872ef1d4755bcd4"
+sourceCommit: "56b1b2e9fc99c4ddb90fb741f2885c63bbf5a5b4"
 sourceDate: "2026-11-13T22:45:41+09:00"
 translationStatus: "translated"
 sidebar:
   order: 4081
 ---
 
-ステータス: **Accepted — 2026-07-05実装; 2026-09-16ルーティングdescription監査; 2026-09-28 `waza`レビューゲート; 2026-11-13 Linksを限定**。ユーザー向けの`skills/`セットをどう最適化・維持するかについての2つの恒久的な決定: (1) ADR-73 WD1の鮮度基準を、エントリポイントから*すべての*スキル本体へ一般化する。これは「まず: バージョン最新のコピーを読み込む」ディレクティブ + 新設の`rigor skill --full <name>`で実現される;(2) `waza`（バンドルされたスキル評価器）のどの助言に基づいて行動するかについてのポリシー。（1）のメカニズムの詳細は同日付の[ADR-73](../73-skill-driven-user-experience/)の改訂にある;本ADRは再利用可能な*基準*と評価スタンスを記録する。
+ステータス: **Accepted, 2026-07-05**。
+
+根拠: [ADR-73](../73-skill-driven-user-experience/)の2026-07-05改訂;`CLAUDE.md` § "Evaluating skills with `waza`";[ADR-74](../74-offline-doc-access-and-llms-txt/)（`rigor docs`）;[ADR-50](../50-release-engineering-and-stability-strategy/) WD1（v1.0の語彙フリーズ）。
+
+## サマリー
+
+ユーザー向けの`skills/`セットをどう最適化・維持するかについての2つの恒久的な決定: (1) ADR-73 WD1の鮮度基準を、エントリポイントから*すべての*スキル本体へ一般化する。これは「まず: バージョン最新のコピーを読み込む」ディレクティブ + 新設の`rigor skill --full <name>`で実現される;(2) `waza`（バンドルされたスキル評価器）のどの助言に基づいて行動するかについてのポリシー。（1）のメカニズムの詳細は同日付の[ADR-73](../73-skill-driven-user-experience/)の改訂にある;本ADRは再利用可能な*基準*と評価スタンスを記録する。
 
 **改訂（2026-09-16）—— 簡潔なルーティングdescription**。OpenAIのGPT-6 Astraガイダンスに促されたレビューにより、バンドルされた貢献者向けおよびユーザー向けの全30個のスキルdescriptionが監査された。各descriptionは、所有するアクション、具体的なトリガー、および自明でないルーティング境界のみを述べるようになった;実装の詳細と具体例のリストは本体またはreferencesに残される。これは、WD4が拒否する一律の60語以下ルールを導入することなく、現行のセット全体にWD4のスキルごとの判断を適用するものである。
 
@@ -20,8 +26,6 @@ sidebar:
 > **2026-11-13再検討 —— Linksの半分は以下の改訂によって限定される**。`waza check`のLinksセクションは、スキル自身のディレクトリから出るリンクには拘束力を持たない。
 
 **改訂（2026-11-13）—— Linksはディレクトリ脱出ではなくターゲットに対して拘束力を持つ**。`waza check`のLinksセクションは、スキル自身のディレクトリから出るすべての相対リンクを失敗とみなし、そこで停止する。ターゲットを解決しないため、リネームされたADRも健全なリンクとまったく同じように扱われてしまう。15個の貢献者スキルのうち9個がそのように`docs/`を引用しているため、2026-09-28改訂の「Linksが拘束力を持つ」をそのまま適用すると、それらの引用を削除するか恒久的な失敗を抱え続けるかのどちらかになっていた。したがって、`.claude/skills/`において`link escapes skill directory`は欠陥ではない。これに代わるのがターゲットを解決するチェックであり、`make docs-check`のもとで`spec/docs/link_integrity_spec.rb`が両方のスキルツリーをカバーする。`waza`が実際に解決するターゲット——スキルディレクトリ内に留まるリンク——に対しては、Linksは引き続き拘束力を持つ。`skills/`内の`SKILL.md`またはその`references/`におけるリポジトリリンクは、`waza`とは無関係に引き続き欠陥である。ベンダリングされたコピーはこのリポジトリから離れた場所で読まれるため（§ コンテキスト）、ユーザー向けスキルはリポジトリパスを一切名指ししない。そのツリーの`README.md`は貢献者向けの索引であり、パッケージ化されず、スキルでもない。
-
-根拠: [ADR-73](../73-skill-driven-user-experience/)の2026-07-05改訂;`CLAUDE.md` § "Evaluating skills with `waza`";[ADR-74](../74-offline-doc-access-and-llms-txt/)（`rigor docs`）;[ADR-50](../50-release-engineering-and-stability-strategy/) WD1（v1.0の語彙フリーズ）。
 
 ## コンテキスト
 

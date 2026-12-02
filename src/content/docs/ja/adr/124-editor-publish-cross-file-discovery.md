@@ -3,15 +3,15 @@ title: "ADR-124 — エディタのパブリッシュでクロスファイル探
 description: "rigortype/rigor docs/adr/124-editor-publish-cross-file-discovery.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/adr/124-editor-publish-cross-file-discovery.md"
 sourcePath: "docs/adr/124-editor-publish-cross-file-discovery.md"
-sourceSha: "1bcfac3692afdf11b494507cf4f3bcfb0b161b1cbc48433eb617997a2332d14b"
-sourceCommit: "2d66acadc4b2f6a7bd12f4b731d28b396c355af8"
+sourceSha: "01421b23c06afc16ff539d8b05ef0888ab9c0e7de968328eb6925b26cb655672"
+sourceCommit: "56b1b2e9fc99c4ddb90fb741f2885c63bbf5a5b4"
 sourceDate: "2026-10-20T16:10:01+09:00"
 translationStatus: "translated"
 sidebar:
   order: 4124
 ---
 
-ステータス: **Accepted、2026-10-20**（メンテナーが推奨案を承認した）。[#2164](https://github.com/rigortype/rigor/pull/2164)で実装済みであり、§「結果」に挙げた制限事項はフォローアップとする。
+ステータス: **Accepted、2026-10-20**。
 
 根拠: [#2147](https://github.com/rigortype/rigor/issues/2147)、および§「結果」の計測値。
 

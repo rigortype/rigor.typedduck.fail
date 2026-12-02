@@ -3,17 +3,16 @@ title: "ADR-128 — 構造的インターフェースとしてのプラグイン
 description: "rigortype/rigor docs/adr/128-plugin-hook-surface-interfaces.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/adr/128-plugin-hook-surface-interfaces.md"
 sourcePath: "docs/adr/128-plugin-hook-surface-interfaces.md"
-sourceSha: "dfc3368b3adbbe809fda913627962f3c18d87b5ff67bbe43c5a6f43c21bef43f"
-sourceCommit: "543cb31f361057b3e6021301e40b3d9dc7eb2f63"
+sourceSha: "e788441aa0585818383221d0a8ebcd31d3b8e1d483cac64a3b8cb3691a71b7c8"
+sourceCommit: "56b1b2e9fc99c4ddb90fb741f2885c63bbf5a5b4"
 sourceDate: "2026-11-14T02:41:33+09:00"
 translationStatus: "translated"
 sidebar:
   order: 4128
 ---
 
-ステータス: **Accepted、2026-11-03**。実装済み: スライス1は#2714、スライス2は#2694、スライス3は#2822で着地した。
-
-スライス3は#2681（#2768）および#929のADR-130側の半分（#2808、#2815）に基づいており、これらがフック型を有効化した。その`plugin.api-surface`ルール（WD6）はbleeding-edgeオーバーレイで出荷される。WD5の継ぎ目は、代入可能性ではなくADR-130のuntypedパリティによって決着した（WD5の注記）。
+ステータス: **Accepted、2026-11-03**。
+追跡先: #929.
 
 根拠: #2681の計測（`make check-plugins`、47個のプラグインクラス、2026-11-03）。
 

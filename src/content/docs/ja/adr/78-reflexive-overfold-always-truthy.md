@@ -3,14 +3,14 @@ title: "ADR-78 — 反射的な過剰折り畳みと`flow.always-truthy-conditio
 description: "rigortype/rigor docs/adr/78-reflexive-overfold-always-truthy.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/adr/78-reflexive-overfold-always-truthy.md"
 sourcePath: "docs/adr/78-reflexive-overfold-always-truthy.md"
-sourceSha: "6f5a0c3ccb9da445c6fbc20e38d5b195f097437b711292c72c1445294ee7886d"
-sourceCommit: "450a3016ca812067f6baa96e415442ed936ad49a"
+sourceSha: "3c9e24d87dca9f25fb987de8f2de2bbee5018a1d5ede889f6fc37ebd10bee185"
+sourceCommit: "56b1b2e9fc99c4ddb90fb741f2885c63bbf5a5b4"
 translationStatus: "translated"
 sidebar:
   order: 4078
 ---
 
-ステータス: **Accepted — 2026-06-26に完全実装**。WD2（`ConstantFolding.try_dispatch`内の`REFLECTIVE_SEND_METHODS`ガード、2026-06-25）＋WD1の持ち越し（`ShapeDispatch.try_dispatch`内のブロック形式の過剰折り畳みガード）＋WD3（`HashShape`と`Tuple`両方に対するシェイプキャリア保持）。`flow.always-truthy-condition`は、述語が`Type::Constant`へ折り畳まれたとき、それを証明可能に真であると結論します。その結論は、定数が**過剰折り畳み**（over-fold）——健全性が実際のランタイム式より狭い形にしか成り立たない折り畳み——に由来する場合には不健全です。具体的なケースは、レシーバーが折り畳み可能なシェイプキャリアを保持していると、*ランタイム変数*のメソッド名を持つ反射的ディスパッチ`receiver.public_send(method_name)`が単一の`Type::Constant`へ折り畳まれてしまうというものです。本ADRはこの過剰折り畳みをその発生源で修正します（リテラルでないメソッド名では反射的送信の折り畳みを行わない）——ルールを抑制するのではなく。これは偽陽性を取り除くと同時に、[ADR-76](../76-effect-modeling-freeze-dup-shape-preservation/)のWD2（`freeze` / `dup`をまたぐシェイプキャリア保持）の**ブロックを解除します**。
+ステータス: **Accepted、2026-06-26**。
 
 根拠: [2026-06-14の精度foldgap調査ノート](../../notes/20260614-precision-foldgap-recon/)の「唯一の本物のfoldgap」節。ADR-76 WD2のシェイプ保持ティアは実装され、コーパスFP安全であると検証され（8プロジェクトにわたり新規発火ゼロ）、そして**差し戻されました**。Rigor自身の定数折り畳み器で12件の反射的な`flow.always-truthy-condition`を表面化させたためです。レシーバーのシェイプが保持されていると、`receiver.public_send(method_name)`が`Type::Constant`へ折り畳まれ、`constant_value_polarity`が述語を証明可能に真であると判定してしまいました。ノートは「本物のギャップであり、ADRスコープの修正が必要……手っ取り早い解決策ではない」という結論を記録しています。
 

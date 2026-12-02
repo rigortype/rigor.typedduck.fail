@@ -3,9 +3,9 @@ title: "リサーチ・サーベイノート"
 description: "rigortype/rigor docs/notes/README.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/notes/README.md"
 sourcePath: "docs/notes/README.md"
-sourceSha: "4fbd6c73beee7fb440bb910be0b6f4711941f01f4eab8cc5bf1e3c3499e0173d"
-sourceCommit: "543cb31f361057b3e6021301e40b3d9dc7eb2f63"
-sourceDate: "2026-11-04T17:04:50+09:00"
+sourceSha: "4adfc82f438d013fe0f9213e4f9b38abbf7ac0e72bc333797c86943ef53101aa"
+sourceCommit: "56b1b2e9fc99c4ddb90fb741f2885c63bbf5a5b4"
+sourceDate: "2026-12-02T10:21:14+09:00"
 translationStatus: "translated"
 sidebar:
   order: 6000
@@ -33,6 +33,7 @@ sidebar:
 | 2026-06-03 | [PHPStan内部の型演算（TypeCombinator / TypeUtils / 二項演算評価）とRigorの比較](20260603-phpstan-type-algebra-comparison/) |
 | 2026-07-15 | [PHPStan `src/Rules`全ルール分類とRigor再実装価値の再評価](20260715-phpstan-rules-survey-rigor-reevaluation/) |
 | 2026-07-16 | [mizchi/dspec — 形式仕様基盤としての評価 + トレーサビリティ規律の移植検討](20260716-dspec-formal-spec-substrate-evaluation/) |
+| 2026-12-02 | [ty 1.0とRigorの比較 — 設計の違いと取り入れる価値があるもの](20261202-ty-10-design-comparison/) |
 
 ## 型カバレッジ監査
 

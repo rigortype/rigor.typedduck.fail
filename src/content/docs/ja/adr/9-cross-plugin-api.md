@@ -3,16 +3,14 @@ title: "ADR-9 — クロスプラグインAPI"
 description: "rigortype/rigor docs/adr/9-cross-plugin-api.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/adr/9-cross-plugin-api.md"
 sourcePath: "docs/adr/9-cross-plugin-api.md"
-sourceSha: "34d783aa5d49c1443432b2be4a91d4e645c650d3cc42cb800df72f6cf830ebf0"
-sourceCommit: "d19c9306f46b59d84bde8ac1a5a43f54be23c023"
+sourceSha: "e9654c90a4cef45bdbf67830ff6e00d2a1c9a69a9acce6a48b9fdaa6f343eac7"
+sourceCommit: "56b1b2e9fc99c4ddb90fb741f2885c63bbf5a5b4"
 translationStatus: "translated"
 sidebar:
   order: 4009
 ---
 
-ステータス: **Accepted、2026-05-08; v0.1.1で実装**。
-
-v0.1.1のトラック2が`Plugin::FactStore`、`Plugin::Base#prepare(services)`、`manifest(produces:/consumes:)`、トポロジカルソートされたプラグインロード、`#flow_contribution_for`戻り値型ティア（スライス1 → 5 + スライス7）を出荷した。クロスプラグインファクト（fact）チャネル（`:model_index`、`:factory_index`、`:dry_type_aliases`、`:graphql_type_table`、……）は、いまやバンドルされたプラグイン全体で活発に使われている。
+ステータス: **Accepted、2026-05-29**。
 
 ## コンテキスト
 

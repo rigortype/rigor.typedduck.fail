@@ -3,14 +3,14 @@ title: "ADR-63 — ユーザー向け型保護カバレッジ"
 description: "rigortype/rigor docs/adr/63-type-protection-coverage.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/adr/63-type-protection-coverage.md"
 sourcePath: "docs/adr/63-type-protection-coverage.md"
-sourceSha: "93796f344048f59ec622cbccc3d89038e0fe055415b2242266bbf4b7c1d651a7"
-sourceCommit: "db7b23d42e9b47560438b67dfe16d53e03f70575"
+sourceSha: "0872b94c02170170b461eb98eb4540c410af772f253838a490d28269b0d26947"
+sourceCommit: "56b1b2e9fc99c4ddb90fb741f2885c63bbf5a5b4"
 translationStatus: "translated"
 sidebar:
   order: 4063
 ---
 
-ステータス: **Accepted — ティア1（静的プロキシ）は2026-06-14に実装済み（`rigor coverage --protection`）、かつティア2（ミューテーション有効性）も2026-06-14に実装済み（`rigor coverage --protection --mutation`）**。WD5のカバレッジに基づいて行動するスキル層も、[`skills/rigor-protection-uplift`](https://github.com/rigortype/rigor/blob/master/skills/rigor-protection-uplift/SKILL.md)として実装済み。`rigor coverage`を*保護（protection）*次元で拡張する。「自分の型がどれだけ精密か」ではなく「もしバグを入れたら、Rigorはそれを捕まえるか」を問う — ADR-62の歯（teeth）の作業をユーザー向けに表面化したものである。
+ステータス: **Accepted、2026-06-14**。
 
 根拠: [ADR-62](../62-mutation-testing-teeth-measurement/)（これがプロダクト化する内部の歯の方法論）と[`docs/notes/20260613-mutation-teeth-harness.md`](../../notes/20260613-mutation-teeth-harness/)。
 

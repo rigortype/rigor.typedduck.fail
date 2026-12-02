@@ -3,8 +3,8 @@ title: "Language Server — Rigor向けインプロセスRuby LSP"
 description: "rigortype/rigor docs/design/20260517-language-server.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/design/20260517-language-server.md"
 sourcePath: "docs/design/20260517-language-server.md"
-sourceSha: "9027e3082a5c290a9ee0eedca69f7fc1165904ff4fd97aa14381687c773fb4a9"
-sourceCommit: "2d66acadc4b2f6a7bd12f4b731d28b396c355af8"
+sourceSha: "14263814d101daabea4057a14b811d2caebf019288754c0a0ca7d63c51296648"
+sourceCommit: "56b1b2e9fc99c4ddb90fb741f2885c63bbf5a5b4"
 sourceDate: "2026-10-20T12:20:17+09:00"
 translationStatus: "translated"
 sidebar:
@@ -474,7 +474,10 @@ v1 LSPは機能完成となる。
   形式はクライアント固有である。v1はペイロードを無視して
   `Configuration.discover`を再実行する。特定クライアント（Neovimの
   lspconfig、VSCodeのRigor拡張）が独自形状を望む場合、後で
-  `--workspace-config-format`フラグが現れるかもしれない。
+  `--workspace-config-format`フラグが現れるかもしれない。#2726以降は、
+  ペイロードの`rigor`セクションがエディタ表示設定を運ぶ
+  （[`internal-spec/language-server.md`](../../internal-spec/language-server/)）;
+  再読み込み自体は変更されていない。
 - **ホバーコンテンツ形式**。LSPの`Hover#contents`は
   `MarkupContent { kind, value }`を受け付ける。v1は型＋RBS消去行に対
   する```` ```ruby ````コードブロックを伴う`kind: "markdown"`を出荷す
@@ -482,7 +485,9 @@ v1 LSPは機能完成となる。
   ンテキストフォールバックはキューイングされている。
 - **`initializationOptions`の形**。v1は存在すれば`config_path:`と
   `cache_path:`を読む。両方ともオプション。このための正確なJSON-Schema
-  はスライス1の着地時に最終決定される。
+  はスライス1の着地時に最終決定される。#2726以降は、エディタ設定の
+  `rigor`セクションも運ぶ
+  （[`internal-spec/language-server.md`](../../internal-spec/language-server/)）。
 - ~~**単一バッファvsプロジェクトスコープ診断**。~~ 2026-08-01に解決 ——
   §「保存時のプロジェクト全体の発行」を参照。
 

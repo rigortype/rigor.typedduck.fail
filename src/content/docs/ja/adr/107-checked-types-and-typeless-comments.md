@@ -3,20 +3,23 @@ title: "ADR-107 — Rigor自身のツリーにおけるチェック対象の型�
 description: "rigortype/rigor docs/adr/107-checked-types-and-typeless-comments.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/adr/107-checked-types-and-typeless-comments.md"
 sourcePath: "docs/adr/107-checked-types-and-typeless-comments.md"
-sourceSha: "9d26ff586c83acb1f759ad4e91b5a1313bbae00ea7d9b0f8d7ff18fb1a4abf6d"
-sourceCommit: "f6764bdb6e31ef848e10dccabd863adf0de6f519"
+sourceSha: "3a22c371f3dc9d4cddb7033e3f6ed48b2c44ef245644bf28c899369269883a3b"
+sourceCommit: "56b1b2e9fc99c4ddb90fb741f2885c63bbf5a5b4"
 sourceDate: "2026-09-26T07:41:54+09:00"
 translationStatus: "translated"
 sidebar:
   order: 4107
 ---
 
-Status: **Accepted, 2026-09-08 — [#822](https://github.com/rigortype/rigor/pull/822)により実装**。
-コーパスの書き換え（`af1a0b84`）により、`lib/`、`plugins/*/lib`、および`examples/*/lib`配下のすべてのYARDタグの型スロットが空にされました。契約は`AGENTS.md` § "Types and Comments"および`CONTEXT.md`（`f1fdb845`）に着地し、ゲート`spec/docs/type_shaped_comments_spec.rb`も同PRとともに着地しました。G2は[#827](https://github.com/rigortype/rigor/pull/827)で`rigor check --fail-on=warning`として着地し（[#812](https://github.com/rigortype/rigor/issues/812)をクローズ）、G3 [#825](https://github.com/rigortype/rigor/issues/825)（`sig/`の来歴）は[#835](https://github.com/rigortype/rigor/pull/835)で着地しました — § ゲートには各々が何を支えているかが記録されています。アーキタイプ: 審議型（deliberative）。ステークス: 中 — 機械的な1回のパスで可逆であり、影響範囲はこのリポジトリ自身のツリーとそこで作業するエージェントに限られ、エンジンの偽陽性エンベロープには触れません。
-
-**2026-09-09修正**。発効初日を経て2つの訂正が行われました。（1）インラインの`#:` / `# @rbs`はこのツリーから禁止されていません: それらは製品がチェックする型のソースであり（[ADR-93](../93-default-rbs-inline-ingestion/)）、それらに対するルールは本ADRがコメントに対してすでに与えているものと同じです — 名前や周囲のコードが語っていない何かを語る場合に書くこと。旧§「インラインの`#:`および`# @rbs`はこのツリーに現れない」は§「インラインアノテーションはチェックされるドキュメントである」に置き換えられ、ゲートルールR2は撤回されました。（2）宣言された`void`戻り値は著述された意図であり、生成された型ではありません: 来歴ルールはその例外を獲得し、[#836](https://github.com/rigortype/rigor/issues/836)は初回の監査がそれに対して要求した7つのマーカーを削除しました。
+ステータス: **Accepted、2026-09-08**。
 
 根拠: [#779](https://github.com/rigortype/rigor/pull/779)のリベースされたheadでの取り込み実験（`c523b0a3`、§「Rigorが読み取ったときアノテーションは何を語ったか」）、2026-09-08の5モデル著述調査（§「モデルは何を書くか、ルールの有無による比較」）、および書き換え自体の差分（§「#822が変更した内容」）。
+
+アーキタイプ: 審議型（deliberative）。ステークス: 中 — 機械的な1回のパスで可逆であり、影響範囲はこのリポジトリ自身のツリーとそこで作業するエージェントに限られ、エンジンの偽陽性エンベロープには触れません。
+
+## サマリー
+
+**2026-09-09修正**。発効初日を経て2つの訂正が行われました。（1）インラインの`#:` / `# @rbs`はこのツリーから禁止されていません: それらは製品がチェックする型のソースであり（[ADR-93](../93-default-rbs-inline-ingestion/)）、それらに対するルールは本ADRがコメントに対してすでに与えているものと同じです — 名前や周囲のコードが語っていない何かを語る場合に書くこと。旧§「インラインの`#:`および`# @rbs`はこのツリーに現れない」は§「インラインアノテーションはチェックされるドキュメントである」に置き換えられ、ゲートルールR2は撤回されました。（2）宣言された`void`戻り値は著述された意図であり、生成された型ではありません: 来歴ルールはその例外を獲得し、[#836](https://github.com/rigortype/rigor/issues/836)は初回の監査がそれに対して要求した7つのマーカーを削除しました。
 
 ## 背景
 

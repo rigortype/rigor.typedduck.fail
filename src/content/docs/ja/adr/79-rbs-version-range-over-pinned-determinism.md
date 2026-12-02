@@ -3,19 +3,14 @@ title: "ADR-79 — チェッカー固定の決定性より、RBSバージョン�
 description: "rigortype/rigor docs/adr/79-rbs-version-range-over-pinned-determinism.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/adr/79-rbs-version-range-over-pinned-determinism.md"
 sourcePath: "docs/adr/79-rbs-version-range-over-pinned-determinism.md"
-sourceSha: "58aeb5e6235f09539a9a04d77b6955fb5b14ea738b234a14f36da057e7d6c9dd"
-sourceCommit: "d19c9306f46b59d84bde8ac1a5a43f54be23c023"
+sourceSha: "5818f9e8dd12159ac8d96ef4f982d9ee1426abff58dc59a20d7046823dc768f0"
+sourceCommit: "56b1b2e9fc99c4ddb90fb741f2885c63bbf5a5b4"
 translationStatus: "translated"
 sidebar:
   order: 4079
 ---
 
-ステータス: **Accepted、2026-06-26**。Rigorはコア／stdlibのRBSを、プロジェクトがgemspecの
-`rbs >= 3.0, < 5.0`の範囲内で解決する`rbs` gemから読み込み続けます。バージョン起因の診断の
-変動は決定性の欠陥ではなく、構造的に正しいものとして扱われます。決定性は戦術的に
-（rbs-compat CIマトリクス＋`core_overlay`／`gem_overlay`のエスケープハッチによって）買い取られ、
-Rigorが保持するバンドル済みコアRBSは**先送りされたオプトイン**の選択肢として記録されます——
-採用はされません。
+ステータス: **Accepted、2026-06-26**。
 
 根拠: `Gemfile.rbs-compat`という、`~> 3.10`と`~> 4.0`の両方に対して環境specを実行するCIジョブを
 追加した、upstreamの[rigortype/rigor#22](https://github.com/rigortype/rigor/pull/22)（「Fix RBS

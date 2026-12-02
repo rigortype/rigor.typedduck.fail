@@ -3,14 +3,14 @@ title: "ADR-99 — 設定スキーマは信頼できる情報源である: `.rig
 description: "rigortype/rigor docs/adr/99-config-schema-authority.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/adr/99-config-schema-authority.md"
 sourcePath: "docs/adr/99-config-schema-authority.md"
-sourceSha: "4602eef08856009d89bd71d59852574a2c42b18b942e76a1373c94928c5a6364"
-sourceCommit: "f6764bdb6e31ef848e10dccabd863adf0de6f519"
+sourceSha: "82fdda60e20e50638f7cd8a8ad747d3d6e6540f96b2abca143926e8d33c883cd"
+sourceCommit: "56b1b2e9fc99c4ddb90fb741f2885c63bbf5a5b4"
 translationStatus: "translated"
 sidebar:
   order: 4099
 ---
 
-ステータス: **Accepted、2026-07-17——実装済み**。`schemas/rigor-config.schema.json`は`docs/compatibility.md`の凍結面テーブルにおける`.rigor.yml`の名指しされた信頼できる情報源になり、[`docs/internal-spec/config.md`](../../internal-spec/config/)は3つの検証ティア、予約名前空間ルール、予約パイプラインの規範的な言明になる。監査の3つの欠陥も同時に修正される。すなわち`cache`のネストしたドリフトとそのゲートの盲点、404の`$id`、そして欠けている`rigor_rs:`予約である。
+ステータス: **Accepted、2026-07-17**。
 
 根拠: § コンテキストに記録された2026-07-17の設定一貫性監査——以下のすべての主張は、文書から読み取ったのではなくツリーに対して再現された。
 

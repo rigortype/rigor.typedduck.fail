@@ -3,17 +3,15 @@ title: "ADR-88 — インクリメンタルなプラグインファクトの健�
 description: "rigortype/rigor docs/adr/88-incremental-plugin-fact-soundness.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/adr/88-incremental-plugin-fact-soundness.md"
 sourcePath: "docs/adr/88-incremental-plugin-fact-soundness.md"
-sourceSha: "3152e90b9ee1552db02bba55c4d80182b85c16d7da37eeeec48e83662a1b6418"
-sourceCommit: "e12ab45fa55707ed2acc0eae2e273b99a72dc077"
+sourceSha: "ceccb5dcb2887cc92cf56b50046057eb84dcfd896c65d2112a4b8512b2b860af"
+sourceCommit: "56b1b2e9fc99c4ddb90fb741f2885c63bbf5a5b4"
 sourceDate: "2026-09-28T10:19:54+09:00"
 translationStatus: "translated"
 sidebar:
   order: 4088
 ---
 
-Status: **Accepted — WD1〜WD4実装済み（[PR #89](https://github.com/rigortype/rigor/pull/89)）。WD5（コンシューマーごとのプラグイン読み込み追跡）は延期**。`--incremental`スナップショットのグローバルフィンガープリント（config／gems／RBS環境／`signature_paths:`）は、プラグインがそれらの入力の**外**にあるファイルから計算する値を捕捉**しない**── `rbi_paths:`配下の`.rbi`ツリーから構築されるSorbetカタログ、`db/schema.rb`から作られるActiveRecordモデルインデックスなどである。そうしたファイルを編集すると、解析対象ファイルを1つも動かさずに、変更のないコールサイトが解決する型が変わるので、再チェックは陳腐化したキャッシュ診断を提供してしまう。WD1はプラグインの**ファクトサーフェス**（ADR-9のファクト＋ADR-60のプロデューサー値＋オプションのフック）をフィンガープリント化し、それが動いたときにスナップショットを無効化する。WD2はSorbetカタログをプロデューサー化する。WD3は`user_def_site_for`の依存エッジを記録する。WD4はゲートを堅牢化する── そして、既存のgitlab `--verify-incremental`の赤（失敗）の根本原因を、仮説とされたプロデューサーの非決定性ではなく、プラグインローダーの冪等性バグに突き止める。
-
-根拠：[`20260714-incremental-plugin-fact-audit.md`](../../notes/20260714-incremental-plugin-fact-audit/)（このADRが読み解くレコーダー／カタログ／スナップショットフィンガープリントのマップ）。
+ステータス: **Accepted、2026-07-14**。
 
 ## Context
 

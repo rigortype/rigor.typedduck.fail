@@ -3,8 +3,8 @@ title: "ADR-25 — プラグインが提供するRBSシグネチャ"
 description: "rigortype/rigor docs/adr/25-plugin-contributed-rbs.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/adr/25-plugin-contributed-rbs.md"
 sourcePath: "docs/adr/25-plugin-contributed-rbs.md"
-sourceSha: "d559d410085610adc8364f8dbe38abacff740536bbfee4d821457ca96498a6db"
-sourceCommit: "d19c9306f46b59d84bde8ac1a5a43f54be23c023"
+sourceSha: "2cafd9dc54df8cabc18225452c8eb8f85e5860bf0a5c7df023afe02d59b99caf"
+sourceCommit: "56b1b2e9fc99c4ddb90fb741f2885c63bbf5a5b4"
 sourceDate: "2026-09-10T04:39:46+09:00"
 translationStatus: "translated"
 sidebar:
@@ -13,7 +13,9 @@ sidebar:
 
 ステータス: **Accepted、2026-05-21**。
 
-プラグインgemが、そのマニフェストを通じてRigorの解析環境にRBSシグネチャディレクトリを提供できるようにする決定を記録する — 今日、RBSのみの「バンドル」gemを手書きの`signature_paths:`パスで配線せざるをえないギャップを解消する。WD1（`signature_gems:`設定キーではなく`Manifest`フィールド）が承認された。却下された設定キー案は、書面上の前提として記録しておく。
+## サマリー
+
+プラグインgemが、そのマニフェストを通じてRigorの解析環境にRBSシグネチャディレクトリを提供できるようにする決定を記録する — 2026-05-21時点で、RBSのみの「バンドル」gemを手書きの`signature_paths:`パスで配線せざるをえないギャップを解消する。WD1（`signature_gems:`設定キーではなく`Manifest`フィールド）が承認された。却下された設定キー案は、書面上の前提として記録しておく。
 
 ## コンテキスト
 

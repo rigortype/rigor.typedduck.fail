@@ -3,16 +3,22 @@ title: "ADR-114 — コアおよび標準添付ライブラリRBSへの継承デ
 description: "rigortype/rigor docs/adr/114-core-stdlib-ancestor-dispatch.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/adr/114-core-stdlib-ancestor-dispatch.md"
 sourcePath: "docs/adr/114-core-stdlib-ancestor-dispatch.md"
-sourceSha: "a0832da90a213a47b011677f38e08da5069a194b1ccca8f3ad8e1d0e2680c2b6"
-sourceCommit: "0f252e3218936e8dc7004b574c709a434b996d2a"
+sourceSha: "2d0a61af0bdbd2ddaa801525e8f023b29ae2197377ffb66e2f1ad4cf9e2d6f3a"
+sourceCommit: "56b1b2e9fc99c4ddb90fb741f2885c63bbf5a5b4"
 translationStatus: "translated"
 sidebar:
   order: 4114
 ---
 
-ステータス：**Accepted ── スライス1着地済み、2026-09-20**。検出されたSUPERCLASSチェーンがRubyコアまたは標準添付ライブラリ（stdlib）によって宣言されたクラスに到達するRubyソースクラスは、継承されたインスタンス呼び出しをその祖先のRBSに対して解決するようになりました。`class SubHash < Hash`は`has_key?`に対して`bool`を回答し、`class MyError < StandardError`は`message`に対して`String`を回答し、`class S < ::StringScanner`は`scan`に対して`String?`を回答します。（2026-09-01のスイープで名指しされた`Kramdown::Utils::StringScanner`は**対象外**です：そのクラスはkramdown自身の部分的な`sig/`を通じてRBS認識されているため、WD4の第1の辞退が適用されます ── 「制限事項」を参照）。include / prepend側（issue #527スライス2）、任意のRBS認識済み祖先（スライス3）、`super`（スライス5）、およびシングルトン側（スライス6）は本稿の対象外であり、独自の測定に基づいて着地するかどうかが決まります。本ADRは[ADR-43](../43-rbs-complete-ancestor-resolution/)の却下された代替案A ── そのうち「コア / stdlib」と読める部分 ── を部分的に置き換え、その却下の残りの部分はそのまま有効とします。
+ステータス: **Accepted、2026-09-20**。
+
+追跡先: #527。
 
 根拠（Grounding）：このファミリーを特定しその規模を測定した、2026-09-01のコーパス不透明度スイープ（[`docs/notes/20260901-corpus-opacity-attribution.md`](../../notes/20260901-corpus-opacity-attribution/)、ハーネスは`origin/opacity-sweep-harness-20260901`上）；およびmaster `24661077`ですべての形状を再調査し、7つのうち3つがすでに修正されていることを発見したissue #527の設計パス。
+
+## サマリー
+
+本ADRは[ADR-43](../43-rbs-complete-ancestor-resolution/)の却下された代替案A ── そのうち「コア / stdlib」と読める部分 ── を部分的に置き換え、その却下の残りの部分はそのまま有効とします。
 
 ## コンテキスト
 

@@ -3,14 +3,14 @@ title: "ADR-51 — CIネイティブな診断出力フォーマット"
 description: "rigortype/rigor docs/adr/51-ci-diagnostic-output-formats.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/adr/51-ci-diagnostic-output-formats.md"
 sourcePath: "docs/adr/51-ci-diagnostic-output-formats.md"
-sourceSha: "edbb739cdc20c169875e7206675b3b972f26e331a7a2cb98d4c9cbf4481b6244"
-sourceCommit: "db7b23d42e9b47560438b67dfe16d53e03f70575"
+sourceSha: "66e3fa86b395e79802a64be8f1f2af1933f0a764e3cc884adf1f18a0b22ddb3e"
+sourceCommit: "56b1b2e9fc99c4ddb90fb741f2885c63bbf5a5b4"
 translationStatus: "translated"
 sidebar:
   order: 4051
 ---
 
-ステータス: **Accepted、2026-06-06；v0.1.18で実装済み**——`teamcity`と`junit`を含め、以下のすべてのフォーマットが`CLI::DiagnosticFormats::FORMATS`で出荷されている。既存の診断ストリームの6つのCIネイティブなレンダリングが`rigor check --format`の背後で実装される。**`sarif`**（SARIF 2.1.0、クロスプラットフォームのアンカー）、**`github`**（GitHub Actionsのワークフローコマンド）、**`gitlab`**（GitLab Code QualityレポートJSON）、**`checkstyle`**（Checkstyle XML——reviewdog／Jenkinsのリント相互交換フォーマット）、**`junit`**（JUnit XML——広く使われるテストレポートフォーマット）、**`teamcity`**（TeamCityのインスペクションサービスメッセージ）の6つだ。それぞれは`--format json`がすでに公開している同じ`Analysis::Diagnostic`フィールドの上に乗るプレゼンテーション層であり、新しい解析も新しい診断情報もない。フォーマットに加えて、**ランタイムCI自動検出**（WD7）が、ファーストクラスのCIを検出したときにデフォルト出力へプラットフォームネイティブな形を自動的に出力する。フォーマッタとディテクターは[`lib/rigor/cli/diagnostic_formats.rb`](https://github.com/rigortype/rigor/blob/master/lib/rigor/cli/diagnostic_formats.rb)＋[`lib/rigor/ci_detector.rb`](https://github.com/rigortype/rigor/blob/master/lib/rigor/ci_detector.rb)に置かれる。コピー&ペースト用のCIセットアップテンプレート（ADR-27 § WD3）、同梱の[`rigor-ci-setup`](https://github.com/rigortype/rigor/blob/master/skills/rigor-ci-setup/SKILL.md)スキル、そしてマニュアルの更新が同じカットで出荷される。
+ステータス: **Accepted、2026-06-06**。
 
 根拠: [ADR-27](../27-tool-distribution-model/)（配布／CIチャネル——このADRはその診断出力の兄弟だ）と[ADR-50](../50-release-engineering-and-stability-strategy/) WD1（新しい出力フォーマットは公開契約サーフェスである）。
 

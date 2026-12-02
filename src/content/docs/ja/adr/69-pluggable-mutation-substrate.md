@@ -3,16 +3,14 @@ title: "ADR-69 — プラグイン可能なミューテーション基盤（キ�
 description: "rigortype/rigor docs/adr/69-pluggable-mutation-substrate.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/adr/69-pluggable-mutation-substrate.md"
 sourcePath: "docs/adr/69-pluggable-mutation-substrate.md"
-sourceSha: "0193cb5c6f7a56f4c244f0060052989f286e6f26c0eda5d777f7e02a899e4caf"
-sourceCommit: "fd78ee0a520ab7f2dfb40f13d33b4fbae93e2c69"
+sourceSha: "c532b7bfafe9caa5b53a0a92357fac7f2cd2eba576c538620eab09edb006f248"
+sourceCommit: "56b1b2e9fc99c4ddb90fb741f2885c63bbf5a5b4"
 translationStatus: "translated"
 sidebar:
   order: 4069
 ---
 
-ステータス: **Accepted — 両シームとも2026-06-17に実装**。シーム1（キルオラクル）は[ADR-70](../70-fused-protection-coverage/)と同時着地し、シーム2（サイトセレクタ、`--include-dynamic`として表面化）は同日それに続いた──ADR-70の検証により、融合オーバーレイがそれ以外の方法では`Dynamic`サイト（マップの最も価値あるセル）に到達できないことが判明したとき、[ADR-71](../71-type-guided-external-mutation-testing/)から前倒しされた。ADR-62/63のミューテーション機構を一般化し、**キルオラクル**と**サイト選択戦略**を、`Protection::MutationScanner`に焼き込まれた前提ではなくパラメータにする。基盤はいまや、第2のオラクル（oracle、*「テストスイートがレッドになった」*、`Protection::TestSuiteOracle`）と第2のセレクタ（`:all` — `Dynamic`レシーバーのディスパッチサイトもミューテーションする。そこではテストが唯一可能な保護である）を担う。
-
-実装済み: `diagnostic_oracle.rb`（シーム1、抽出されたADR-62/63の振る舞い）、`Mutator#dispatch_site_mutations`（シーム2 — あらゆるディスパッチサイト、`Dynamic`含む）、両者を消費する`MutationScanner#initialize(oracle:, site_selector:)` + `#scan_file_fused`。
+ステータス: **Accepted、2026-06-17**。
 
 根拠: [`docs/notes/20260617-type-guided-mutation-testing-strategy.md`](../../notes/20260617-type-guided-mutation-testing-strategy/)（これが可能にする戦略の分割）と現行コード`lib/rigor/protection/mutator.rb`、`lib/rigor/protection/mutation_scanner.rb`。
 

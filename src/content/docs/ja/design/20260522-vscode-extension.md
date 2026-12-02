@@ -3,8 +3,8 @@ title: "VSCode拡張機能 — `rigor lsp`のファーストパーティーマ�
 description: "rigortype/rigor docs/design/20260522-vscode-extension.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/design/20260522-vscode-extension.md"
 sourcePath: "docs/design/20260522-vscode-extension.md"
-sourceSha: "7749daf9c31eed7c4e552dd7765529736ed810db1407f63ef0d617f8f173907c"
-sourceCommit: "543cb31f361057b3e6021301e40b3d9dc7eb2f63"
+sourceSha: "cd14256f0cfb8fab5a28f0b756aa590887be9091710adb8b2204eeb53ab6811c"
+sourceCommit: "56b1b2e9fc99c4ddb90fb741f2885c63bbf5a5b4"
 translationStatus: "translated"
 sidebar:
   order: 20265522
@@ -84,7 +84,7 @@ Windowsについての注記: `bundle exec`の解決には`bundle.bat` / `shell:
 
 意味のあるところでは`resource`スコープにしてあるため、マルチルートワークスペースはフォルダごとにオーバーライドできる。
 
-**再起動のセマンティクス**。*プロセスの起動方法*を変える設定（`server.path`、`server.useBundler`、`server.configPath`、`server.logPath`）はクライアントの**再起動**を必要とする — それらは`workspace/didChangeConfiguration`のペイロードではない。拡張機能は自身の設定をウォッチし、影響を受けるクライアントを自動的に再起動する。LSP v1は`didChangeConfiguration`ペイロードを無視し、いずれにせよ`Configuration.discover`を再実行するため、プロジェクト設定のサーフェスはVSCode設定ではなくファイルウォッチングによって駆動される。
+**再起動のセマンティクス**。*プロセスの起動方法*を変える設定（`server.path`、`server.useBundler`、`server.configPath`、`server.logPath`）はクライアントの**再起動**を必要とする — それらは`workspace/didChangeConfiguration`のペイロードではない。拡張機能は自身の設定をウォッチし、影響を受けるクライアントを自動的に再起動する。LSP v1は`didChangeConfiguration`ペイロードを無視し、いずれにせよ`Configuration.discover`を再実行するため、プロジェクト設定のサーフェスはVSCode設定ではなくファイルウォッチングによって駆動される。#2726以降は、ペイロードが表示設定（`rigor.diagnostics.*`、`rigor.inlayHints`）を運び、再起動設定の変更は停止中のサーバーには追加でプッシュされない。
 
 ## ファイルウォッチング
 

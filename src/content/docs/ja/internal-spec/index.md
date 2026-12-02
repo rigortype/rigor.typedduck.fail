@@ -3,8 +3,8 @@ title: "Rigor内部仕様"
 description: "rigortype/rigor docs/internal-spec/README.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/internal-spec/README.md"
 sourcePath: "docs/internal-spec/README.md"
-sourceSha: "0ca4fe41ff3a7e635757ea4ec5c6594c97b37c195b064cb961cb62470624df8d"
-sourceCommit: "543cb31f361057b3e6021301e40b3d9dc7eb2f63"
+sourceSha: "5646be90f98e5e1521991cc62b49bd5c2dd975d4bfd19b077efc6e74e166a7d8"
+sourceCommit: "56b1b2e9fc99c4ddb90fb741f2885c63bbf5a5b4"
 translationStatus: "translated"
 sidebar:
   order: 3000
@@ -51,8 +51,9 @@ Rubyの識別子（`Rigor::Type`、`Rigor::Trinary`、`Rigor::Type::Combinator`�
 | [public-api.md](public-api/) | 公開APIの安定境界 — プラグイン契約が設計対象とする名前空間（`Rigor::Scope`、`Type`、`Environment`、`Reflection`、`FlowContribution`、`Diagnostic`）、および内部に留めておく表面。 |
 | [diagnostic-shape.md](diagnostic-shape/) | `Rigor::Analysis::Diagnostic`のフィールドシェイプ（shape）— フィールド、`from_node` / `from_location`の位置規約、`qualified_rule`の導出 + provenance。記述的で、まだロックされていない（`public-api.md`を参照）。 |
 | [mcp.md](mcp/) | `rigor mcp` — stdioトランスポート、リクエストごとのプロトコル時代選択（レガシー`initialize`およびリビジョン2026-07-28）、メソッドテーブルとエラーコード、ツールカタログと各ツールのCLI argv、`isError`ルールと追加コンテンツブロック、および予約済み拡張機能継ぎ目（ADR-33）。 |
+| [language-server.md](language-server/) | `rigor lsp` — クライアントが`initializationOptions`および`workspace/didChangeConfiguration`で送信するエディタ設定: 表示専用スコープ、受理されるキー、無視されログに記録されるもの、およびプロジェクトのエディタに対する優先順位（#2726）。 |
 | [lens.md](lens/) | `rigor lens`出力 — `lens/v0`リビジョン1: check等価の計算、起動と終了ステータス、シリアライズ規約、サイトとメンバー、タグ付きスロット、アンカー（ADR-113）。実験的。 |
-| [lens-claims.md](lens-claims/) | `rigor lens --claims` — ドキュメント主張チェック、リビジョン1: リクエスト、整合性エラー、判定と理由、主張文法、有向の`documentation_coverage`関係とその信頼済み証明フラグメント（ADR-113、2026-11-04改訂）。承認済み、未実装。 |
+| [lens-claims.md](lens-claims/) | `rigor lens --claims` — ドキュメント主張チェック、リビジョン1: リクエスト、整合性エラー、判定と理由、主張文法、有向の`documentation_coverage`関係とその信頼済み証明フラグメント（ADR-113、2026-11-04改訂）。実装済み、v0.4.8でリリース。 |
 | [baseline.md](baseline/) | ベースライン（baseline）のバケットキー導出 — `[file, rule, message_regex]`のタプル、パスの相対化、`:rule` / `:message`のマッチモード（ADR-22）。 |
 | [worker-session.md](worker-session/) | ワーカーセッションプロトコル — `WorkerSession`の共有可能な入力、ワーカーごとの所有境界、並列解析の背後にある逐次等価性契約（ADR-15）。 |
 | [dependency-source-inference.md](dependency-source-inference/) | オプトイン依存関係ソース推論（ADR-10）— `dependencies.source_inference:`設定、ウォーカー / ディスパッチャーティア、`DependencyEntry`キャッシュスライス、`dynamic.dependency-source.*`診断ファミリー。 |

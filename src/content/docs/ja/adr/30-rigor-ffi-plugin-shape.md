@@ -3,8 +3,8 @@ title: "ADR-30 — `rigor-ffi`プラグイン形状"
 description: "rigortype/rigor docs/adr/30-rigor-ffi-plugin-shape.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/adr/30-rigor-ffi-plugin-shape.md"
 sourcePath: "docs/adr/30-rigor-ffi-plugin-shape.md"
-sourceSha: "cea7871e912593b8992db79d34012fa4836338a5e6e0bf1623196329fa589900"
-sourceCommit: "db7b23d42e9b47560438b67dfe16d53e03f70575"
+sourceSha: "aaa0ee89609dec06254f0f69451e1b67a50a82f59d4f0b47e4443fe22deebd7a"
+sourceCommit: "56b1b2e9fc99c4ddb90fb741f2885c63bbf5a5b4"
 sourceDate: "2026-09-10T04:08:30+09:00"
 translationStatus: "translated"
 sidebar:
@@ -13,9 +13,11 @@ sidebar:
 
 ステータス: **受諾、2026-09-03**。
 
-ネイティブライブラリを`ffi` gemでラップするRuby gemに共通の`ffi`マシナリーをカバーするコア`rigor-ffi`プラグインと、ライブラリごとのサブプラグインファミリー（`rigor-rbnacl`、`rigor-ethon`、`rigor-ffi-rzmq`、`rigor-sassc`）を出荷し、同じコアがtenderloveの`ffx` gem（インストール時にCエクステンションにトランスパイルする厳格なFFIサブセット）をターゲットにするプロジェクトにも対応できる境界を設けるという決定を記録する。
-
 根拠となるサーベイは[`docs/notes/20260525-ffi-library-survey.md`](../../notes/20260525-ffi-library-survey/)にある（5つの実`ffi`消費者 + tenderloveの4リポジトリ補遺）。
+
+## サマリー
+
+ネイティブライブラリを`ffi` gemでラップするRuby gemに共通の`ffi`マシナリーをカバーするコア`rigor-ffi`プラグインと、ライブラリごとのサブプラグインファミリー（`rigor-rbnacl`、`rigor-ethon`、`rigor-ffi-rzmq`、`rigor-sassc`）を出荷し、同じコアがtenderloveの`ffx` gem（インストール時にCエクステンションにトランスパイルする厳格なFFIサブセット）をターゲットにするプロジェクトにも対応できる境界を設けるという決定を記録する。
 
 ## コンテキスト
 

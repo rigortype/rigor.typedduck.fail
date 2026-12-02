@@ -3,15 +3,21 @@ title: "ADR-21 — Rubydex評価（基盤、バックエンド、それともツ
 description: "rigortype/rigor docs/adr/21-rubydex-evaluation.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/adr/21-rubydex-evaluation.md"
 sourcePath: "docs/adr/21-rubydex-evaluation.md"
-sourceSha: "c6ad5658f8a8779f0162dfabbe77dd07914208b71249303403a7fa02d4d856a9"
-sourceCommit: "db7b23d42e9b47560438b67dfe16d53e03f70575"
+sourceSha: "1c3c3f5dafdb800359676b9e10454c357e3957fb86db16c4b149e910ae3245bc"
+sourceCommit: "56b1b2e9fc99c4ddb90fb741f2885c63bbf5a5b4"
 sourceDate: "2026-09-10T04:47:52+09:00"
 translationStatus: "translated"
 sidebar:
   order: 4021
 ---
 
-ステータス: **Proposed（評価）、2026-05-19**。
+ステータス: **Accepted、2026-12-02**。
+
+追跡先: #143。
+
+根拠: 2026-12-02にメンテナーにより承認（#3506）。
+
+## サマリー
 
 3つの候補役割 — 実装基礎、置き換え可能なバックエンド、補助ツール — についてShopifyの[`rubydex`][rubydex]に対するプロジェクトのスタンスを記録し、将来の「rubydexをそのまま使えばいいのでは？」という質問が、サイクルごとに再議論されるのではなく、書かれた前提に対して解決されるようにする。**このADRによってスケジュールされるコア変更はない**;規律と再評価トリガーを設定する。
 
@@ -213,6 +219,8 @@ Rigorが現在実装していない2つのLSPサーフェスは、rubydexが構�
 
 ### WD1 — なぜ「拒否」または「承認」ではなく「評価」ステータスなのか？
 
+> **2026-12-02改訂（[#3506](https://github.com/rigortype/rigor/issues/3506)）**。ADR-133 WD1に基づき、`Accepted`はトラックが却下または先送りされた確定済み評価もカバーするため、メンテナーは本ADRを承認した。各トラックの判定は下記のとおり据え置かれる。
+
 3つのサブ決定は異なって着地する（拒否 / 先送り / 条件付き承認）。単一のステータスは過剰に単純化するか（3つすべてを「拒否」とラベル付けし、トラック3の条件付き承認を失う）、過剰にコミットする（基礎質問が決定的にノーであるとき「承認」とラベル付け）。ADRスタイルの先例（ADR-13は2つの関連機能を1つのステータスでカバーする;このADRは3つを1つのステータスでカバーする）に従い、アンブレラステータスはメタ決定を記録する: **質問は決着している、ここに形がある**。
 
 ### WD2 — なぜ戦略的フレームについて言及するのか？
@@ -225,7 +233,7 @@ Rigorが現在実装していない2つのLSPサーフェスは、rubydexが構�
 
 ### WD4 — なぜこのADRと並んでPoCコミットがないのか？
 
-プロジェクトの典型的なADRフローに従い（ADR-11 / ADR-13 / ADR-15 / ADR-16 / ADR-17 / ADR-18 / ADR-20はすべて実装に先立つproposedステータスのADR）、実装スライスはADR承認に従う。proposedステータスがここでの作業成果物;PoCは、トリガーがまだ正当化されていないと言う統合作業にRigorをコミットさせる。
+プロジェクトの典型的なADRフローに従い（ADR-11 / ADR-13 / ADR-15 / ADR-16 / ADR-17 / ADR-18 / ADR-20はすべて実装に先立つproposedステータスのADR）、実装スライスはADR承認に従う。proposedステータスがここでの作業成果物*（執筆時点のもの; 2026-12-02に承認されたが、トラック3の作業はスケジュールしない: [ADR-102](../102-unused-code-reachability-report/)および#143がそれを追い越した）*; PoCは、トリガーがまだ正当化されていないと言う統合作業にRigorをコミットさせる。
 
 ### WD5 — なぜこれは`Plugin::Base`拡張ではないのか？
 

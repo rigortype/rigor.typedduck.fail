@@ -3,22 +3,14 @@ title: "ADR-90 — 解析対象プロジェクトのバンドルからのター�
 description: "rigortype/rigor docs/adr/90-target-library-resolution-from-project-bundle.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/adr/90-target-library-resolution-from-project-bundle.md"
 sourcePath: "docs/adr/90-target-library-resolution-from-project-bundle.md"
-sourceSha: "6fb4499c51cfbe61edf7f35117cfef1ec239c6f53157b28147cf769ac1896014"
-sourceCommit: "162fd2becdab2973101b49683ec89d14ba2d532b"
+sourceSha: "f07920d4d6fb2f4fee0a5d7b972a3893a2ea61fdf052238287a40458fcdb40ab"
+sourceCommit: "56b1b2e9fc99c4ddb90fb741f2885c63bbf5a5b4"
 translationStatus: "translated"
 sidebar:
   order: 4090
 ---
 
-Status: <strong>Accepted, 2026-07-16.</strong>実装済み: ADR-39の分離レイヤー
-（`lib/rigor/plugin/isolation.rb`）は、Rigor自身のgem環境がターゲットライブラリを
-持たない場合に、解析対象プロジェクトのbundlerインストールツリーからそれをrequire
-する形でフォールバックする（WD1）。分離ワーカーのrescue節は`::`修飾されており、
-require失敗はワーカーを殺すのではなくクリーンに辞退する（WD2、EOFErrorリグレッション）。
-そして`rigor plugins`は、活用（inflection）を消費するプラグインがロードされたときに
-`Plugin::Inflector.available?`をプローブし、サイレントな機能低下を警告する（WD3）。
-スタンドアロンの`gem install rigortype`をRailsアプリに対して実行し、プロジェクトバンドル
-がインストール済みの場合と未インストールの場合の両方でエンドツーエンドに検証した。
+ステータス: **Accepted、2026-07-16**。
 
 根拠: 2026-07-16のスタンドアロンインストールシナリオ実行（まっさらな`GEM_HOME`、
 Bundlerコンテキストなし、Railsアプリに対する`rigor check`）。このとき

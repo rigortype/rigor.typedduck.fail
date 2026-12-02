@@ -3,16 +3,16 @@ title: "ADR-4: 型推論エンジンと`Scope#type_of`クエリ"
 description: "rigortype/rigor docs/adr/4-type-inference-engine.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/adr/4-type-inference-engine.md"
 sourcePath: "docs/adr/4-type-inference-engine.md"
-sourceSha: "1cd35a94b7f0a6627dfb750416799064df4d8044618a7f01717737f3ee4c9bd8"
-sourceCommit: "d19c9306f46b59d84bde8ac1a5a43f54be23c023"
+sourceSha: "06bf1ef68d9b1997e3d23fa5e816525863d6e18659139af08c09b6145758db6a"
+sourceCommit: "56b1b2e9fc99c4ddb90fb741f2885c63bbf5a5b4"
 translationStatus: "translated"
 sidebar:
   order: 4004
 ---
 
-ステータス: **Accepted;実装・出荷済み**。
+ステータス: **Accepted、2026-05-29**。
 
-推論エンジン（`Scope`、ファクトストア、副作用効果モデル、ケイパビリティロール推論、正規化、RBS消去ルーティング）はライブである;[`docs/internal-spec/inference-engine.md`](../../internal-spec/inference-engine/)契約（contract）がその規範的サーフェスである。
+## サマリー
 
 ADR-4は、静的型モデル（ADR-1・ADR-3）を動作する推論エンジンに変える設計決定を記録します。中心となる具体的な成果物は、Prism ASTノードと不変な`Rigor::Scope`を取り、その式がそのプログラム位置で生成すると証明された`Rigor::Type`を返す解析器クエリです。これはPHPStanの`$scope->getType($node)`に対するRuby/Rigorの対応物であり、すべてのCLI規則・プラグイン・リファクタツールが最終的に呼び出すクエリです。
 

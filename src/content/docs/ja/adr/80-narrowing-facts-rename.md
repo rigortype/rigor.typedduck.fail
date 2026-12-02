@@ -3,24 +3,25 @@ title: "ADR-80 — `type_specifier`プラグインフックを`narrowing_facts`�
 description: "rigortype/rigor docs/adr/80-narrowing-facts-rename.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/adr/80-narrowing-facts-rename.md"
 sourcePath: "docs/adr/80-narrowing-facts-rename.md"
-sourceSha: "00f1382f73f167de899c16749d127dd38de58251ef2b77bc7d71f3a2b43eb85b"
-sourceCommit: "eb8e9996d113a1b5e1778d0988597c979814a219"
+sourceSha: "8fcbc3eba19b2af6db7ac209fd901db62f656051100ee1e79f6c7045cbeb0ccc"
+sourceCommit: "56b1b2e9fc99c4ddb90fb741f2885c63bbf5a5b4"
 translationStatus: "translated"
 sidebar:
   order: 4080
 ---
 
-ステータス: **Accepted、2026-06-26。0.3.0で完了**。プラグイン作者向けDSL動詞`type_specifier`は
-`narrowing_facts`にリネームされ、0.2.x系を通じて警告を出すエイリアスとして生き残り、
-**0.3.0で削除されました**（クラス定義時に`NoMethodError`を送出するようになりました）。
-バンドルされたminitest／sorbet／rspecの各プラグインは移行されます。**本ADRが先送りした
-持ち越しは、その削除の時点で完全な一貫性を採る方向に決定されました**——下記の0.3.0の補遺を
-参照してください。
+ステータス: **Accepted, 2026-06-26**。
 
 根拠: 2026-06-26のrigor-rsポートからのフィードバック（項目5——名前が誤解を招く）、
 [ADR-60](../60-pre-freeze-plugin-contract-consolidation/)の契約凍結との突き合わせ、
 [ADR-50](../50-release-engineering-and-stability-strategy/)のWD1におけるv1.0語彙凍結との
 突き合わせ。
+
+## サマリー
+
+プラグイン作者向けDSL動詞`type_specifier`は`narrowing_facts`にリネームされ、0.2.x系を通じて警告を出すエイリアスとして生き残り、**0.3.0で削除されました**（その後はクラス定義時に`NoMethodError`を送出するようになりました）。バンドルされたminitest／sorbet／rspecの各プラグインは移行されました。
+
+**本ADRが先送りした持ち越しは、その削除の時点で完全な一貫性を採る方向に決定されました**——下記の0.3.0の補遺を参照してください。
 
 ## コンテキスト
 

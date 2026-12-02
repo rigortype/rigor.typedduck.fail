@@ -3,22 +3,28 @@ title: "ADR-41 — 推論バジェットの設計（配線、ヒット時ポリ�
 description: "rigortype/rigor docs/adr/41-inference-budget-design.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/adr/41-inference-budget-design.md"
 sourcePath: "docs/adr/41-inference-budget-design.md"
-sourceSha: "786053602582c650d7a432ba7b8c32f4c6d0f6419fbcf0e90d6021e49fef518e"
-sourceCommit: "db7b23d42e9b47560438b67dfe16d53e03f70575"
+sourceSha: "09c6339c266d76ce8b992a0805f42200ce63c5a5404b8bc3ca9d65a46e7ec136"
+sourceCommit: "56b1b2e9fc99c4ddb90fb741f2885c63bbf5a5b4"
 sourceDate: "2026-09-10T04:25:12+09:00"
 translationStatus: "translated"
 sidebar:
   order: 4041
 ---
 
-ステータス: **Proposed, 2026-06-03.** Rigorの推論バジェット（inference budget）の目標設計を記録する。これは、仕様の`budgets:`テーブルがv1にとって規範的（normative-for-v1）である一方で大部分が**未配線**（unwired）であり、大規模アプリで実コストを牽引するカテゴリーがまさにその未配線のものであることを、ある調査が突き止めたあとに書かれている。作業は以下のLayer 1（ドキュメント・仕様の整備）とLayer 2（負荷を担うバジェットの配線）として順序付けられている: Layer 1は着地し、Layer 2は需要駆動で延期された——その動機となった大規模アプリでのコスト急増はバジェットではなく保持された文字列のリークであることが判明した（「Layer 2への純効果」を参照）。
+ステータス: **Accepted、2026-12-02**。
+
+追跡先: #158。
 
 根拠:
 [`docs/notes/20260603-inference-budget-reality-survey.md`](../../notes/20260603-inference-budget-reality-survey/)
 （Rigorの実測）と
 [`docs/notes/20260603-inference-cutoff-prior-art.md`](../../notes/20260603-inference-cutoff-prior-art/)
 （他の6つのチェッカーがこれをどう解決しているか）。規範的仕様:
-[`docs/type-specification/inference-budgets.md`](../../type-specification/inference-budgets/)。
+[`docs/type-specification/inference-budgets.md`](../../type-specification/inference-budgets/)。2026-12-02にメンテナーにより承認（#3506）。
+
+## サマリー
+
+Rigorの推論バジェット（inference budget）の目標設計を記録する。これは、仕様の`budgets:`テーブルがv1にとって規範的（normative-for-v1）である一方で大部分が**未配線**（unwired）であり、大規模アプリで実コストを牽引するカテゴリーがまさにその未配線のものであることを、ある調査が突き止めたあとに書かれている。作業は以下のLayer 1（ドキュメント・仕様の整備）とLayer 2（負荷を担うバジェットの配線）として順序付けられている。Layer 2は需要があるまで先送りされている——その動機となった大規模アプリでのコスト急増はバジェットではなく保持された文字列のリークであることが判明した（「Layer 2への純効果」を参照）。
 
 ## コンテキスト
 
@@ -148,6 +154,8 @@ Redmine + Mastodon上で実際のjoinアリティ（arity）とシェイプメ�
   camp-（b）ツールのいずれも精度のために一般的な再帰をアンロールしていない
   （TypeProfは深さ5で`any`へwidenし、精度の主張をしない）。したがってアンロール
   は**先送りされた需要駆動の**改良であり、下限の一部ではない。
+
+  > **[ADR-55](../55-recursive-return-precision/)（スライス1〜2）により部分的に置き換え、2026-06-11**。本WDが先送りする精度アンロールはADR-55によって具現化された: 値でピン留めされた引数は最大燃料32までアンロールし、サイクル内の再突入は不動点戻り値サマリーを読み取る。
 
 文書化された`recursion_depth`のデフォルトを実装の実態（1）に合わせ、2つの意味を
 別々に文書化する。

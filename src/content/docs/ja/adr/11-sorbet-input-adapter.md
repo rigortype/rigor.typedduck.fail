@@ -3,15 +3,15 @@ title: "ADR-11 — プラグインアダプタとしてのSorbet入力"
 description: "rigortype/rigor docs/adr/11-sorbet-input-adapter.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/adr/11-sorbet-input-adapter.md"
 sourcePath: "docs/adr/11-sorbet-input-adapter.md"
-sourceSha: "1ae4aea692734e2d8c1993549ca517d383296ffa929d66f6b922789af53b2bec"
-sourceCommit: "e12ab45fa55707ed2acc0eae2e273b99a72dc077"
+sourceSha: "cacc695b7c0e48456dcc85944e6d787961df4a9a65d71fcf4ecd3121af540bfd"
+sourceCommit: "56b1b2e9fc99c4ddb90fb741f2885c63bbf5a5b4"
 sourceDate: "2026-09-26T06:06:29+09:00"
 translationStatus: "translated"
 sidebar:
   order: 4011
 ---
 
-ステータス: **Accepted, 2026-05-09; v0.1.4で`plugins/rigor-sorbet/`として実装済み**（`examples/`ではなく本番プラグイン）。
+ステータス: **Accepted, 2026-05-23**。
 
 ## コンテキスト
 
@@ -123,6 +123,8 @@ RigorのプライマリType-source契約（contract）はRBS（`RBS::Inline`コ�
 
 ### `Dynamic[top]`に由来付きで劣化する構造
 
+> **実装済み（2026-12-01）**。これらの構造はサイレントに`Dynamic[top]`へ劣化する。`dynamic.sorbet.unsupported`は実装されなかった（§「診断プレフィックスファミリー」の注記を参照）。
+
 以下の構造はRigorに対応するものがなく、提供箇所で`dynamic.sorbet.unsupported`を発行する。呼び出し箇所はdynamic-originマーカーを保持するため、ユーザーは境界を監査できる:
 
 - **`T::Struct` / `T::ImmutableStruct`** — Sorbetの型付き直積型（product type）。`HashShape`が最も近いキャリアだが、プロパティレベルのアノテーション（`prop`、`const`）はSorbet固有。`Nominal[<UserDefined>]`にベストエフォートのインスタンスメソッド推論を加えて扱う。フィールドレベルの型はプラグイン提供。
@@ -176,6 +178,8 @@ ADR-0は「RubyアプリケーションコードはRigor固有のアノテーシ
 
 ## プラグイン契約面
 
+> **[ADR-52](../52-compiled-plugin-contribution-dispatch/)（WD3、スライス4）により部分的に置き換え**。ADR-52は`flow_contribution_for`を削除した。プラグインは現在、メソッド名でゲートされた`dynamic_return`ルールを通じてsigの戻り値と`T.let` / `T.cast` / `T.must`を提供し、`narrowing_facts`を通じて`T.bind`を提供する（`plugins/rigor-sorbet/lib/rigor/plugin/sorbet.rb`）。さらに以下の3項目は記載どおりには実装されなかった。`T.reveal_type`は`dump.type`ではなく`plugin.sorbet.reveal-type`を発行する。到達可能な`T.absurd(x)`はプラグイン自身の`plugin.sorbet.absurd-reachable`によって報告される（スライス6）。そしてシグネチャカタログは公開された`method_signatures`ファクトではなく、プラグインのプライベートな`producer :catalog`（ADR-60プロデューサー、ADR-88 WD2に基づくディスクキャッシュ）であり、マニフェストは`produces:`を宣言しない。
+
 `rigor-sorbet`は既存のv0.1.0プラグイン契約に加え、[ADR-9クロスプラグインAPI][adr-9]（ランディング後）を使用する:
 
 - **`Plugin::Base#flow_contribution_for(call_node:, scope:)`**: すべての呼び出し箇所で参照される。プラグインは周囲のスコープから呼び出し先の`def`上の`sig { ... }`ブロックを辿り、sigをパースし、sigに従って`return_type`を設定した`FlowContribution`を提供する。
@@ -196,6 +200,8 @@ ADR-0は「RubyアプリケーションコードはRigor固有のアノテーシ
 | `plugin.sorbet.duplicate-sig` | 同一メソッドに複数の`sig`がアタッチされている。 |
 | `dynamic.sorbet.degraded` | 型が元のSorbetの型より広いRigorキャリアに変換された。呼び出し箇所はdynamic由来を保持する。 |
 | `dynamic.sorbet.unsupported` | SorbetのコンストラクトにRigor対応がない。`Dynamic[top]`に劣化。 |
+
+> **実装済み（2026-12-01）**。上記5つの識別子のうち存在するのは`plugin.sorbet.parse-error`のみである。`unknown-modifier`、`duplicate-sig`、および両方の`dynamic.sorbet.*` IDは実装されなかった。サポートされない形式や損失を伴う形式はサイレントに`Dynamic[top]`または最も近いキャリアに劣化する（`sorbet/type_translator.rb`は両方の診断を保留として記録している）。実際に出荷されたファミリーは`plugin.sorbet.parse-error`、`plugin.sorbet.reveal-type`、`plugin.sorbet.absurd-reachable`、および`plugin.sorbet.assert-type-mismatch`である。
 
 [`docs/type-specification/diagnostic-policy.md`](../../type-specification/diagnostic-policy/)の<ruby>分類体系<rp>（</rp><rt>taxonomy</rt><rp>）</rp></ruby>スロットは`plugin.<id>.*`と`dynamic.*`を既に収容している。スペック変更は不要。
 
@@ -247,6 +253,8 @@ ADR-1がRBSを標準的な契約として確定している。同じメソッド
 ### WD4 — なぜサポートされていない構造に独立した`dynamic.sorbet.*`ファミリーを設けるのか？
 
 ADR-2 §「プラグイン診断由来」に従い、プラグインはプラグインオーサード診断に`plugin.<plugin-id>.*`で発行する。`dynamic.sorbet.*`ファミリーは境界横断ファクトに関する*型レベル*のファクトのために予約される（ADR-10の`dynamic.dependency-source.*`に類似）。構造レベルのパース/オーサリングエラー（例: 不正な形式のsigブロック）は`plugin.sorbet.*`を使う。両プレフィックスは共存する。
+
+> **実装済み（2026-12-01）**。`plugin.sorbet.*`プレフィックスのみが存在する。`dynamic.sorbet.*`識別子は実装されなかった（§「診断プレフィックスファミリー」を参照）。
 
 ### WD5 — なぜSorbet → RBSコンバーターを出荷しないのか？
 

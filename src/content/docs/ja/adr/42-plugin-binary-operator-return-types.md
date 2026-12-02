@@ -3,18 +3,22 @@ title: "ADR-42 — プラグインが提供する二項演算子の戻り値型�
 description: "rigortype/rigor docs/adr/42-plugin-binary-operator-return-types.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/adr/42-plugin-binary-operator-return-types.md"
 sourcePath: "docs/adr/42-plugin-binary-operator-return-types.md"
-sourceSha: "30c18b5909944aaa0a134f69f9f3bbf45b1db60dfa75482bb59d7f094cfc9655"
-sourceCommit: "aec4ca7f5f87b1972dea8fecaaf5b62c8880a3af"
+sourceSha: "283edfaaab646c4ce04cdb7a1b37f5c1a9866e71c7a8616b66cb7f93cb5863f3"
+sourceCommit: "56b1b2e9fc99c4ddb90fb741f2885c63bbf5a5b4"
 translationStatus: "translated"
 sidebar:
   order: 4042
 ---
 
-ステータス: **Proposed（低優先度、需要ゲート付き）、2026-06-03**。プラグインが所有する型が**右辺（被強制）オペランド**であるとき、すなわちRigorの型演算（type algebra）に対するPHPStanパリティ監査が真にサポート外と判定した唯一のケースで、Ruby二項演算の結果型をプラグインが提供できるようにするための設計空間を記録する。**インテグレーションスペックに裏打ちされた2026-06-03の需要再評価により本ADRの優先度は引き下げられた**（後述の「需要再評価」を参照）。self／左辺のケースはすでに`dynamic_return`経由で動作し、強制方向は**狭い偽陽性**（`scalar <op> custom`の少数派パターン。`1 + money`が`Integer`として左バイアスで型付けされる）だけを生む。最も安価な修正はエンジンによる緩和（WD-D、そのケースを`Dynamic`として型付けする ── プラグインフックなし）である。精度には、`examples/rigor-units`がすでに指し示しているADR-20の軽量HKT／RBSルートが最も適している。ここに記載のものは何も実装されていない。本ADRは決定とその却下された代替案を記録し、作業が需要ゲート付きにとどまるようにするとともに、**実在の利用者がそうでないと証明しない限り、新しい演算子フックよりWD-D／HKTルートを優先する**。
+ステータス: **Accepted、2026-12-02**。
 
 根拠:
 [`docs/notes/20260603-phpstan-type-algebra-comparison.md`](../../notes/20260603-phpstan-type-algebra-comparison/)
-（PHPStan ↔ Rigorの型演算の完全な比較、ギャップを強制方向に絞り込んだコードスパイク、および§3／§5の需要再評価）。
+（PHPStan ↔ Rigorの型演算の完全な比較、ギャップを強制方向に絞り込んだコードスパイク、および§3／§5の需要再評価）。メンテナーにより2026-12-02に承認（#3506）。
+
+## サマリー
+
+プラグインが所有する型が**右辺（被強制）オペランド**であるとき、すなわちRigorの型演算（type algebra）に対するPHPStanパリティ監査が真にサポート外と判定した唯一のケースで、Ruby二項演算の結果型をプラグインが提供できるようにするための設計空間を記録する。**インテグレーションスペックに裏打ちされた2026-06-03の需要再評価により本ADRの優先度は引き下げられた**（後述の「需要再評価」を参照）。self／左辺のケースはすでに`dynamic_return`経由で動作し、強制方向は**狭い偽陽性**（`scalar <op> custom`の少数派パターン。`1 + money`が`Integer`として左バイアスで型付けされる）だけを生む。最も安価な修正はエンジンによる緩和（WD-D、そのケースを`Dynamic`として型付けする ── プラグインフックなし）である。精度には、`examples/rigor-units`が指し示しているADR-20の軽量HKT／RBSルートが最も適している。本ADRは決定とその却下された代替案を記録し、作業が需要ゲート付きにとどまるようにするとともに、**実在の利用者がそうでないと証明しない限り、新しい演算子フックよりWD-D／HKTルートを優先する**。
 
 ## コンテキスト
 
@@ -55,6 +59,8 @@ PHPStanはこの非対称性を持たない。`isOperatorSupported($left, $right
 
 ## 決定
 
+> **2026-12-02改訂（[#3506](https://github.com/rigortype/rigor/issues/3506)）**。メンテナーは本ADRを原文のまま承認した。その決定はWD-DとHKTルートを優先する需要ゲート付きの設計である。以下の「Proposed」および「Proposedにとどまる」は執筆時点のステータスとして読むこと。実装に対するゲートは変わらない。
+
 **Proposed、低優先度**。強制方向のギャップが閉じられる場合には、二項演算子の`CallNode`であって**レシーバー型がコアの組み込み型**だが**引数型がプラグイン所有の`Nominal`**であるものについて、RBS拡大の前に所有プラグインに結果型を問い合わせるエンジンのディスパッチパスを追加する。プラグイン向けの形は下記のワーキング決定のいずれかである。**実装は（a）少なくとも1つの実在するバンドル利用者（BigDecimalまたは`examples/`の単位）と（b）下記のADR-20 HKT／RBSルートではその利用者に対応できないという所見、をゲートとする** ── 偽陽性の規律と需要駆動の規範に従う。再評価を踏まえると、本ADRは無期限にProposedにとどまり、HKTルートが最初に試されるというのがデフォルトの想定である。
 
 ### ワーキング決定（フックの形）
@@ -90,6 +96,6 @@ PHPStanはこの非対称性を持たない。`isOperatorSupported($left, $right
 ## 帰結
 
 - **偽陽性の規律を最優先する**。動機づけとなるケースは、動作するコードに対する既存の*狭い偽陽性*である。すなわち`1 + money`が`Integer`として左バイアスで型付けされ（スペックで確認済み）、その結果に対するカスタムメソッドが`coerce`経由で動作するにもかかわらず`undefined-method`としてフラグされる。偽陽性に安全な最初のステップはWD-D（そのケースを`Dynamic`として型付けする）であり、これは常に*緩める*だけ ── 診断を除去するのであって、決して追加しない。いかなる精度レイヤー（WD-0／WD-A）も同様に、結果を*厳格化または訂正する*だけにとどめ、動作する強制ベースのコードを脅かしてはならない。これはプロジェクトの最上位価値である「プログラムが動く」と整合する。
-- **需要ゲート付き**。同じ変更セットに実在の利用者がいない限り、エンジンの作業は着地しない。それまで本ADRはProposedにとどまり、比較ノートが有効な記録となる。
+- **需要ゲート付き**。同じ変更セットに実在の利用者がいない限り、エンジンの作業は着地しない。それまで本ADRはProposedにとどまり、比較ノートが有効な記録となる。*（2026-12-02承認；§ 決定の注記を参照。）*
 - **パリティはほぼ達成済み**。G1a／G1bがドキュメント化されれば、Rigorは一般的な（自己／左辺）ケースについてPHPStanの`OperatorTypeSpecifyingExtension`に一致する。本ADRは残る唯一の非対称性（強制方向）を閉じる。
 - **系譜**。ADR-2（拡張API）、ADR-37（インターフェース分離 ── WD-Aは新しい分離プロトコル）、ADR-39（対象ライブラリに作用するプラグイン）の上に構築する。エンジンのティア順序は[`method_dispatcher.rb`](https://github.com/rigortype/rigor/blob/master/lib/rigor/inference/method_dispatcher.rb)の`ConstantFolding` → プラグイン → RBSの並びと相互作用する。

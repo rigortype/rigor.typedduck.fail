@@ -3,17 +3,15 @@ title: "ADR-89 — 意味的な伝播ゲート：宣言シェイプと観測キ�
 description: "rigortype/rigor docs/adr/89-semantic-propagation-gates.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/adr/89-semantic-propagation-gates.md"
 sourcePath: "docs/adr/89-semantic-propagation-gates.md"
-sourceSha: "1bfd34f58dfad7ad90c06889bf61cc9df595c3706383b5ecdbbe122164e8fbf4"
-sourceCommit: "e12ab45fa55707ed2acc0eae2e273b99a72dc077"
+sourceSha: "98d378b0537b966afa4f4fc5fc189a0ffad6324ecd1942c95b70c958d0593a4d"
+sourceCommit: "56b1b2e9fc99c4ddb90fb741f2885c63bbf5a5b4"
 sourceDate: "2026-09-28T05:07:06+09:00"
 translationStatus: "translated"
 sidebar:
   order: 4089
 ---
 
-Status: **Accepted — WD1（祖先／ファイルレベル依存者のための宣言シェイプゲート）＋WD2（シンボル依存者のための観測キー戻り値サマリーゲート）実装済み（[PR #90](https://github.com/rigortype/rigor/pull/90)）。WD1のコメント取り込みプラグイン用オフスイッチは、ファイルごとのソースRBS出力ダイジェストによって置き換えられた（2026-09-28修正条項、[#1536](https://github.com/rigortype/rigor/issues/1536)）**。PR #88のB1コメントのみゲートを**本体**編集へ拡張する：依存者が再解析されるのは、それが消費できる何かが実際に変わったときだけである。ADR-88の上でのみ健全である── プラグインファクトの値フィンガープリントこそが、「プラグインから見えるサーフェスは不変」を検査可能な前提にするものである。
-
-根拠：[`20260714-edit-shape-recon.md`](../../notes/20260714-edit-shape-recon/)（クロージャの形状。S5aのクラスメソッド編集 → 341ファイルの祖先クロージャ。あらゆるコメント形状にわたり`diags_changed = 0`）＋[ADR-88](../88-incremental-plugin-fact-soundness/)。
+ステータス: **Accepted、2026-07-14**。
 
 ## Context
 

@@ -3,15 +3,17 @@ title: "ADR-126 — 統一されたCLI文法、バージョン付きJSONドキ�
 description: "rigortype/rigor docs/adr/126-cli-grammar-and-catalogue.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/adr/126-cli-grammar-and-catalogue.md"
 sourcePath: "docs/adr/126-cli-grammar-and-catalogue.md"
-sourceSha: "5f078a3ca61ff350d8684e7844b066a18c58c01a87bf0776c3614e3378a4f030"
-sourceCommit: "2d66acadc4b2f6a7bd12f4b731d28b396c355af8"
+sourceSha: "ef80b5c4a6001324ce3f93a939417db9df35a1b345ee2dc20faa7dbaba86c63d"
+sourceCommit: "56b1b2e9fc99c4ddb90fb741f2885c63bbf5a5b4"
 sourceDate: "2026-10-30T03:47:14+09:00"
 translationStatus: "translated"
 sidebar:
   order: 4126
 ---
 
-ステータス: **Accepted、2026-10-30;未実装**。作業は[#2503](https://github.com/rigortype/rigor/issues/2503)（バージョン付きJSONドキュメント、WD2）、[#2504](https://github.com/rigortype/rigor/issues/2504)（文法の収束、WD1）、および[#2505](https://github.com/rigortype/rigor/issues/2505)（カタログとゲート、WD3）として登録されている。決定を要しない1件の欠陥である[#2502](https://github.com/rigortype/rigor/issues/2502)（`--format`が解析後に検証されるか、まったく検証されない問題）は独立して着地する。ADR-50 WD1のJSON行は#2503とともに着地する。
+ステータス: **Accepted、2026-10-30**。
+
+追跡先: #2513, #2503, #3501.
 
 根拠: Cloudflareの[`cf` CLIローンチ](https://blog.cloudflare.com/cloudflare-cf-cli-launch/)（2026年）——1つの行為に対して`d1 info`、`hyperdrive get`、`workflows describe`といったWranglerの手作りのコマンド群を1つのスキーマから生成されるコマンドに置き換え、JSONをデフォルト出力とし、エージェント向けのコマンド検索を追加したもの——と、それに対する`lib/rigor/cli/`の調査（本ADRのコンテキスト）。
 

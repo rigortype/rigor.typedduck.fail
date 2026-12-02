@@ -3,18 +3,20 @@ title: "ADR-40 — `config_schema`で宣言するデフォルト値（`{kind:, d
 description: "rigortype/rigor docs/adr/40-config-schema-defaults.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/adr/40-config-schema-defaults.md"
 sourcePath: "docs/adr/40-config-schema-defaults.md"
-sourceSha: "77f8bc0f5435a1e52283364fffc7fedaf91005bdf223a5ec1a8071b829a149fc"
-sourceCommit: "aec4ca7f5f87b1972dea8fecaaf5b62c8880a3af"
+sourceSha: "50274bf22d039903e217ffcfa0d455b7be1a75e275638d3f8b732c80ce4bee5f"
+sourceCommit: "56b1b2e9fc99c4ddb90fb741f2885c63bbf5a5b4"
 translationStatus: "translated"
 sidebar:
   order: 4040
 ---
 
-ステータス: **Accepted, 2026-06-02.** `{kind:, default:}`という拡張された`config_schema`値形式 + `Manifest#config_defaults`アクセサ + `Plugin::Base#config`のデフォルトマージが実装され、`rigor-statesman` / `rigor-pundit` / `rigor-actioncable`（およびさらなるプラグインが段階的に）が`DEFAULT_*`定数イディオムから移行されました。後方互換: 素の種別の値形式（`"key" => :string`）は変わりません。
-
-プラグインの`config_schema`が値の種別と並んで**デフォルト値**を宣言できるようにする決定を記録します。これによりエンジンがユーザー設定の下に宣言されたデフォルトをマージし、約17個のバンドルプラグインで繰り返されている`DEFAULT_*`定数 + `config.fetch("key", DEFAULT_KEY)`イディオムが退役します。
+ステータス: **Accepted、2026-06-02**。
 
 根拠となる計画: [`docs/design/20260602-plugin-boilerplate-reduction-plan.md`](../../design/20260602-plugin-boilerplate-reduction-plan/) § Phase 0d（`config.fetch` + `DEFAULT_*`の重複、件数17）。
+
+## サマリー
+
+プラグインの`config_schema`が値の種別と並んで**デフォルト値**を宣言できるようにする決定を記録します。これによりエンジンがユーザー設定の下に宣言されたデフォルトをマージし、約17個のバンドルプラグインで繰り返されている`DEFAULT_*`定数 + `config.fetch("key", DEFAULT_KEY)`イディオムが退役します。
 
 ## コンテキスト
 

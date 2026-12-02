@@ -3,14 +3,14 @@ title: "ADR-77 — `rigor doctor`と`rigor upgrade`のエビデンスルーテ�
 description: "rigortype/rigor docs/adr/77-doctor-and-upgrade-commands.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/adr/77-doctor-and-upgrade-commands.md"
 sourcePath: "docs/adr/77-doctor-and-upgrade-commands.md"
-sourceSha: "05a976b3987209669a02fa2099b59ce0ce90f75bb7f06f68010de16ddeb244e2"
-sourceCommit: "d19c9306f46b59d84bde8ac1a5a43f54be23c023"
+sourceSha: "79e1de9613e74f48a86272f143540315781b0f7c4d40629cf297250ab60468ac"
+sourceCommit: "56b1b2e9fc99c4ddb90fb741f2885c63bbf5a5b4"
 translationStatus: "translated"
 sidebar:
   order: 4077
 ---
 
-ステータス: **Accepted — 2026-06-24に実装（`8048991c`。`upgrade`はスケルトン）**。デフォルトの`check`の挙動を変えるのではなく、**既存のエビデンスをルーティングする**2つの追加的なCLIコマンドです。`rigor doctor`は、すでに生成済みの所見（設定解決の警告、RBS環境の健全性、strictプラグイン認識、ベースラインドリフト）を、セットアップ問題vsクリーンな実行に分類し、推奨される次のアクションを添えます。`rigor upgrade`は[ADR-50](../50-release-engineering-and-stability-strategy/)のWD7移行コマンドです。どちらも既存のcheck／baseline／pluginサーフェスを再利用し、デフォルトの挙動変更を追加せず、（JSONを出力する場合は）初日から安定した構造化契約を持ちます。互換性セーフ（追加的で、現行の挙動を保持）。
+ステータス: **Accepted、2026-06-24**。
 
 根拠: [2026-06-22の強化サーベイ](../../notes/20260622-rigor-0.2.x-compatibility-safe-strengthening-survey/)§7 / P5。[ADR-50](../50-release-engineering-and-stability-strategy/)のWD7（`rigor upgrade`移行コマンド。具体的なBCがターゲットを与えるまで先送り）。そして[ADR-73](../73-skill-driven-user-experience/)——これは`rigor-doctor`と`rigor-upgrade`を**カタログのみのSKILL**として出荷しました（背後にコマンドはなく、`doctor`は`config_warnings`＋`plugins --strict`＋ベースラインドリフトを手作業で組み合わせています）。本ADRはそれらの手組みのフローを第一級のコマンドへ昇格させます。
 

@@ -3,15 +3,15 @@ title: "`rigor lens --claims`: ドキュメント主張チェック、リビジ�
 description: "rigortype/rigor docs/internal-spec/lens-claims.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/internal-spec/lens-claims.md"
 sourcePath: "docs/internal-spec/lens-claims.md"
-sourceSha: "e03cccafa15a2030aafe23823dcedd7a19db4ad46ee55db306321e328ad14b17"
-sourceCommit: "2d66acadc4b2f6a7bd12f4b731d28b396c355af8"
+sourceSha: "ab0384977be2827f79e504fdf7ad96cc684f26eb8e44630fe25b89938fd5e9a1"
+sourceCommit: "56b1b2e9fc99c4ddb90fb741f2885c63bbf5a5b4"
 sourceDate: "2026-11-06T19:16:05+09:00"
 translationStatus: "translated"
 sidebar:
   order: 3050
 ---
 
-ステータス: **実装済み、未リリース**。これは`rigor lens --claims`が計算および出力する内容を規定する拘束力のある記述です。理由は[ADR-113](../../adr/113-rigor-lens/) §「Amendment 2026-11-04」に記録されており、その境界は最初のコンシューマーであるZARDと[#2737](https://github.com/rigortype/rigor/issues/2737)で合意されました。これを搭載したRigorリリースはまだありません。ZARDは、このケイパビリティを広告し下記の適合性フィクスチャを通過するリリース済みプロデューサーに対してのみ、主張不一致の診断を有効にします。周囲のドキュメント、そのcontext、対象、および終了ステータスは[`lens.md`](../lens/)のものと同一です;このファイルはそこに1つのセクションを追加するものであり、そちらの仕様は何も変更しません。
+ステータス: **実装済み; v0.4.8でリリース**（[#2854](https://github.com/rigortype/rigor/pull/2854)）。これは`rigor lens --claims`が計算および出力する内容を規定する拘束力のある記述です。理由は[ADR-113](../../adr/113-rigor-lens/) §「Amendment 2026-11-04」に記録されており、その境界は最初のコンシューマーであるZARDと[#2737](https://github.com/rigortype/rigor/issues/2737)で合意されました。ZARDは、このケイパビリティを広告し下記の適合性フィクスチャを通過するリリース済みプロデューサーに対してのみ、主張不一致の診断を有効にします。周囲のドキュメント、そのcontext、対象、および終了ステータスは[`lens.md`](../lens/)のものと同一です;このファイルはそこに1つのセクションを追加するものであり、そちらの仕様は何も変更しません。
 
 キーワードMUST、MUST NOT、SHOULD、およびMAYは[RFC 2119](https://www.rfc-editor.org/rfc/rfc2119)と同様に解釈されます。
 

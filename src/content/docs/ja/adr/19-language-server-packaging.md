@@ -3,14 +3,18 @@ title: "ADR-19 — 言語サーバーのパッケージング"
 description: "rigortype/rigor docs/adr/19-language-server-packaging.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/adr/19-language-server-packaging.md"
 sourcePath: "docs/adr/19-language-server-packaging.md"
-sourceSha: "d3deda0e78d70680d936d3c2ff55a1be02f522ebbf666019d45001003c702441"
-sourceCommit: "a5d648b126d5ed7b1e04a16a87927bca7883e069"
+sourceSha: "fbfba51e364eb271965982ed2dd41e0a8d36dd5c2ddaed5d3d7eb418b98c4a88"
+sourceCommit: "56b1b2e9fc99c4ddb90fb741f2885c63bbf5a5b4"
 translationStatus: "translated"
 sidebar:
   order: 4019
 ---
 
 ステータス: **Accepted、2026-05-17**。
+
+追跡先: #935。
+
+## サマリー
 
 Rigorの言語サーバー実装のパッケージング形を決定し、将来のLSP作業（リファクタリング機能、追加のケイパビリティ（capability）、エコシステム統合）が、毎サイクルgem境界の問題を蒸し返すのではなく、明文化された前提から始まるようにします。
 
