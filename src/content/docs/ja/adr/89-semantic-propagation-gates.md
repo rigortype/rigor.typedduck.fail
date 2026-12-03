@@ -3,8 +3,8 @@ title: "ADR-89 — 意味的な伝播ゲート：宣言シェイプと観測キ�
 description: "rigortype/rigor docs/adr/89-semantic-propagation-gates.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/adr/89-semantic-propagation-gates.md"
 sourcePath: "docs/adr/89-semantic-propagation-gates.md"
-sourceSha: "98d378b0537b966afa4f4fc5fc189a0ffad6324ecd1942c95b70c958d0593a4d"
-sourceCommit: "56b1b2e9fc99c4ddb90fb741f2885c63bbf5a5b4"
+sourceSha: "68396b8b8ed8f749f5cde40dd5ea5b5036eb9a7d435fb8e05fc7cb83737f3b83"
+sourceCommit: "362d9cd493f2da6b2bf99c162570ac4340c36004"
 sourceDate: "2026-09-28T05:07:06+09:00"
 translationStatus: "translated"
 sidebar:
@@ -41,7 +41,11 @@ sidebar:
 
 **defサイトの行シフト — ドラフトからの乖離（健全性駆動）**。ドラフトは、行シフトしたdefは（ADR-88 WD3の`user_def_site_for`エッジ経由で）そのサイト消費依存者だけを再チェックし、他はスキップすることを提案した。実現されたシグネチャは代わりに**各defの開始行を含む**ので、行シフトする本体編集はシグネチャを動かす → ファイルは宣言**不安定（UNSTABLE）**になる → その祖先／ファイルレベル依存者（`project_definition_site`を埋め込む`call.undefined-method`コンシューマーを含む）がすべて再チェックされる。これは健全性に必要である：ADR-88 WD3のシンボルフィンガープリントは行不変（line-INVARIANT。defのソーススライステキストは不変）なので、シフトしただけで他は不変のdefをフラグせず、ファイルレベルのエッジだけがADR-17のサイトコンシューマーを覆う── B1が行シフトで持つのと同じ保守的挙動である。だから行シフト編集は完全な依存者集合を保つ（健全、粗い）。潰れるのは**同一行**の本体編集だけである（ローカルなリネーム、内部リテラル）。より細かいサイトごとの精密さは延期する。`--verify-incremental`の行シフトspec（ADR-88 WD3）は**この**ゲートを通しても緑のままであり、WD4の行シフトケースはサイトコンシューマーが再チェックされることを主張する。
 
+> **保留、2026-12-02注記（[ADR-134](../134-read-ledger/) WD9）**。ここではまだ何も変更されない。ADR-134 WD9は、すべてのクロスファイル位置読み取りがサイト行（ADR-134のS7）であることが差分テストで示された後に、def比較から開始行を除外することを提案している。その計測（O9）および批准を待っている。
+
 ### WD2 — 観測キー戻り値サマリーゲート
+
+> **2026-12-02修正（[ADR-134](../134-read-ledger/) WD8）**。カットオフは等価性で比較する。永続化されるサマリーは戻り値型、または単射であることが示されたキーである。`describe(:short)`文字列はそのいずれでもない。なぜなら2つの等しくない型が同じ文字列を共有しうるためである（#3536）。戻り値型の`Cache::ValueDigest.exact_digest`、スナップショットSCHEMA 53として実装された。以下の段落は最初に書かれた時点の決定である。
 
 ファイルごとの観測キーを、境界を定めて永続化する：defあたり`RETURN_SUMMARY_KEYS_PER_DEF`（8）キー、`RETURN_SUMMARY_TOTAL_CAP`（4000）def、`describe(:short)`の戻り値記述子＋エフェクト集合。それらは各ランのあとにADR-84の戻り値メモから収穫される── `MemoEntry`はコール記述子（`receiver`＋`arg_types`）を得たので、サマリーは実際に観測されたキー型を持ち運ぶ（`ExpressionTyper.harvest_return_memo`＋`Runner#return_summaries`。各メモエントリーをディスカバリインデックスを通してその`(path, "Class#method"|"Class.method")`にマップする）。Marshal不能なキーはスナップショット保存時に落とされるので、キャッシュ書き込みが失敗することは決してない。
 

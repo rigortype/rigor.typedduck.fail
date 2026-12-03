@@ -3,8 +3,8 @@ title: "ADR-46 — ファイル間依存グラフによるインクリメンタ�
 description: "rigortype/rigor docs/adr/46-incremental-dependency-graph.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/adr/46-incremental-dependency-graph.md"
 sourcePath: "docs/adr/46-incremental-dependency-graph.md"
-sourceSha: "4e42ad8086fe56f33dbfeb413c07204117b524d5ac9e08be10b0f0ea3dc33d7d"
-sourceCommit: "56b1b2e9fc99c4ddb90fb741f2885c63bbf5a5b4"
+sourceSha: "4b32df34a9524c5b585b484d62dbb5f426ddb44b78ad5829a4aea050833e576e"
+sourceCommit: "362d9cd493f2da6b2bf99c162570ac4340c36004"
 sourceDate: "2026-09-10T04:59:18+09:00"
 translationStatus: "translated"
 sidebar:
@@ -36,6 +36,9 @@ AのASTと、Aの解析が消費したすべてのファイル横断（cross-fil
 ## 設計
 
 ### 1. アクセサのチョークポイントでファイル単位の依存関係を記録する
+
+> **スライスS5b〜S6dのランディングに伴い[ADR-134](../134-read-ledger/)（WD1、WD8）により部分的に置き換え（2026-12-02）**。
+> この置き換えは条件付きであり、各テーブルファミリーのスライスがランディングするたびにそのファミリーに対して有効となり、S6dがランディングした時点で全体が完了する。ソースファイルを指すエッジは、テーブルファミリーごとに1つずつ、読み取られたファクト`(member, key)`を指す行に置き換えられ、旧ワールドと新ワールドのエントリー単位の差分に対してチェックされる。ファイルキーのエッジは最初に観測された寄与者を指す一方で、読み取られる値は別のファイルから来ることがある（#3181、#1634）。未変換のファミリーは引き続き以下のエッジを保持する。
 
 軽量な**依存関係レコーダー**を`analyze_file(A)`に通す。Aの解析が`Scope`アクセサを通じてファイル横断シンボルを解決するたびに、レコーダーは解決されたエントリーの**ソースファイル**（`discovered_def_sources`および今後追加するクラス・スーパークラス・includeのソースマップ経由）を記録する。また**ネガティブ**ルックアップ — Aが問い合わせたが解決*しなかった*シンボル — も記録する。後でそのシンボルが追加された場合にAを再チェックしなければならないためだ（§4参照）。
 

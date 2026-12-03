@@ -3,8 +3,8 @@ title: "Rigor LSP: エディタ統合"
 description: "rigortype/rigor docs/manual/09-editor-integration.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/manual/09-editor-integration.md"
 sourcePath: "docs/manual/09-editor-integration.md"
-sourceSha: "4f997113a8d41e85d34a9e972f3db63f01a2ca81da4281ec2e6ec6821f3e742c"
-sourceCommit: "56b1b2e9fc99c4ddb90fb741f2885c63bbf5a5b4"
+sourceSha: "40f92806273183dac5c429de7e017cbb8ac1605229aff29f1f0c186b418756e0"
+sourceCommit: "362d9cd493f2da6b2bf99c162570ac4340c36004"
 sourceDate: "2026-11-04T06:59:57+09:00"
 translationStatus: "translated"
 sidebar:
@@ -23,6 +23,7 @@ sidebar:
 | `textDocument/publishDiagnostics` | `didChange`のたびにプッシュ、200msデバウンス。重要度 / ルール / ソースはRigorの診断分類に直接対応;ルールは修飾IDであり、プラグインの診断では`rigor check`が出力するのと同じく`plugin.<id>.<rule>`となる。 |
 | `textDocument/hover` | 型認識Markdown。ノードクラスごとのディスパッチで、メソッド呼び出しはレシーバー型+RBSシグネチャ、定数はFQN+シングルトン型+定義パス、ローカルはナローイング（narrowing）された型+バインド位置、`Refined` / `Difference`キャリア（carrier）には正規リファインメント（refinement、篩型とも）名（`non-empty-string`、…）を表示。 |
 | `textDocument/completion` | `.`の後のメソッド補完（推論レシーバー型で動作）、`::`の後の定数パス補完。複合レシーバー（Union → メソッドの積集合、Tuple / HashShape → 祖先名前的、Refined → 基底名前的）を処理。パースリカバリーセンチネルにより、編集中の`obj.` / `Foo::バッファが動作する。 |
+| `textDocument/definition` | ローカル変数、パラメーター、またはブロックパラメーターの[定義へ移動](#go-to-definition): それが宣言されている場所。メソッドと定数はまだ応答されません。 |
 | `textDocument/documentSymbol` | Prism ASTからのアウトラインツリー: ネストを含む`class` / `module` / `def`。 |
 | `textDocument/inlayHint` | [推測された型とパラメーター名](#inlay-hints)をインライン表示: ローカルが最初に代入される位置の型、ブロックパラメーターの型、シグネチャのない`def`の戻り値型、および位置引数の前のパラメーター名。 |
 | `textDocument/codeAction` | Rigorの診断に対する[クイックフィックス](#code-actions): その行またはファイル内で抑制するか、そのルールのドキュメントを開く。何も宣言していないメソッドに対しては、推測されたシグネチャを`sig/`へ書き込むリファクタリング。 |
@@ -205,6 +206,12 @@ lsp:
 
 Neovimでは`settings = { rigor = { inlayHints = { variableTypes = true } } }`で種類をオンにし、`vim.lsp.inlay_hint.enable(true)`で表示します。VS Codeでは`rigor.inlayHints.<kind>`を設定するか、`Rigor: Toggle Inlay Hints`を実行します（これはすべての拡張機能のヒントを隠してしまう`editor.inlayHints.enabled`には触れず、セッション中のすべての種類をオン（またはオフ）に切り替えます）。
 
+## <a id="go-to-definition"></a>定義へ移動
+
+ローカル変数、パラメーター、またはブロックパラメーター上で定義へ移動を実行すると、それが宣言されている場所へジャンプします: パラメーター、ブロックパラメーター、またはRubyのパーサーがそれを作成するものとして読み取る最初の代入（通常の代入または演算子代入、多重代入、`for x in`、`rescue => e`、パターンキャプチャ、または`=~`の左辺にあるリテラル正規表現の名前付きキャプチャ）。ブロック内から囲むスコープのローカル変数への書き込みは囲む宣言へジャンプし、ローカル変数をシャドウするブロックパラメーターはそのブロックパラメーターへジャンプします。引数としてそのまま渡される`...`は`...`パラメーターへジャンプします。
+
+暗黙のブロックパラメーター`it`や番号付きパラメーター（`_1`）、メソッド呼び出しや定数（後のリリースでこれらを追加します）、ファイルに構文エラーがある間、またはサーバーが保持するファイルのコピーがエディタのものと食い違っている間は何も応答されません。各ケースはサーバーの出力にその理由とともに記録されます（`definition: null (implicit_local) for …`）。開いているファイルのみを読み取るため、プロジェクトサイズにかかわらず即座に応答します。正確な規則は[言語サーバー仕様](../../internal-spec/language-server/#locals)にあります。
+
 ## <a id="code-actions"></a>コードアクション
 
 Rigorの診断に対して、エディターのクイックフィックスメニューは次を提供します:
@@ -261,6 +268,6 @@ LSP v1の設計ターゲット（ウォームセッション、5Kファイルプ
 
 ## ステータス + ロードマップ
 
-LSP v1 + v2はv0.1.6で着地し、`0.1.x`ラインで出荷されています。キュー待ちのフォローアップ（`textDocument/signatureHelp`、ハッシュキー補完、`textDocument/definition`、Ractorプールディスパッチ、rename / semanticTokens）は需要駆動です。現在のキューはオープンな[`area:editor`のissue](https://github.com/rigortype/rigor/issues?q=is%3Aissue+is%3Aopen+label%3Aarea%3Aeditor)です。
+LSP v1 + v2はv0.1.6で着地し、`0.1.x`ラインで出荷されています。キュー待ちのフォローアップ（`textDocument/signatureHelp`、ハッシュキー補完、メソッドと定数に対する`textDocument/definition`、Ractorプールディスパッチ、rename / semanticTokens）は需要駆動です。現在のキューはオープンな[`area:editor`のissue](https://github.com/rigortype/rigor/issues?q=is%3Aissue+is%3Aopen+label%3Aarea%3Aeditor)です。
 
 キュー待ちの機能をリクエストするかLSPの問題を報告するには、次の情報を添えてGitHub issueを開いてください: エディタ + バージョン、Rigorバージョン（`rigor version`）、LSPログ（`--log=PATH`）、最小限の再現手順。

@@ -3,8 +3,8 @@ title: "エフェクトサマリー — 収集と伝播"
 description: "rigortype/rigor docs/internal-spec/effect-summaries.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/internal-spec/effect-summaries.md"
 sourcePath: "docs/internal-spec/effect-summaries.md"
-sourceSha: "d8d9ade1bbd0655ce09d3cba9d275df7a9f1b68575e73b72ce3328bde0d4d606"
-sourceCommit: "2d66acadc4b2f6a7bd12f4b731d28b396c355af8"
+sourceSha: "0632cfb2fca454a6d160eeff216cc117a2019ec6bf86d836798c968030492523"
+sourceCommit: "362d9cd493f2da6b2bf99c162570ac4340c36004"
 sourceDate: "2026-11-12T12:19:03+09:00"
 translationStatus: "translated"
 sidebar:
@@ -111,7 +111,7 @@ sidebar:
 
 ### 所有権
 
-変更呼び出しが主張されるのは、セレクタがそれを確定するときだけです: 任意のレシーバー上の`[]=`と属性ライター、そしてタイパーがレシーバーのクラスを名指したときのクラスごとのミューテータ集合（`MutationWidening::ARRAY_MUTATORS` / `HASH_MUTATORS`、およびStringのもの）。名前のないクラス上の`<<`は意図的に主張**されません**——それは`Array`のappendであるのと同じくらい容易に`Integer`のビットシフトであり`IO`の書き込みです。
+変更呼び出しが主張されるのは、セレクタがそれを確定するときだけです: 任意のレシーバー上の`[]=`と属性ライター、そしてタイパーがレシーバーのクラスを名指したときのクラスごとのミューテータ集合（`MutationWidening::ARRAY_MUTATORS` / `MutationClassifier::HASH_MUTATORS` / `StringMutation::MUTATORS` / `SetMutation::MUTATORS`）です。名前のないクラス上の`<<`は意図的に主張**されません**——それは`Array`のappendであるのと同じくらい容易に`Integer`のビットシフトであり`IO`の書き込みです。
 
 ラベルはそのあとレシーバーの所有権に従い、それは構文的な問いです:
 
@@ -209,7 +209,7 @@ Rubyのコアサーフェスはどんなカタログも完成させられない�
 
 ### ミューテータ集合、参照による
 
-値クラスは`mutators: array | hash | string`を名指し、ローダーはそれを`MutationWidening::ARRAY_MUTATORS` / `HASH_MUTATORS` / `MutationClassifier::STRING_MUTATORS`へ解決します。データファイルはセレクタリストをMUST NOT再び綴ってはなりません;specが両方向の一致を固定します。
+値クラスは`mutators: array | hash | string | set`を名指し、ローダーはそれを`MutationWidening::ARRAY_MUTATORS` / `MutationClassifier::HASH_MUTATORS` / `StringMutation::MUTATORS` / `SetMutation::MUTATORS`へ解決します——`MutationClassifier`が読むものと同じ集合であり、ミューテータリストが二重に保持されることはなく、姿勢の答えが分類器のもの（§所有権）と食い違うことはありません。データファイルはセレクタリストをMUST NOT再び綴ってはなりません;specが両方向の一致を固定します。
 
 ### 引数依存のナローイング
 

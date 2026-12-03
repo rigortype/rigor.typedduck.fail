@@ -3,8 +3,8 @@ title: "ADR-124 — エディタのパブリッシュでクロスファイル探
 description: "rigortype/rigor docs/adr/124-editor-publish-cross-file-discovery.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/adr/124-editor-publish-cross-file-discovery.md"
 sourcePath: "docs/adr/124-editor-publish-cross-file-discovery.md"
-sourceSha: "01421b23c06afc16ff539d8b05ef0888ab9c0e7de968328eb6925b26cb655672"
-sourceCommit: "56b1b2e9fc99c4ddb90fb741f2885c63bbf5a5b4"
+sourceSha: "6c79bca07ee6a2bb873ce43f6bece67ae3b4b73b1bfcf45eb2110439b428df97"
+sourceCommit: "362d9cd493f2da6b2bf99c162570ac4340c36004"
 sourceDate: "2026-10-20T16:10:01+09:00"
 translationStatus: "translated"
 sidebar:
@@ -46,6 +46,8 @@ sidebar:
 - **WD2 — パブリッシュ対象のバッファのみをそのバイト列から読み取る**。他の開いている未保存（dirty）バッファはディスクから読み取る。これは言語サーバー設計がすでに述べているパブリッシュ不変条件、すなわち「各URIのマーカーは、そのURIの現在のバイト列を見た最後の解析から得られる」に従う。
 - **WD3 — キャッシュ形式を変更しない**。バンドルはADR-85のシードバンドル（生のノードではなくMarshal可能なdefハンドル）であり、プロセス内に保持され、世代とともに構築・破棄され、ディスクには一切書き込まれない。フォークバッチでは親プロセスが先に構築するため、子プロセスがそれを継承する。
 
+> **2026-12-02修正（[ADR-134](../134-read-ledger/) WD7）**。サーバーはインプロセスの位置インデックスキャッシュも保持する。開いているドキュメントごとに1エントリーで、リクエストスコープ内でフォールドが読み取ったすべてのファイルに対してADR-87のstatティアによって検証される。WD3はバンドルに対して引き続き有効であり、キャッシュは永続化されない。
+
 ## 却下された代替案
 
 | 代替案 | 却下理由 |
@@ -77,4 +79,5 @@ sidebar:
 
 - [ADR-19](../19-language-server-packaging/): 言語サーバー。
 - [ADR-85](../85-seed-bundles-and-lazy-def-node-handles/): ここで再畳み込みする探索バンドル。
+- [ADR-134](../134-read-ledger/): このADRのリクエストごとのフォールドに対する位置インデックスキャッシュ。
 - [ADR-62](../62-mutation-testing-teeth-measurement/): 同じ理由で`discovery_seed:`シームを最初に使用したTier 2オラクル。

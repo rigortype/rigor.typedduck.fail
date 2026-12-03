@@ -3,8 +3,8 @@ title: "アーキテクチャ決定記録"
 description: "rigortype/rigor docs/adr/README.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/adr/README.md"
 sourcePath: "docs/adr/README.md"
-sourceSha: "7301713c4057bc93b64f3660efab5595c4c5b950250c57295c8df34f1b110055"
-sourceCommit: "56b1b2e9fc99c4ddb90fb741f2885c63bbf5a5b4"
+sourceSha: "bd3e8f3f9fcd85a4cbe84568ace425f2bd67eedd5d820cede240993d75238ef8"
+sourceCommit: "362d9cd493f2da6b2bf99c162570ac4340c36004"
 sourceDate: "2026-11-12T08:14:41+09:00"
 translationStatus: "translated"
 sidebar:
@@ -71,7 +71,7 @@ sidebar:
 | ADR-43 | [RBS完全な祖先解決（許可リストによる継承メソッドのディスパッチ）](43-rbs-complete-ancestor-resolution/) | Accepted, 2026-06-03; ADR-114により部分的に置き換え |
 | ADR-44 | [ディスパッチごと／ナローイングごとのアロケーションチャーン（Scope、CallContext）](44-dispatch-allocation-churn/) | Accepted, 2026-06-04 |
 | ADR-45 | [変更なしプロジェクトの高速パス（実行結果キャッシュ）](45-unchanged-project-fast-path/) | Accepted, 2026-06-04 |
-| ADR-46 | [ファイル間依存グラフによるインクリメンタル解析](46-incremental-dependency-graph/) | Accepted, 2026-06-05 |
+| ADR-46 | [ファイル間依存グラフによるインクリメンタル解析](46-incremental-dependency-graph/) | Accepted, 2026-06-05; ADR-134により部分的に置き換え |
 | ADR-47 | [ナローイング駆動の節到達可能性（`flow.unreachable-clause`）](47-narrowing-driven-clause-reachability/) | Accepted, 2026-06-05; ADR-117により部分的に置き換え |
 | ADR-48 | [Struct / Data値畳み込み（メンバーシェイプキャリア）](48-data-struct-value-folding/) | Accepted, 2026-06-05 |
 | ADR-49 | [ADR執筆ガイドライン（必要十分なADRのためのルーブリック）](49-adr-authoring-guidelines/) | Accepted, 2026-06-05; ADR-133により部分的に置き換え |
@@ -158,6 +158,8 @@ sidebar:
 | ADR-131 | [宣言は契約である: RBSオーサリングソースとしての文書化された意図](131-declarations-are-contracts/) | Accepted, 2026-11-11 |
 | ADR-132 | [すべての解析のための単一のリフレクティブ呼び出しビュー](132-reflective-call-view/) | Accepted, 2026-11-12 |
 | ADR-133 | [現在形は状態の所有者に属する: ADRのステータスはその決定とポインタである](133-adr-status-decision-and-pointers/) | Accepted, 2026-12-02; ADR-49およびADR-97を部分的に置き換え |
+| ADR-134 | [単一の読み取り台帳: ファクト行、ワールド差分、読み取り内容から決まる再利用](134-read-ledger/) | Accepted, 2026-12-02; ADR-46を部分的に置き換え |
+| ADR-136 | [参照検索とリネームは単一の名前台帳を読み、台帳が閉じていなければリネームを拒否する](136-references-and-rename/) | Accepted, 2026-12-02 |
 
 ## 取り下げられた番号
 

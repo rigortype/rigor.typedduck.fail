@@ -3,8 +3,8 @@ title: "Rigorの測定"
 description: "rigortype/rigor docs/agents/measurement.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/agents/measurement.md"
 sourcePath: "docs/agents/measurement.md"
-sourceSha: "1be837f545ba5908fc3ddea1a72808e7df062509177a6d54fc96e5a71c12f50b"
-sourceCommit: "543cb31f361057b3e6021301e40b3d9dc7eb2f63"
+sourceSha: "38f2f7631d0bf9398fdcde4bc19290e67e6f53ccd3de1063dbc4f88f53ff3a4e"
+sourceCommit: "362d9cd493f2da6b2bf99c162570ac4340c36004"
 sourceDate: "2026-11-14T04:00:31+09:00"
 translationStatus: "translated"
 sidebar:
@@ -80,6 +80,24 @@ worktreeから実行する場合は、その`vendor/bundle`が存在するよう
 - **ローカルのフォーマッタフックが編集したばかりの`.rb`ファイルを書き換えることがあります**。`.claude/settings.json`は追跡されていませんが、ローカルのものが`.rb`ファイルのEditまたはWriteのたびに`rubocop --autocorrect`を実行することがあり、safe-onlyのautocorrectであってもフィクスチャの記述を変えてしまいます: 複数行の`->(x) do`は`lambda do |x|`（`Style/Lambda`）になり、`/a\-b/`はエスケープを失い（`Style/RedundantRegexpEscape`）、無効なリテラルや未使用の代入は削除されます（`Lint/Void`、`Lint/UselessAssignment`）。書き換えられたコードも依然として実行でき、パスしてしまいます。以前のRuboCopでは`tuple(*Array.new(65) { … })`から`*`が取り除かれて1要素のタプルになり、その結果その例は主張していた64ペア上限ではなくシェイプ辞退をテストする形になり、そのまま出荷されてしまいました（fb4aca115）。`Lint/RedundantSplatExpansion`は今も`tuple(*[a, b])`や`[*Array.new(n) { … }]`の展開を取り除きます。構文に敏感なフィクスチャや再現コードはシェルヒアドキュメント経由（または`.txt`として書いてコピー）で書き込み、`.rb`ファイルのEditまたはWriteの後は必ずその領域を再読し、取り除かれるもののない構築（`tuple(*array)`ではなく`Rigor::Type::Tuple.new(array)`）を優先してください。
 - **ファイルを単独で実行するとパスする失敗はスペックの実行順序が原因です**。`--order defined`でペアを再実行して共有状態を汚染したスペックを特定してください；v0.4.3の`lens_spec`は、プラグインを直接requireしたスペックの後でのみ失敗しました（これによりプラグインローダーのgem-to-idメモが未記録のまま残されていました）。
 
+## CRubyオラクル行の状態
+
+Rubyに真実を尋ねるハーネスは、各行のプログラムをCRuby（ウィットネス）とエンジンの両方の下で実行し、すべての行を次の3つの状態のいずれかで報告します（H-F0、#3554）:
+
+- `sound`: エンジンの答えがRubyの計算結果を許容する;
+- `stale(#N)`: それを拒否する（正しいコードに対する指摘、またはRubyが反証する型）であり、オープンなissue #Nがそのメカニズムを追跡している;
+- `withheld(rule)`: 名指しされたルールが精密なファクトを放棄したためにのみそれを許容する。
+
+ハーネスは互いに分離されたままです;それぞれが独自の観測対象をテストします。共通しているのは`spec/support/oracle_rows.rb`です。ハーネスは自身の行とそのピン留めされた状態を`spec/fixtures/oracle_rows/<harness>.yml`に保持し、`OracleRows.load_harness`でそれらを読み込み、そのspecは両方の実行に対してすべてのピンを証明します。ヘルパーは、状態が他の綴りで書かれた行、`spec/fixtures/oracle_rows/registry.yml`がオープンとして保持していないissueを名指しする`stale`行、およびレジストリが列挙していないルールを名指しする`withheld`行を失敗させます。ハーネスspecは自身が実行されたことも証明しなければなりません: すなわち、ウィットネスがプログラムの末尾に到達したこと、エンジンがファイルを解析したこと（報告しなければならないセンチネル）、および各`stale`行が実際に食い違っていることです。最初の採用例である`spec/integration/mut_soundness_matrix_spec.rb`（135-M0）がそれぞれを示しています。`withheld`行のルールはその行のルートによる帰属であり、レジストリのリストに対してのみ検査されます: どのルールが答えをフロアしたかをエンジンに尋ねるハーネスはありません。
+
+レジストリは「このissueはオープンである」ことのネットワーク不要なコピーであるため、最新に保つ必要があります:
+
+- `spec/tool/oracle_rows_spec.rb`は、どの`stale`行も引用していないピン留め済みissueや、どの行も名指ししていない列挙済みルールがあると失敗するため、行を`sound`に反転させるPRはそのissueも一緒に落とします;
+- `registry.yml`がピン留めするissueをクローズするPRは、`tool/oracle_rows.rb --check-issues`を実行し、同じPR内でそれを引用する行をピン留めし直します;
+- 別の理由（重複、再スコープ）でクローズされたissueは、もはやオープンではないピン留め済みissueを残します。`nix develop --command ruby tool/oracle_rows.rb --check-issues`はすべてのピン留め済みissueについて`gh`に問い合わせ、クローズされたものとそれを引用する行を名指しして1で終了します: 各行を現在そのメカニズムを追跡しているオープンなissueへ付け替えるか、該当するものがないコンテンツファクト行については#601へ付け替えてください。
+
+**公開される集計**。`ruby tool/oracle_rows.rb`は、ピン留めされた状態を状態別・ハーネス別のMarkdownテーブルとして出力します。何も実行はしません: CIがすべてのピンを保持しているため、集計値は真実です。リリース準備ではこれを`--check-issues`付きで実行し、そのテーブルをリリースPRの本文に載せるため（[`rigor-release-prep`](https://github.com/rigortype/rigor/blob/master/.claude/skills/rigor-release-prep/SKILL.md)）、各リリースは偽陽性コーパスを状態別・ハーネス別の1つの数値として述べます。
+
 ## サイレントに誤った答えを返すシェルコマンド
 
 これらは測定だけでなくあらゆるシェル作業に当てはまります；`AGENTS.md`はここを指しています。コマンドは実行され出力も正しそうに見えますが、誤った入力に対して作用したか、誤ったものを測定しています。
@@ -126,14 +144,15 @@ worktreeから実行する場合は、その`vendor/bundle`が存在するよう
 
 ### セルフタイピングのラチェット
 
-`make coverage`は`tool/coverage_ratchet.rb --config .rigor.gates.yml lib`を実行します（#3315）。これはインプロセスの`rigor coverage --format json`スキャン1回であり、サマリーの2つの数値を`tool/coverage_ratchet.yml`のピンに固定します:
+`make coverage`は`tool/coverage_ratchet.rb --config .rigor.gates.yml lib`を実行します（#3315）。これはインプロセスの`rigor coverage --format json`スキャン1回であり、サマリーの3つの数値を`tool/coverage_ratchet.yml`のピンに固定します:
 
 - **精度（precision）**: `precise_count / expressions_typed`。
 - **Dynamic呼び出し割合**: `dynamic_call_count / call_sites`。呼び出しサイトは`Prism::CallNode`です。`PrecisionScanner`がその値を`dynamic_top`または`dynamic_specific`（`Dynamic`全体、または最悪メンバーがそれであるユニオン）に分類するときDynamicになります。`Top`の結果は数えず、`Dynamic`と`Top`のユニオンも数えません。
+- **シェイプ比率（shaped share）**（#3556）: `by_tier.shaped.count / expressions_typed`。shapedティアは`Tuple`、`HashShape`、範囲キャリア、`App`、structまたはdataインスタンス、または束縛メソッドです; `Array[Integer]`は名前的（nominal）です。精度は両方のティアを同様に数えるため、`[1, 2]`を`Array[Integer]`へフロアする変更はこの数値のみを動かします。`56b1b2e9f`上のM-Aのフロアパッチは3つのアームで835、824、117個のシェイプを名前的に変え、精度はそのままに保ちました（`docs/notes/20261202-v050-design-mut.md` Appendix B）;この数値はまさにそれらの差分をアームのスキャンから読み取ります。そのスラック0.0002（約83式）は、15件のマージ済みPRにわたって較正されるまで暫定値です。この数値は型が*より*精密になったときも下がります: ユニオンは最悪メンバーによって分類され、`refined`は`shaped`より上位にランクされるため、兄弟をリファインメントするとユニオンはそのティアから外れ、`Constant`へ畳み込まれる`Tuple`も同様に外れます。したがってこの数値の失敗はbaseからheadへの`by_tier`から調べ始めます。失われたシェイプが`refined`、`constant`、または`bot`へ移ったのであれば、その移動は正当であり、PRはそれらの差分を証拠としてピン留めし直します。`nominal`またはDynamicティアへ移ったのであれば、消去（erasure）箇所を突き止めてください。
 
-このラチェットは一方向です。ピンより`slack`を超えて悪い数値は失敗します。ピンより`slack`を超えて良い数値はパスし、より引き締めたピン行を含む通知を出力します。改善によって失敗することはありません。カウントは整数であり、境界の比較はイプシロンを伴うため、ちょうど`slack`上の数値はパスします。1つのツリーで5回実行して同一のカウントが得られ、`RIGOR_RACTOR_WORKERS=4`でも同様でした: キーオフのスキャンは何もforkしません（`parameter_inference:`は精度レンズの中でforkする唯一の部分です）。したがって`slack`はノイズマージンではなく、通常の変更がピンに対して運び得るドリフトです。通常の実装リファクタリングは17件のマージ済みPRにわたる測定でそれぞれ0.02〜0.047ポイント数値を動かし、残りはピンファイルに記録されています。このツールはまた、ピン留めされたもの以外の設定での実行、呼び出しサイトフィールドのないサマリー、パースエラー、フロアを下回るスキャン、および計測器の変更でしか生じない双方向への`max_step`を超えるピンからの移動も失敗させます。
+このラチェットは一方向です。ピンより`slack`を超えて悪い数値は失敗します。ピンより`slack`を超えて良い数値はパスし、より引き締めたピン行を含む通知を出力します。改善によって失敗することはありません。カウントは整数であり、境界の比較はイプシロンを伴うため、ちょうど`slack`上の数値はパスします。1つのツリーで5回実行して同一のカウントが得られ、`RIGOR_RACTOR_WORKERS=4`でも同様でした: キーオフのスキャンは何もforkしません（`parameter_inference:`は精度レンズの中でforkする唯一の部分です）。したがって`slack`はノイズマージンではなく、通常の変更がピンに対して運び得るドリフトです。通常の実装リファクタリングは17件のマージ済みPRにわたる測定でそれぞれ0.02〜0.047ポイント数値を動かし、残りはピンファイルに記録されています。このツールはまた、ピン留めされたもの以外の設定での実行、読み取るフィールドのないスキャン、パースエラー、フロアを下回るスキャン、および計測器の変更でしか生じない双方向への`max_step`を超えるピンからの移動も失敗させます。
 
-**失敗は変更のベースに対してではなく、ピンに対して計測されます**。距離の一部は以前の変更のドリフトである場合があります。変更自身の差分を見るには、マージベース（そのコミット自身のエンジンで）と`HEAD`で同じスキャンを実行してください。そして2つの`summary`オブジェクトと、差分がどこにあるかを見つけるための`by_file`行を比較します:
+**失敗は変更のベースに対してではなく、ピンに対して計測されます**。距離の一部は以前の変更のドリフトである場合があります。変更自身の差分を見るには、マージベース（そのコミット自身のエンジンで）と`HEAD`で同じスキャンを実行してください。そして2つの`summary`オブジェクト（およびシェイプ比率については`by_tier.shaped`）と、差分がどこにあるかを見つけるための`by_file`行を比較します:
 
 ```sh
 base=$(git merge-base HEAD origin/master) && rm -rf tmp/ratchet-base && mkdir -p tmp/ratchet-base &&

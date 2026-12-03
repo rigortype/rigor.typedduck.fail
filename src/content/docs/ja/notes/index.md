@@ -3,8 +3,8 @@ title: "リサーチ・サーベイノート"
 description: "rigortype/rigor docs/notes/README.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/notes/README.md"
 sourcePath: "docs/notes/README.md"
-sourceSha: "4adfc82f438d013fe0f9213e4f9b38abbf7ac0e72bc333797c86943ef53101aa"
-sourceCommit: "56b1b2e9fc99c4ddb90fb741f2885c63bbf5a5b4"
+sourceSha: "8123b9bf02442a2966fe7c015baf0fa2a4bb1973b1f25c08afb9a6266e6b6adb"
+sourceCommit: "362d9cd493f2da6b2bf99c162570ac4340c36004"
 sourceDate: "2026-12-02T10:21:14+09:00"
 translationStatus: "translated"
 sidebar:
@@ -170,6 +170,18 @@ sidebar:
 | --- | --- |
 | 2026-06-04 | [構造的コード重複監査（非カタログ、非プラグイン）](20260604-structural-repetition-audit/) |
 | 2026-09-23 | [ホットファイルchurn監査 — エンジンの変更圧力がどこにかかっているか（ADR-116の根拠）](20260923-hot-file-churn-audit/) |
+
+## 設計プログラム
+
+| Date | Note |
+| --- | --- |
+| 2026-12-02 | [v0.5.0設計プログラム — v1.0エンジンホライズン、v0.5.0ウェーブカット、および2026-12-02に批准された決定](20261202-v050-design-horizon/) |
+| 2026-12-02 | [v0.5.0設計 — 読み取り台帳としてのインクリメンタル検査（#3493、ADR-134）](20261202-v050-design-incremental/) |
+| 2026-12-02 | [v0.5.0設計 — 可変値フロア（ADR-135案）](20261202-v050-design-mut/) |
+| 2026-12-02 | [v0.5.0設計 — 参照とリネーム、メソッドリネームは先送り（#2730、ADR-136）](20261202-v050-design-rename/) |
+| 2026-12-02 | [v0.5.0設計 — foldとdefハンドル上のプロジェクションとしての定義ジャンプ（#143、ADR-119改定）](20261202-v050-design-definition/) |
+| 2026-12-02 | [v0.5.0設計 — RbsDispatchシームと1つのスロット演算（#3487、ADR-116 WD14/WD15）](20261202-v050-design-rbs-dispatch/) |
+| 2026-12-02 | [コンテキスト非依存の呼び出し先戻り値 — T1/X1/T2計測；v1.0までデフォルトから除外](20261202-v050-design-callee-summary/) |
 
 ## ノートの追加
 
