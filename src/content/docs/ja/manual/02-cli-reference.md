@@ -3,8 +3,8 @@ title: "CLIコマンドリファレンス"
 description: "rigortype/rigor docs/manual/02-cli-reference.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/manual/02-cli-reference.md"
 sourcePath: "docs/manual/02-cli-reference.md"
-sourceSha: "bae03f19e0a5b21af959d25936fd3eb5af30ad8dcca4ccab969cf8665aeeb6be"
-sourceCommit: "56b1b2e9fc99c4ddb90fb741f2885c63bbf5a5b4"
+sourceSha: "c554e38e444889de7e89bcd6e8eaf575a39e2b5b6414ba16bb3af1433d6586de"
+sourceCommit: "386dbefb78394afe8be1bc8af033dce7b64106ba"
 sourceDate: "2026-10-26T02:45:29+09:00"
 translationStatus: "translated"
 sidebar:
@@ -304,7 +304,7 @@ rigor effects [PATH...]                       # the report
 rigor effects {update,check,diff,explain}     # the snapshot
 ```
 
-パスなしなら、レポートは設定済みの`paths:`を解析します。`.rigor.yml`に`effects:`ブロックがなくてもエフェクト収集を有効にして走るので、何も設定する前に試せます;そのようなアドホックなランは`rigor check`とキャッシュを共有しません。そのキャッシュから供給されるランは何も収集していなかったはずだからです。
+パスなしなら、レポートは設定済みの`paths:`を解析します。v0.5.0以降は収集がデフォルトでオンであり、`.rigor.yml`に`effects: false`と書かれていてもレポートは収集を有効にして走ります;そのようなアドホックなランは`rigor check`とキャッシュを共有しません。そのキャッシュから供給されるランは何も収集していなかったはずだからです。
 
 パスを渡すことは出力だけでなく**解析**を狭めます。ラベルは解析されたものの上で推移的なので、呼び出し先が解析されなかったメソッドは、プロジェクト全体のランでの同じメソッドより少ないラベルと、より広い「おそらくそれ以上」を報告します —— 正直ではありますが、プロジェクト全体の答えを安価に得る方法ではありません。実際のフットプリントが欲しいときは出力のほうをフィルタしてください。
 
@@ -534,7 +534,7 @@ rigor sig-gen [paths]
 | `--params=untyped\|observed\|observed-strict` | パラメータ型付けポリシー。デフォルトは`untyped`。 |
 | `--observe=PATH` | コールサイト観察のために`PATH`をスキャンする。繰り返し可能。デフォルト: 設定された`test_paths:`（未設定: `spec/`と`test/`のうち存在する方）。 |
 | `--new-files` / `--new-methods` / `--tighter-returns` | その分類のみ出力する。 |
-| `--effect-envelopes` | エフェクトを持つメソッドに対しても`%a{rigor:v1:effect …}`を出力する。`effects:`オプトインが必要。 |
+| `--effect-envelopes` | エフェクトを持つメソッドに対しても`%a{rigor:v1:effect …}`を出力する。`.rigor.yml`に`effects:`ブロックが書かれている必要がある。 |
 | `--no-cache` | 解析キャッシュを読み書きしない。エフェクト収集のみがこれを使用する。 |
 | `--format=text\|json` | 出力形式。 |
 
@@ -550,7 +550,7 @@ rigor sig-gen [paths]
 
 `# @rbs` / `#:`でインライン宣言されたメソッドは、その本体が推論した内容ではなくその宣言として書き出されます。パラメータのみのアノテーションはパラメータを保持し戻り値を本体から取得し、`initialize`は常に`-> void`です。`sig/`がすでにそのメソッド（`def`または`attr_*`）を宣言しており、型として両者が不一致の場合（パラメータ名やユニオンの綴りは問わず、オーバーロードの順序は問う）、sig-genはどちらも変更しません: メソッドは拒絶され（`sig.skipped.inline-differs`、`--format=json`の`refused`にリスト）、両者を一致させるか`--overwrite`（`sig/`のメンバー全体をインライン宣言で置き換える）を渡すまで`--write` / `--check`は`1`で終了します。パラメータのみのアノテーションではパラメータのみが比較され、戻り値は通常の提案規則に従います。インラインでジェネリックにされたクラスは、`sig/`が同じ型パラメータで宣言していない限り書き出されません。Steepが同じアノテーションを読み込むプロジェクトでは、`.rigor.yml`で`sig_gen.inline_declared: skip`を設定してそれらのメソッドを`sig/`から除外します。[ハンドブック第11章](../../handbook/11-sig-gen/#インラインで宣言されたメソッド)を参照してください。
 
-`.rigor.yml`に`effects:`ブロックがある場合、sig-genはエフェクトサマリーが**網羅的（exhaustive）**（到達するすべての呼び出しが解決されている）、**未免責（undischarged）**（そのフットプリント内のいかなるものも`effects.tolerated:`の指定のみによって不可視化されていない）、**宣言済み（claimed）**（すべての呼び出し先がカタログ行、プラグイン、エンベロープ、またはプロジェクト定義によって記述されている）であり、自身の手書きの境界を持たず、`≤`レーンに残存ラベルがないメソッドの上に`%a{pure}`も書き込みます。それ以外のメソッドにはアノテーションが付与されず、`--effect-envelopes`はフットプリントを持つメソッドに対してRigor自身のラベル付き表記を追加します。`effects:`ブロックがない場合、出力は以前とバイト単位で同一です。[ハンドブック第11章](../../handbook/11-sig-gen/#emitting-effect-annotations)を参照してください。
+`.rigor.yml`に`effects:`ブロックがある場合、sig-genはエフェクトサマリーが**網羅的（exhaustive）**（到達するすべての呼び出しが解決されている）、**未免責（undischarged）**（そのフットプリント内のいかなるものも`effects.tolerated:`の指定のみによって不可視化されていない）、**宣言済み（claimed）**（すべての呼び出し先がカタログ行、プラグイン、エンベロープ、またはプロジェクト定義によって記述されている）であり、自身の手書きの境界を持たず、`≤`レーンに残存ラベルがないメソッドの上に`%a{pure}`も書き込みます。それ以外のメソッドにはアノテーションが付与されず、`--effect-envelopes`はフットプリントを持つメソッドに対してRigor自身のラベル付き表記を追加します。`effects:`ブロックが書かれていない場合、[収集はデフォルトでオンになっています](../03-configuration/#エフェクトラベル)が出力は以前とバイト単位で同一です: sig-genは`.rigor.yml`自身がブロックを書いている場合にのみアノテーションを出力します。[ハンドブック第11章](../../handbook/11-sig-gen/#emitting-effect-annotations)を参照してください。
 
 各シグネチャは出力される前にパースされます。生成されたRBSがパースできないメソッドは**スキップ**され（`sig.skipped.unrenderable-rbs`）、書き出される代わりにstderrへ報告されます——パースできない`.rbs`は`rigor check`によって*丸ごと*隔離されるため、1つの不正な行がファイル内の他のすべての型を道連れにしてしまうからです。`--write`では、組み立てたコンテンツがパースできないファイルは**拒否され**（既存のファイルは変更されないまま残ります）、コマンドは`1`で終了します。書き込みを求めたのに得られなかった、というわけです。このようなスキップはあなたのコードではなくRigorのRBSレンダリングのバグです——報告してください。そもそも最初からRBSとしてパースできず、かつsig-genが書き込み先とする既存のターゲットファイルも同様に拒絶され、パース位置とともにstdoutに`REFUSED`と表示されます（JSONのアクションは`skipped_unparseable`）; `--check`も同様に失敗するため、そのようなターゲットが最新であると報告されることは決してありません。出力可能な候補がマップされないパース不能な`sig/`ファイルは拒絶されず、依然として`--check`を通過します。その構文エラーを修正して再実行してください。
 
@@ -741,7 +741,7 @@ rigor plugin [<name>] [--path <name>] [--list] [--root]
 | `--path <name>` | プラグインのディレクトリへの1行の絶対パス。 |
 | `--root` | `rigortype` gemルートとその主要サブディレクトリ。 |
 
-以前の動詞`list`、`path <name>`、`print <name>`、`root`は1マイナーリリースの間引き続き機能し、代替を案内する非推奨の警告をstderrに出力します; stdoutへの出力は同じです。
+以前の動詞`list`、`path <name>`、`print <name>`、`root`はv0.5.0で削除されました。それぞれが現在はプラグイン名として読まれるため、`rigor plugin list`は未知のプラグインを報告します;代わりに`--list`、`--path <name>`、`<name>`、`--root`を使ってください。
 
 パスはgemの場所から実行時に解決されます（コンテナ / クロスファイルシステム構成では文書化された注意点）。
 
@@ -834,7 +834,7 @@ rigor describe [--deep]
 
 ## `rigor docs`
 
-`rigortype` gemに同梱されたドキュメントを**オフラインで**出力します。これにより、Rigorさえインストールされていれば、SKILL駆動のUXが案内するRigorを駆動するためのガイダンスを、AIコーディングエージェント（やあなた自身）がネットワークなしで読めます（[ADR-74](../../adr/74-offline-doc-access-and-llms-txt/)）。これは[`rigor skill`](#rigor-skill)のドキュメント版にあたります。gemは`docs/install.md`、`docs/llms.txt`、そしてユーザー向けの[マニュアル](../)と[ハンドブック](../../handbook/)一式を同梱しますが、貢献者向けのADR / 仕様 / 開発ノートのコーパスはサイト上のWeb限定のままです。
+`rigortype` gemに同梱されたドキュメントを**オフラインで**出力します。これにより、Rigorさえインストールされていれば、SKILL駆動のUXが案内するRigorを駆動するためのガイダンスを、AIコーディングエージェント（やあなた自身）がネットワークなしで読めます（[ADR-74](../../adr/74-offline-doc-access-and-llms-txt/)）。これは[`rigor skill`](#rigor-skill)のドキュメント版にあたります。gemは`docs/install.md`、`docs/UPGRADE.md`、`docs/llms.txt`、そしてユーザー向けの[マニュアル](../)と[ハンドブック](../../handbook/)一式を同梱しますが、貢献者向けのADR / 仕様 / 開発ノートのコーパスはサイト上のWeb限定のままです。
 
 位置引数はドキュメント*名*です。別形式の出力はフラグで指定します。
 
@@ -845,7 +845,7 @@ rigor docs [<name>] [--path <name>] [--list [<category>]]
 | 形式 | 用途 |
 | --- | --- |
 | （なし） | 同梱の`llms.txt`オフラインドキュメント索引（`rigor docs <name>`が提供できるものの一覧）を出力する。 |
-| `<name>` | ドキュメントページを来歴コメント付きでstdoutに出力する。カテゴリー修飾パス（`handbook/03-narrowing`）、章のプレフィックス付き名（`02-cli-reference`）、短縮名（一意なときは`cli-reference`）、または`install`を受け付ける。 |
+| `<name>` | ドキュメントページを来歴コメント付きでstdoutに出力する。カテゴリー修飾パス（`handbook/03-narrowing`）、章のプレフィックス付き名（`02-cli-reference`）、短縮名（一意なときは`cli-reference`）、`install`、または`upgrade`を受け付ける; `docs/`プレフィックスや`.md`サフィックスも、それらを取り除いた名前が1ページを指す場合は受け付けられる。 |
 | `--path <name>` | ドキュメントの絶対パスを1行で出力する。ファイル読み取りツールへの入力に適する。 |
 | `--list [<category>]` | 同梱されたすべてのドキュメントの表（名前＋絶対パス）。`manual`または`handbook`で絞り込める。 |
 
@@ -877,9 +877,8 @@ rigor show-bleedingedge [--config PATH] [--format text|json]
 | `plugin-api-surface` | severity | プラグインソース（`Rigor::Plugin::Base`を継承するクラス）において、`Rigor::Plugin`インターフェイス値（フックの`scope`、`scope.environment`など）に対するインターフェイスが宣言していないメンバーへの呼び出しが`plugin.api-surface`（`warning`）として報告されます。 |
 | `discovery-seeded-mutation-sites` | behaviour | [`rigor coverage --protection --mutation`](../15-type-protection-coverage/)が、ティア1がすでに使っているのと同じクロスファイルのプロジェクトディスカバリーに対して計測します —— サイトを選ぶときも、破壊が捕捉されたかを判定するときも —— そのため*兄弟*ファイルで宣言されたプロジェクトクラスへの呼び出しが、捨てられる代わりに計測され、そこでの破壊が実際に捕捉されうるようになります。**分母にサイトを足すので、報告される有効性比率が動きます** —— 採用前に、CIで固定している`--threshold`と突き合わせて確認してください。 |
 | `dependent-closure-kill-oracle` | behaviour | [`rigor coverage --protection --mutation`](../15-type-protection-coverage/)が、破壊を捕捉されたとみなす条件を、ミューテーションされたファイル**またはそれに依存するファイル**のどこかに診断が現れることに広げます（従来はミューテーションされたファイル内のみ）—— メソッドの戻り値の変更が、エラーがその呼び出し元に現れたときに捕捉としてカウントされます。キルを**足す**ことしかできないので比率は上がるか変わらないかのどちらかです。ミュータント1つあたりの実時間コストが約3分の1増え、これを有効にして計測した比率は、無効で計測したものとは比較できません。 |
-| `effects-on-by-default` | behaviour | `.rigor.yml`に[`effects:`](../03-configuration/#エフェクトラベル)キーをまったく持たないプロジェクトを、`effects: {}`と書いたかのように扱う —— [エフェクト収集](../03-configuration/#エフェクトラベル)、`rigor effects`動詞群のキャッシュ共有、そして`effects.check`が、すべてのサブキーをデフォルトのままオンになる。`effects: false`と明示的に書けば依然としてオプトアウトになる。次のメジャーではなく**v0.5.0で卒業予定**（[ADR-103](../../adr/103-effect-labels/) § WD15、§ WD18によりv0.4.0から移動）—— 下記の一般的なv1.0.0メジャー限定のケイデンスに先立つ、この機能に固有のオーナー裁定。 |
 
-フィーチャーが**卒業**する —— メジャーでデフォルトになる（[ADR-50](../../adr/50-release-engineering-and-stability-strategy/) § WD7）—— と、キューのリストを離れて`Graduated`の下に現れます。これは`bleeding_edge:`でそれを名指ししてももう何も起きないことの確認です: その挙動は全員に対して有効になっています。何も卒業していない間、このセクションは現れません。`--format json`では同じ情報が`graduated`配列であり、`overlay`（キューに積まれたすべてのフィーチャー。それぞれ`kind`付き）・`active`・`unknown_selected`と並びます。
+フィーチャーが**卒業**する —— メジャーでデフォルトになる（[ADR-50](../../adr/50-release-engineering-and-stability-strategy/) § WD7）—— と、キューのリストを離れて`Graduated`の下に現れます。これは`bleeding_edge:`でそれを名指ししてももう何も起きないことの確認です: その挙動は全員に対して有効になっています。何も卒業していない間、このセクションは現れません。これまでの卒業済み: v0.5.0での`effects-on-by-default` —— [`effects:`](../03-configuration/#エフェクトラベル)キーを持たない設定でもエフェクトを収集します（[ADR-103](../../adr/103-effect-labels/) § WD15、§ WD18によりv0.4.0から移動）。`--format json`では同じ情報が`graduated`配列であり、`overlay`（キューに積まれたすべてのフィーチャー。それぞれ`kind`付き）・`active`・`unknown_selected`と並びます。
 
 ## `rigor doctor`
 
@@ -983,7 +982,7 @@ rigor help --format=json    # すべてのコマンド、そのフラグとフ�
 | `NO_COLOR` | 色付き出力を無効化する（`rigor annotate`が尊重する;`--no-color`も同じ）。 |
 | `RIGOR_CI_DETECT=0` | CI自動検出をオフにする。`--no-ci-detect`と同じ。[CIでのRigor実行 § 自動検出](../11-ci/)を参照。 |
 | `RIGOR_RACTOR_WORKERS=N` | 並列解析のワーカー数。優先順位ではCLIフラグと設定キーの間に位置する: `--workers=N` > `RIGOR_RACTOR_WORKERS` > `parallel.workers:` > `0`（逐次）。 |
-| `RIGOR_POOL_BACKEND=ractor` | アクティブなforkベースのプールの代わりに、（デフォルトでオフの）Ractorワーカープールに戻す（[ADR-15](../../adr/15-ractor-concurrency/)）。非ゼロのワーカー数のときのみ関係する;サポートされるバックエンドはforkプールである。 |
+| `RIGOR_POOL_BACKEND=ractor` | アクティブなforkベースのプールの代わりに、（デフォルトでオフの）Ractorワーカープールに戻す（[ADR-15](../../adr/15-ractor-concurrency/)）。非ゼロのワーカー数のとき、かつエフェクトを収集せず`--incremental`でもない実行に対してのみ関係する: それらはファイルごとに記録を行い常にforkプールを使用するため、エフェクトがデフォルトでオンになったv0.5.0以降、この変数は`effects: false`の下でのみ適用される。サポートされるバックエンドはforkプールである。 |
 | `RIGOR_LSP_POOL_MIN_BATCH=N` | [`rigor lsp`](#rigor-lsp)のバッチが、インプロセスで実行されるのではなくワーカープールへ解析をディスパッチされるために運ばなければならない最小のバッファ数（デフォルト`16`）。プロジェクトのファイルごとの解析が十分に高価で、プーリングがより早く見合うなら下げる。 |
 | `RIGOR_PLUGIN_ISOLATION=none\|process\|ruby_box` | プラグインがターゲットライブラリへ行う直接呼び出しをどう隔離するか。`plugins_isolation:`設定キーをオーバーライドします。デフォルトは`process`。[プラグインの使用 § 隔離戦略](../07-plugins/)を参照。`RIGOR_BOX`は`ruby_box`のレガシーエイリアス。 |
 | `RIGOR_STRICT_VALIDATION=1` | 1回の実行に対してフルコンテンツのキャッシュ検証を強制する（`cache.validation: digest`と同じで、それより優先する）——各ファイルのstatメタデータを信用する代わりに、その内容を毎回再ハッシュする。ファイルシステムのタイムスタンプやinode番号が信用できない場合に使用する。[キャッシュ § ファイルの変更確認方法](../12-caching/)を参照。 |

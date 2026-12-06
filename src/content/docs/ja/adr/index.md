@@ -3,8 +3,8 @@ title: "アーキテクチャ決定記録"
 description: "rigortype/rigor docs/adr/README.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/adr/README.md"
 sourcePath: "docs/adr/README.md"
-sourceSha: "bd3e8f3f9fcd85a4cbe84568ace425f2bd67eedd5d820cede240993d75238ef8"
-sourceCommit: "362d9cd493f2da6b2bf99c162570ac4340c36004"
+sourceSha: "07f739ff61f0bc4abd4ec50ace5578aaf2f30e1273eb6d275ea08469929f2a2d"
+sourceCommit: "386dbefb78394afe8be1bc8af033dce7b64106ba"
 sourceDate: "2026-11-12T08:14:41+09:00"
 translationStatus: "translated"
 sidebar:
@@ -143,7 +143,7 @@ sidebar:
 | ADR-115 | [piによるマルチモデルエージェントハーネス（自社ソフトウェア第一）](115-pi-multi-model-harness/) | Accepted, 2026-12-02 |
 | ADR-116 | [エンジンのホットファイルの再構築: 増加する種類は1回宣言し、各走査は1回巡回する](116-hot-file-restructuring/) | Accepted, 2026-09-23; ADR-53を部分的に置き換え |
 | ADR-117 | [標準ストリーム: イディオムによって型付けされ、ランタイム契約によってチェックされる](117-standard-streams-typed-by-idiom/) | Accepted, 2026-09-26; ADR-47およびADR-101を部分的に置き換え |
-| ADR-119 | [発見ファクトの確実性、解決チェーン上の候補セット読み取り](119-discovery-fact-certainty/) | Accepted, 2026-10-01 |
+| ADR-119 | [発見ファクトの確実性、解決チェーン上の候補セット読み取り](119-discovery-fact-certainty/) | Accepted, 2026-10-01; ADR-137により部分的に置き換え |
 | ADR-120 | [デフォルトのローカル`check`ルートとしての`--incremental`](120-incremental-by-default/) | Accepted, 2026-12-02 |
 | ADR-121 | [Rubyのrefinementを通じた呼び出しの型付け、および`Proc#refined`](121-ruby-refinement-typing/) | Accepted, 2026-10-09 |
 | ADR-122 | [精度単調なRBSリファインメントとレイアウト安定なコード生成](122-precision-monotonic-rbs-refinement/) | Accepted, 2026-12-02 |
@@ -159,7 +159,10 @@ sidebar:
 | ADR-132 | [すべての解析のための単一のリフレクティブ呼び出しビュー](132-reflective-call-view/) | Accepted, 2026-11-12 |
 | ADR-133 | [現在形は状態の所有者に属する: ADRのステータスはその決定とポインタである](133-adr-status-decision-and-pointers/) | Accepted, 2026-12-02; ADR-49およびADR-97を部分的に置き換え |
 | ADR-134 | [単一の読み取り台帳: ファクト行、ワールド差分、読み取り内容から決まる再利用](134-read-ledger/) | Accepted, 2026-12-02; ADR-46を部分的に置き換え |
+| ADR-135 | [コンテンツファクトの正の証明: ミュータブル値フロア](135-mutable-value-floor/) | Accepted, 2026-12-04; ADR-138により部分的に置き換え |
 | ADR-136 | [参照検索とリネームは単一の名前台帳を読み、台帳が閉じていなければリネームを拒否する](136-references-and-rename/) | Accepted, 2026-12-02 |
+| ADR-137 | [定義チャンネルはサーフェス書き込みであり、単一の位置規則で読み取られる](137-surface-writes/) | Accepted, 2026-12-06; ADR-119を部分的に置き換え |
+| ADR-138 | [プロジェクトコードが実行されうる場所: 単一の実行点述語と単一の遅延本体エントリー規則](138-run-points-and-deferred-entry/) | Accepted, 2026-12-06; ADR-135を部分的に置き換え |
 
 ## 取り下げられた番号
 

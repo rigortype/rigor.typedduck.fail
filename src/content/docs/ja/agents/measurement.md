@@ -3,8 +3,8 @@ title: "Rigorの測定"
 description: "rigortype/rigor docs/agents/measurement.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/agents/measurement.md"
 sourcePath: "docs/agents/measurement.md"
-sourceSha: "38f2f7631d0bf9398fdcde4bc19290e67e6f53ccd3de1063dbc4f88f53ff3a4e"
-sourceCommit: "362d9cd493f2da6b2bf99c162570ac4340c36004"
+sourceSha: "d61f3af3948ef8ead26303e58f1b0bfd6083cb7c6f8402666593176132b086ab"
+sourceCommit: "386dbefb78394afe8be1bc8af033dce7b64106ba"
 sourceDate: "2026-11-14T04:00:31+09:00"
 translationStatus: "translated"
 sidebar:
@@ -49,6 +49,12 @@ worktreeから実行する場合は、その`vendor/bundle`が存在するよう
 
 `tool/typing_census.rb --base REV --head REV --corpus-dir DIR [--target PATH]... [--classes REGEX] [--json FILE]`は各エンジンを丸ごとアーカイブし、ユーザーメソッドのラング（`CallLadder::UserMethod.infer`、またはADR-116 WD12のスライスS6より前のエンジンでは`ExpressionTyper#try_user_method_inference`）にモジュールをprependした新規プロセス（`rigor check --no-cache --workers 0`）でそれぞれを実行して、baseが少なくとも1回型付けしheadが一度も型付けしなかった（class, method）ペアを、両側の型付けされた呼び出しと型付けされなかった呼び出しの合計とともに出力します。これはエンジンの独自のスコープから取得された、インスタンス型付けサイトに対するADR-119 WD7（f）の「`Dynamic`と答える読み取りのセンサス」です。重いジョブであるため、`bundle exec`で1回に1つずつ実行してください。
 
+## サーフェス書き込みセンサス
+
+`tool/surface_write_census.rb [--rows] [--json FILE] PROJECT_DIR...`は、チェックアウトのメソッドテーブルまたは祖先リストを書き込みうる箇所を、そのターゲットとペイロードについてテキストが述べる内容別にカウントします（[ADR-137](../../adr/137-surface-writes/)）。Prismでパースしエンジンを実行しないため、サーベイのチェックアウトをその場で読み取り、重いジョブではありません。「このチャンネルはどれほど一般的か」には答えますが、「Rigorは何を答えるか」には決して答えません: そのクラスはセンサス自身の粗い分類でありエンジンが記録する行ではなく、定数はプロジェクト自身の宣言に対するサフィックスで解決されます。`--rows`は上限なしで箇所を列挙します。
+
+ADR-137の数値（7,227箇所、うち26箇所が8つのチェックアウトにおける`top × every`）は、2026-12-06のコンサルテーションが実行した34個のサーベイチェックアウト（その日チェックアウトされていたリビジョン）に対するものです: alba、concurrent-ruby、conference-app、dependabot-core、erubi、faraday、haml、hamlit、herb、jbuilder、kaminari、kramdown、liquid、mail、marcel、mastodon、net-ssh、oj、pages、parser、protobuf、pycall、rbnacl、redmine、rgl、rubocop-ast、slim、sponsor-app、spree、swapmyvote、tdiary-core、textbringer、typelizer、およびyard。サーベイディレクトリにはコンサルテーションが実行しなかったものがさらに14個ありました: 最大の2つ（gitlab、rails）、アルゴリズムおよびベンチマーク集（Algorithms-and-Data-Structures-in-Ruby、Data-Structures-and-Algorithms-in-Ruby、JSONSerializerBenchmarks、Ruby、ac-library-rb、algorithms）、ならびにhexlet-basics、mangrove、numo-narray、ox、protobufable、およびstrapです。全48個ではツールは38,073箇所をカウントし、そのうち27,922箇所がgitlabのものなので、チェックアウトのリストなしで引用された数値はほとんど意味をなしません。
+
 ## 嘘をつくプローブ
 
 - **実行結果キャッシュ（ADR-45）が未解析の結果を提供する**。プローブは0.2秒で「No diagnostics」と読み取り、バグが修正されたように見えます。判定を行う際は`--no-cache`を使用してください。疑わしいほど高速な実時間はその兆候です。`coverage --protection`にはキャッシュフラグはありませんが、依然としてターゲットの`.rigor/cache`を読み取るため、A/Bプロテクション実行の間でそれをクリアしてください。
@@ -90,13 +96,17 @@ Rubyに真実を尋ねるハーネスは、各行のプログラムをCRuby（�
 
 ハーネスは互いに分離されたままです;それぞれが独自の観測対象をテストします。共通しているのは`spec/support/oracle_rows.rb`です。ハーネスは自身の行とそのピン留めされた状態を`spec/fixtures/oracle_rows/<harness>.yml`に保持し、`OracleRows.load_harness`でそれらを読み込み、そのspecは両方の実行に対してすべてのピンを証明します。ヘルパーは、状態が他の綴りで書かれた行、`spec/fixtures/oracle_rows/registry.yml`がオープンとして保持していないissueを名指しする`stale`行、およびレジストリが列挙していないルールを名指しする`withheld`行を失敗させます。ハーネスspecは自身が実行されたことも証明しなければなりません: すなわち、ウィットネスがプログラムの末尾に到達したこと、エンジンがファイルを解析したこと（報告しなければならないセンチネル）、および各`stale`行が実際に食い違っていることです。最初の採用例である`spec/integration/mut_soundness_matrix_spec.rb`（135-M0）がそれぞれを示しています。`withheld`行のルールはその行のルートによる帰属であり、レジストリのリストに対してのみ検査されます: どのルールが答えをフロアしたかをエンジンに尋ねるハーネスはありません。
 
+1つのハーネスはRubyに尋ねつつ、その行を別の場所に保持しています: `spec/integration/optimistic_doubt_matrix_spec.rb`（#3773 S1）は、実際のミス時のCRubyおよびエンジンの下でキャリアごとにプログラムを実行し、「flip these when」コメントの下にグループ化して、スペック自体にセルごとの文字を独自の5つの状態（held、leak、proof、over-declined、blind）でピン留めしています。これは`spec/fixtures/oracle_rows/`の外部かつ下記の公開カウントの外部にあり、そこでのleakは`stale(#N)`に対応します。
+
+正しいプログラムのハーネスは、すべての指摘を食い違いとして読み取ります。ポジティブコントロールも保持するハーネスはそうできません: `spec/integration/run_point_matrix_spec.rb`（ADR-138 R0）は各指摘をウィットネス（`spec/support/run_point_matrix.rb`）に対して判定するため、Rubyがその指摘を確認したときに`sound`行が発火することがあり、そのような行は`control: must-report`とマークされて、エンジンが沈黙すると失敗します。
+
 レジストリは「このissueはオープンである」ことのネットワーク不要なコピーであるため、最新に保つ必要があります:
 
 - `spec/tool/oracle_rows_spec.rb`は、どの`stale`行も引用していないピン留め済みissueや、どの行も名指ししていない列挙済みルールがあると失敗するため、行を`sound`に反転させるPRはそのissueも一緒に落とします;
 - `registry.yml`がピン留めするissueをクローズするPRは、`tool/oracle_rows.rb --check-issues`を実行し、同じPR内でそれを引用する行をピン留めし直します;
 - 別の理由（重複、再スコープ）でクローズされたissueは、もはやオープンではないピン留め済みissueを残します。`nix develop --command ruby tool/oracle_rows.rb --check-issues`はすべてのピン留め済みissueについて`gh`に問い合わせ、クローズされたものとそれを引用する行を名指しして1で終了します: 各行を現在そのメカニズムを追跡しているオープンなissueへ付け替えるか、該当するものがないコンテンツファクト行については#601へ付け替えてください。
 
-**公開される集計**。`ruby tool/oracle_rows.rb`は、ピン留めされた状態を状態別・ハーネス別のMarkdownテーブルとして出力します。何も実行はしません: CIがすべてのピンを保持しているため、集計値は真実です。リリース準備ではこれを`--check-issues`付きで実行し、そのテーブルをリリースPRの本文に載せるため（[`rigor-release-prep`](https://github.com/rigortype/rigor/blob/master/.claude/skills/rigor-release-prep/SKILL.md)）、各リリースは偽陽性コーパスを状態別・ハーネス別の1つの数値として述べます。
+**公開される集計**。`ruby tool/oracle_rows.rb`は、ピン留めされた状態を状態別・ハーネス別のMarkdownテーブルとして出力します。何も実行はしません: CIがすべてのピンを保持しているため、集計値は真実です。リリース準備ではこれを`--check-issues`付きで実行し、そのテーブルをリリースPRの本文に載せるため（[`rigor-release-prep`](https://github.com/rigortype/rigor/blob/master/.claude/skills/rigor-release-prep/SKILL.md)）、各リリースは偽陽性コーパスを状態別・ハーネス別の1つの数値として述べます。合計はRubyプログラムのみをカウントします: ファイルがCRuby以外の`witness`を名指しするハーネス（`slot-landing-sites`、その行は`SlotLanding`カーネルと比較されるエンジンサイト）は、合計の後の独立した行に出力され、合計には加算されません。
 
 ## サイレントに誤った答えを返すシェルコマンド
 

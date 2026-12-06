@@ -1,0 +1,79 @@
+---
+title: "Rigorのアップグレード: やるべきこと"
+description: "rigortype/rigor docs/UPGRADE.mdの翻訳です。"
+editUrl: "https://github.com/rigortype/rigor/edit/master/docs/UPGRADE.md"
+sourcePath: "docs/UPGRADE.md"
+sourceSha: "3d6ec714297ac4a82da209ad4bb29ae13c89077437302e54572c76e260702bef"
+sourceCommit: "386dbefb78394afe8be1bc8af033dce7b64106ba"
+translationStatus: "translated"
+sidebar:
+  order: 9050
+---
+
+すでにRigorを使っている人とAIエージェント向けの手順書です。このページには現在の手順と習慣のみを記載しています。削除されたものはGit履歴に残ります。過去の版を読むには、GitHubでそのリリースのタグの`docs/UPGRADE.md`を開いてください。これが初版です。
+
+バージョンをスキップしますか？ 新しい版では古い版にあった手順が省かれているため、現在のバージョンより後の各版と、それらのバージョンの**Upgrade note**エントリーもあわせて読んでください。`rigor docs upgrade`はインストールされているRigorの版を表示します。より新しい版はGitHubで参照してください。
+
+エージェントへ: グローバル設定の変更、何かのアンインストール、またはプロジェクトが選択するRubyの変更を行う前に必ず確認してください。
+
+## 一度だけ行うこと: プロジェクトがRigorをどう取得しているか確認する
+
+プロジェクトの`Gemfile`、`mise.toml`、`.tool-versions`、CIワークフロー、`.github/rigor/`を確認し、`which -a rigor`を実行してください。
+
+| 見つかったもの | やるべきこと |
+| --- | --- |
+| アプリケーションの`Gemfile`内の`rigortype` | プロジェクトのRubyの下で`bundle remove rigortype`を実行して`Gemfile.lock`からも削除し、その後ピン留め（下記）する。 |
+| `gem:rigortype`行があり、プロジェクトのRubyが4.0ではない | その行を削除し、[ピン留めバンドル（pinned bundle）](../manual/01-installation/#secondary--a-pinned-bundle)を使う。 |
+| グローバルインストールのみ（`mise use -g`、マシン上の`gem install`） | プロジェクトごとにピン留めし、ピンが動作することを確認してから、グローバルのものを削除する。 |
+| リリースタグなしの`nix run`または`nix profile install` | バージョンを指定する: `nix run github:rigortype/rigor/v0.4.9#rigor -- check`。 |
+| CIが`gem install rigortype`を実行している、またはバージョンなしのイメージタグを使っている | バージョンを指定する: `gem install rigortype -v 0.4.9`。 |
+| `.github/rigor/Gemfile.lock`、またはRuby 4.0上のプロジェクトにおけるピン留め済み`gem:rigortype` | 変更不要。 |
+
+ピン留めするには: Ruby 4.0とmiseを使うプロジェクトでは`mise use --pin gem:rigortype@0.4.9`を実行し、それ以外の場合は[ピン留めバンドル](../manual/01-installation/#secondary--a-pinned-bundle)を作成します。
+
+## 次の習慣を改める
+
+| 従来のやり方 | これからのやり方 |
+| --- | --- |
+| すべてのプロジェクト用にRigorを一度だけインストールする | 各プロジェクトの傍らにバージョンをコミットする。グローバルインストールはCIジョブとコンテナ向け。 |
+| 別のRubyを使うプロジェクトで`mise use ruby@4.0`を実行する | プロジェクトのRubyには触れず、ピン留めバンドルを使う。 |
+| ピン留めバンドルのあるプロジェクトで`rigor`と入力する | プロジェクトルートから下記のコマンドを実行する。 |
+| エディタ、MCPクライアント、フック、スクリプトを素の`rigor`に向ける | プロジェクトのピン留め済みコマンドに向ける。 |
+| バージョンを無指定のままにする（`latest`、素の`gem install`） | 使いたいバージョンを調べ、記録し、コミットの中で更新する。 |
+
+## Rigorを実行する
+
+ピン留めバンドルを使う場合、プロジェクトルートから次を実行します:
+
+```sh
+BUNDLE_GEMFILE=.github/rigor/Gemfile mise exec ruby@4.0 -- bundle exec rigor check
+```
+
+新しいマシン上、または`mise prune`の後は、先にインストールします:
+
+```sh
+mise install ruby@4.0
+BUNDLE_GEMFILE=.github/rigor/Gemfile mise exec ruby@4.0 -- bundle install
+```
+
+miseでピン留めされたRuby 4.0上のプロジェクトでは`rigor check`を実行します。多くのエージェントシェルのようにmiseが有効化されていない環境では、`mise exec -- rigor check`を実行します。
+
+asdfまたはrbenvを使う場合は、このページのコマンド内の`mise exec ruby@4.0 --`の代わりに`ASDF_RUBY_VERSION=<a 4.0.x>`または`RBENV_VERSION=<a 4.0.x>`を書き、`mise install ruby@4.0`の代わりに`asdf install ruby <a 4.0.x>`または`rbenv install <a 4.0.x>`でそのRubyをインストールしてください。
+
+## ピン留めされたバージョンをアップグレードする
+
+1. 通過するすべてのバージョンについて、[changelog](https://github.com/rigortype/rigor/blob/master/CHANGELOG.md)の**Upgrade note**エントリーを読む。
+2. ピンを更新する。ピン留めバンドルの場合:
+
+   ```sh
+   BUNDLE_GEMFILE=.github/rigor/Gemfile mise exec ruby@4.0 -- bundle update rigortype
+   ```
+
+   Ruby 4.0上のプロジェクトにおけるmiseピンの場合、`X.Y.Z`を新しいバージョンに置き換える:
+
+   ```sh
+   mise use --pin gem:rigortype@X.Y.Z
+   ```
+
+3. CI、イメージタグ、またはNixリリースタグが指定しているバージョンを一致するように変更する。
+4. ピン留めコマンド経由で`rigor check`を実行し、ノートで求められた変更とともにピンをコミットする。

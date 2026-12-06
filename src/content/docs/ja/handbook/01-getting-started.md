@@ -3,8 +3,8 @@ title: "はじめに"
 description: "rigortype/rigor docs/handbook/01-getting-started.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/handbook/01-getting-started.md"
 sourcePath: "docs/handbook/01-getting-started.md"
-sourceSha: "2a1548453b4e680c5435f1d33d75570906bc833d54856a2372786ff38d5360fa"
-sourceCommit: "543cb31f361057b3e6021301e40b3d9dc7eb2f63"
+sourceSha: "ae3f4d8b2fe58ebac7455c23029d26eebd78c909de0f7ccc228ea9938f29119d"
+sourceCommit: "386dbefb78394afe8be1bc8af033dce7b64106ba"
 sourceDate: "2026-11-07T17:28:44+09:00"
 translationStatus: "translated"
 sidebar:
@@ -40,14 +40,21 @@ https://raw.githubusercontent.com/rigortype/rigor/refs/heads/master/docs/install
 
 ### 手動パス: mise
 
-自分でセットアップを進めたいなら、推奨のランタイムバージョンマネージャーは[`mise`](https://mise.jdx.dev/)で、Ruby 4.0とRigorの両方をプロビジョニングします:
+[`mise`](https://mise.jdx.dev/)がインストールされている環境で、プロジェクトのRubyや設定を変更せずにRigorを試すには次のようにします:
 
 ```sh
-mise use ruby@4.0
-mise use gem:rigortype
+mise install ruby@4.0
+MISE_RUBY_VERSION=4.0 mise x ruby@4.0 gem:rigortype@0.4.9 -- rigor check
 ```
 
-miseがシェルでアクティベートされていると、`rigor`が`PATH`上に置かれます。gemの名前は`rigortype`です（`rigor`という名前はRubyGemsで取得済みでした）;インストールされる実行ファイルは`rigor`です。すでにRuby 4.0があるなら、`gem install rigortype`でも動きます。プロジェクトのbundleに`rbs`がリストされている場合、`gem:rigortype`が`PATH`に配置する`rbs`がそれをシャドウする可能性があります; [インストールガイドの`rbs`シャドウに関する注記](../../install/#ケースa--miseが利用可能推奨)を参照してください。
+すでにRuby 4.0で動作しているプロジェクトにそのまま残すには次のようにします:
+
+```sh
+mise use ruby@4.0               # プロジェクトがすでに4.0を選択している場合はスキップ
+mise use --pin gem:rigortype
+```
+
+miseがシェルでアクティベートされていると、`rigor`が`PATH`上に置かれます。gemの名前は`rigortype`です（`rigor`という名前はRubyGemsで取得済みでした）;インストールされる実行ファイルは`rigor`です。それ以外のRubyを使っているプロジェクトは、代わりに[ピン留めされたバンドル](../../manual/01-installation/#セカンダリ--ピン留めされたバンドル)をコミットします。プロジェクトのbundleに`rbs`がリストされている場合、`gem:rigortype`が`PATH`に配置する`rbs`がそれをシャドウする可能性があります; [インストールガイドの`rbs`シャドウに関する注記](../../install/#ケースa--miseが利用可能推奨)を参照してください。
 
 シェルアクティベーションとshims、`asdf`、コンテナ内開発については[Rigorのインストール](../../manual/01-installation/)を、継続的インテグレーションについては[CIでのRigor実行](../../manual/11-ci/)を参照してください。
 

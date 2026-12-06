@@ -3,8 +3,8 @@ title: "#143 定義ジャンプ: ディスカバリーファクト上の射影�
 description: "Imported from rigortype/rigor docs/notes/20261202-v050-design-definition.md."
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/notes/20261202-v050-design-definition.md"
 sourcePath: "docs/notes/20261202-v050-design-definition.md"
-sourceSha: "ef5f1f43cbaf3bd4fa747d8db47b3067e6cf8da53cdde9797ff2a4b3dd984215"
-sourceCommit: "362d9cd493f2da6b2bf99c162570ac4340c36004"
+sourceSha: "3fb74099a0b0ab7d57922a7aff14853b568bde9c69532797609d7da3390f6e87"
+sourceCommit: "386dbefb78394afe8be1bc8af033dce7b64106ba"
 translationStatus: "translated"
 sidebar:
   order: 20267202
@@ -30,7 +30,7 @@ sidebar:
 
 1. **定義ジャンプ（definition）は、Issue本文が求める常設のシンボルインデックスではなく、リクエストのディスカバリーフォールドとdefハンドル上の射影である**。何も永続化されない。
 2. **定義ジャンプは閉じていない（not closed）候補集合に対しても回答する**（以下のリスト規則に従い、リストまたは単一の場所として）。closedのみでは、mastodon上のプロジェクト定義self呼び出しの79%、redmine上の26%にしか回答できない。
-3. **名前空間リストに上限を設けない**。 123ファイルで宣言された名前空間（`Redmine`）は123箇所を回答する。
+3. **名前空間リストに上限を設けない**。123ファイルで宣言された名前空間（`Redmine`）は123箇所を回答する。
 
 これらは着地時にinternal-specの該当節とADR-119改訂に記録される予定である。#143をv0.5.0に配置するロードマップは[ホライゾンノート](../20261202-v050-design-horizon/)にある。
 
@@ -38,7 +38,7 @@ sidebar:
 
 - `textDocument/definition`を、[ADR-119](../../adr/119-discovery-fact-certainty/)の解決チェーン上の**候補集合読み取り**、**`Reflection::DefinitionSites`**（宣言ファイル内のバイト範囲へのキー）、およびローカル・構文・型付きの3レーンを持つ**`DefinitionProvider`**から構築する。
 - 新しいADRは作成しない。プロバイダは`docs/internal-spec/language-server.md`の1節とし、読み取りはADR-119への日付付き改訂とする。「永続化された位置インデックスを持たない」ことはMUST NOTとして拘束される却下された代替案である。インデックスは1,367ファイルのプロジェクトでリクエストあたり2–8 msを節約しうるが、フォールドがリクエストの95–98%を占め、バッファ自身の宣言を供給するためインデックスでフォールドをスキップすることはできない。
-- **`known`と`closed`は異なるファクト（fact）である**。 `known`はADR-119の判定であり変更しない。`closed?`は、テイント（taint）がなく、その名前のブロック定義や帰属不明定義がない`known`である。レッドチームは構築したプログラム上で`Known`が誤りうることを示したが、redmine上ではRubyがチェックできたすべてのclosedキーで正しかった（391件中391件、誤り0件）。
+- **`known`と`closed`は異なるファクト（fact）である**。`known`はADR-119の判定であり変更しない。`closed?`は、テイント（taint）がなく、その名前のブロック定義や帰属不明定義がない`known`である。レッドチームは構築したプログラム上で`Known`が誤りうることを示したが、redmine上ではRubyがチェックできたすべてのclosedキーで正しかった（391件中391件、誤り0件）。
 - レッドチームの4つの攻撃ファミリーのうち3つは、ディスカバリーテーブルがすでに保持しているファクト（フック定義エントリー、object-extendedマーク、削除エントリー、遅延def行）によって閉じられる。4つ目はモジュール本体上の1つの構文テストを必要とする。ルールのモデル上では、モデル化された21のレッドチーム行のうち18行がRubyのサイトを含むリストまたは拒否となり、3行が誤った単一回答のまま残り、既知の限界として明記される。
 - 修正は実コード上でほぼ無償である。redmineの47件とmastodonの16件のself呼び出しが単一回答からリストに変わり、26件がメンバーサイト着地まで拒否となり、37件が`closed`を失う。
 
@@ -109,6 +109,9 @@ E10、E11、E13（サイトなし寄与者、2つのdefテーブル、レイテ�
 >   `refined`、`site_unrecoverable`、`target_moved`、`rbs_site_unavailable`、`generated`。
 > - `textDocument/definition`は位置リクエストであり、リクエストスコープ内で実行される。
 > - メソッドの回答は、レシーバーの静的クラスに対するものである。暗黙のself呼び出しでは、そのクラスは囲む`def`のオーナーであり、インクルーダーやサブクラスがオーバーライド（override）する`def`は回答の一部ではない。
+>
+>   *2026-12-05改訂（superseded）*（F-11がRedmineのself呼び出しの中に37件の誤った単一箇所を発見したことを受けた、[#3701](https://github.com/rigortype/rigor/pull/3701)に関するコーディネーターの裁定）: サブクラス、インクルーダー、またはエクステンダーがそのメソッドをオーバーライドしうる場合、回答はそのオーバーライドを列挙するか、集合が開いている場合は拒否する。
+>   [`language-server.md`](../../internal-spec/language-server/) §「Overrides」が拘束力を持つ。
 >
 > ### 位置
 >
@@ -217,9 +220,9 @@ def candidate_set(scope, class_name, method_name, side, from: 0)
 - **S0のハザード**。特異クラス側では、存在の回答が`module_function`メソッドのエクステンダーのコピーで停止し、エクステンダーをオーナーとして名指しする可能性がある（E16）。`resolve`はdefテーブル内のフォールドコピーを読み飛ばす（`definer_resolution.rb:135-147` [V]）。`:site`の回答もメソッドテーブル内で同じことを行わなければならない。
 - **concernシェイプの根本原因**はチェーンにあり、チェーンがconcern形状のプロジェクトモジュールを外部として保持してしまっている。そこで修正すればmastodonの319件の呼び出しが`known`になる。エンジンのIssueとして起票済み。
 
-**フォールドビュー、サイト、プロバイダ**。 `DiscoverySeed.fold_for_buffer`は`Fold = Data.define(:tables, :bundles, :renames)`を返し、`tables_for_buffer`はその`.tables`になる。バンドルが全体として公開されるのは、#2730が`superclasses`、`includes`、`prepends`、`extends`スロットから逆祖先をフォールドするためである（`scope_indexer.rb:6578-6587` [V]）。`DefinitionSites`は`Site = Data.define(:path, :digest, :range, :selection, :mechanism)`を返す。あるキーの寄与者は、コンパクトヘッダーのリネーム後にバンドルの`methods`テーブルがそのキーを保持しているファイルである。`def`サイトはバンドル行`[node_id, name, fingerprint, nesting]`（`scope_indexer.rb:6616-6622` [V]）であり、ヘッダーサイトは`ClassDeclarations.collect_class_decls`から、メンバーサイトは唯一の新しい認識器である1つの`DeclarationWalk`コレクター（パリティゲートで保持）から取得する。キャッシュは持たない: 1つのリクエストは1〜54ファイルを各約1 msで読み取る[P]。プロバイダはカーソル下のトークンを分類し、1つのメソッド`scope_index_for(path, entry)`を通じてスコープインデックスに到達するため、ADR-134の位置インデックスキャッシュ（[インクリメンタルノート](../20261202-v050-design-incremental/)を参照）はそのメソッドの本体だけを置き換えればよく、他は何も変更しない。`textDocument/definition`は`Loop::POSITION_REQUESTS`（`loop.rb:41-44` [V]）に加わる。`SymbolId`は[ADR-46](../../adr/46-incremental-dependency-graph/)がシンボルを綴るのと同じように綴られる。
+**フォールドビュー、サイト、プロバイダ**。`DiscoverySeed.fold_for_buffer`は`Fold = Data.define(:tables, :bundles, :renames)`を返し、`tables_for_buffer`はその`.tables`になる。バンドルが全体として公開されるのは、#2730が`superclasses`、`includes`、`prepends`、`extends`スロットから逆祖先をフォールドするためである（`scope_indexer.rb:6578-6587` [V]）。`DefinitionSites`は`Site = Data.define(:path, :digest, :range, :selection, :mechanism)`を返す。あるキーの寄与者は、コンパクトヘッダーのリネーム後にバンドルの`methods`テーブルがそのキーを保持しているファイルである。`def`サイトはバンドル行`[node_id, name, fingerprint, nesting]`（`scope_indexer.rb:6616-6622` [V]）であり、ヘッダーサイトは`ClassDeclarations.collect_class_decls`から、メンバーサイトは唯一の新しい認識器である1つの`DeclarationWalk`コレクター（パリティゲートで保持）から取得する。キャッシュは持たない: 1つのリクエストは1〜54ファイルを各約1 msで読み取る[P]。プロバイダはカーソル下のトークンを分類し、1つのメソッド`scope_index_for(path, entry)`を通じてスコープインデックスに到達するため、ADR-134の位置インデックスキャッシュ（[インクリメンタルノート](../20261202-v050-design-incremental/)を参照）はそのメソッドの本体だけを置き換えればよく、他は何も変更しない。`textDocument/definition`は`Loop::POSITION_REQUESTS`（`loop.rb:41-44` [V]）に加わる。`SymbolId`は[ADR-46](../../adr/46-incremental-dependency-graph/)がシンボルを綴るのと同じように綴られる。
 
-**証人（witness）**。 `spec/integration/definition_witness_spec.rb`は各フィクスチャを子Rubyで実行する。`def`、`attr_*`、および`define_method`については、回答はRubyの位置を含むか`null`でなければならない（MUST）。エイリアス、Forwardableデリゲーター、およびStructメンバーについては、Rubyは別の位置を報告するか何も報告しないため、フィクスチャが期待される行をマークし、Rubyがオーナーをアサートする。モジュールのself呼び出しは、何もオーバーライドしない無名インクルーダーを通じて問い合わせる。フィクスチャは`contains`、`exact`、理由付きの`refuse`、または限界付きの`residual`のいずれかであり、`residual`への追加はレビュー対象の変更とする。シード: 既存の解決チェーンおよび定義者解決の証人フィクスチャ、フィクスチャA–G、レッドチームフィクスチャ、2つのファイルで定義されたメソッド（Paperclip形状）、およびクラスがextendする`module_function`モジュール。`g1`、`r3b`、およびプラグインなしの`mp`は`residual`である。
+**証人（witness）**。`spec/integration/definition_witness_spec.rb`は各フィクスチャを子Rubyで実行する。`def`、`attr_*`、および`define_method`については、回答はRubyの位置を含むか`null`でなければならない（MUST）。エイリアス、Forwardableデリゲーター、およびStructメンバーについては、Rubyは別の位置を報告するか何も報告しないため、フィクスチャが期待される行をマークし、Rubyがオーナーをアサートする。モジュールのself呼び出しは、何もオーバーライドしない無名インクルーダーを通じて問い合わせる。フィクスチャは`contains`、`exact`、理由付きの`refuse`、または限界付きの`residual`のいずれかであり、`residual`への追加はレビュー対象の変更とする。シード: 既存の解決チェーンおよび定義者解決の証人フィクスチャ、フィクスチャA–G、レッドチームフィクスチャ、2つのファイルで定義されたメソッド（Paperclip形状）、およびクラスがextendする`module_function`モジュール。`g1`、`r3b`、およびプラグインなしの`mp`は`residual`である。
 
 **レイテンシ**。ウォールタイムはゲートしない。スパイ（spy）を設ける: ローカルはフォールドを実行せず、構文ターゲットは型付けせず、型付きターゲットは`scope_index_for`を1回だけ呼び出す。ウォーム目標: ローカルp50 ≤ 10 ms、構文フォールド + 15 ms（mastodon p95 142–181 ms）、型付き ホバー + 15 ms。
 
@@ -237,13 +240,13 @@ def candidate_set(scope, class_name, method_name, side, from: 0)
 >
 > **却下**。レシーバークラス自身上の定義者に対してインスタンス側のマークを解除すること: マークはprependもカバーしており、フックのミックスイン呼び出しはフックのモジュールにファイルされている。
 >
-> **変更なし**。 `settle`、関連性規則、および既存のすべての質問の回答。
+> **変更なし**。`settle`、関連性規則、および既存のすべての質問の回答。
 
 ## #2730（提案ADR-136）への影響
 
 #2730は[リネームノート](../20261202-v050-design-rename/)に記録されている。最初の統合では`closed`を編集のゲートにするよう指示したが、レッドチームは集合が`Known`でありながら単一回答がRubyの呼び出すものと異なる10個のフィクスチャを発見した。
 
-- **C1. `Known`は証拠であり、証明ではない**。 ADR-136は規則を「読み取りがclosedである、ゆえにファミリーは完全である」と表現してはならない。その「候補集合がclosedである場合に限り拘束される」（WD3）および「リネームはclosedの場合にのみ進行する」（WD8）は、自身の拒否条件の1つとして`Reflection.method_definers(...).closed?`を読む。
+- **C1. `Known`は証拠であり、証明ではない**。ADR-136は規則を「読み取りがclosedである、ゆえにファミリーは完全である」と表現してはならない。その「候補集合がclosedである場合に限り拘束される」（WD3）および「リネームはclosedの場合にのみ進行する」（WD8）は、自身の拒否条件の1つとして`Reflection.method_definers(...).closed?`を読む。
 - **C2. 各反例は名前付きの理由で拒否され、そのフィクスチャはリネームのmust-not-breakコーパスに含まれる**。
 
 | フィクスチャ | `Known`が誤りである理由 | リネーム設計での扱い |
@@ -253,7 +256,7 @@ def candidate_set(scope, class_name, method_name, side, from: 0)
 | `h5`, `h6`, `ty2` (`extend`) | フックがヘルパーや`define_singleton_method`経由でミックスインする、メソッド内でオブジェクトがextendされる | カバー済み: WD3のオープンなインクルーダー集合 |
 | `D8`, `g1` | `def`の後の削除、無名の外部ミックスイン | カバー済み: `surface.open` |
 | `es` | `extend self`が両サイドを1つのファミリーに入れる | カバー済み: WD2の両サイドファミリー |
-| `r3b` | プロジェクトエントリーが再オープンされたライブラリモジュールである | **カバー外**。 `definer.library-owned`はオーナーのみを読む。Q9′がロックファイルスキャンでファクトを供給できるか計測する |
+| `r3b` | プロジェクトエントリーが再オープンされたライブラリモジュールである | **カバー外**。`definer.library-owned`はオーナーのみを読む。Q9′がロックファイルスキャンでファクトを供給できるか計測する |
 | `mp` | ライブラリがシグネチャなしでコアモジュールにパッチを当てている | プラグインまたはRBSがあれば`external.declares`、そうでなければ明記された残余（residual） |
 
 - **C3.**依存関係スキャンなしの`r3b`とプラグインなしの`mp`はテーブルからは拒否できない。メンテナーが提示したv0.6でのリネームの条件「実装された述語に対する第2回レッドチームでHighの破壊が見つからないこと」は、これら2つを事前に明記した上で解釈しなければ満たすことができない。
@@ -290,11 +293,11 @@ def candidate_set(scope, class_name, method_name, side, from: 0)
 
 ## リスク
 
-- **v2ルールに関するすべてがモデルである**。 2つのプローブが`candidate_set`をモデル化し、重複する箇所で一致している。S0のゲートが最初の実テストとなる（Q12）。
+- **v2ルールに関するすべてがモデルである**。2つのプローブが`candidate_set`をモデル化し、重複する箇所で一致している。S0のゲートが最初の実テストとなる（Q12）。
 - **3つの誤った単一回答が残る**: `g1`、`r3b`、プラグインなしの`mp`。もしQ1が実コード上で最初のものを発見した場合、集合不明マークの背後にあるヒットは拒否しなければならなくなり、mastodonで225件、redmineで16件の呼び出しに影響する。
-- **オラクルを持つのは1つのRailsアプリケーションのみ**。 Mastodonの未記録モジュールはRailsの生成するルートヘルパー（`app/helpers/routing_helper.rb:9-10` [V]）であり、どのプロジェクトテーブルも列挙できない。明示的レシーバーにはオラクルがなく（Q11）、誤ったレシーバー型は確信を持って誤ったジャンプを行ってしまう。
-- **チェーン上のフックが集合を開くようになる**。 not-closedなredmine呼び出し2,586件のうち2,584件がフックの下にある。計測されたコストは31呼び出しだが、モジュール間で名前が広く共有されている場所ではさらに増える。S3のセンサスがこれを報告する。
-- **保守的な拒否**。 `mail`と`concurrent-ruby`の条件付き`def`はS6まで拒否される（Q13）。ヒットより前にincludeされた単なる定数のみのモジュールはconcernシェイプテストに失敗する。
+- **オラクルを持つのは1つのRailsアプリケーションのみ**。Mastodonの未記録モジュールはRailsの生成するルートヘルパー（`app/helpers/routing_helper.rb:9-10` [V]）であり、どのプロジェクトテーブルも列挙できない。明示的レシーバーにはオラクルがなく（Q11）、誤ったレシーバー型は確信を持って誤ったジャンプを行ってしまう。
+- **チェーン上のフックが集合を開くようになる**。not-closedなredmine呼び出し2,586件のうち2,584件がフックの下にある。計測されたコストは31呼び出しだが、モジュール間で名前が広く共有されている場所ではさらに増える。S3のセンサスがこれを報告する。
+- **保守的な拒否**。`mail`と`concurrent-ruby`の条件付き`def`はS6まで拒否される（Q13）。ヒットより前にincludeされた単なる定数のみのモジュールはconcernシェイプテストに失敗する。
 - **帰属不明ルールは名前によるプロジェクト全体対象**: `Class.new`ブロック内の迷子の`def initialize`が1つあると、すべての`initialize`回答に加わってしまう。
 - **マクロファミリーは手付かず**。クラス本体内の`delegate :greet`はテーブルがそう示さなくても`greet`を定義し、集合は`Known`になる。これはテーブルがマクロ宣言メソッドを記録するまで`closed?`が意味しうる範囲を制限する。
 - **型なしコードでは型付きレーンはほとんど拒否する**（parserの`default.rb`における明示的レシーバー呼び出しの75%が`Dynamic`レシーバーを持つ[P]）。マニュアルでその理由を説明する必要がある。
@@ -390,7 +393,7 @@ mastodonの76個の名前付きオーナーなし`def`行のうち、75個は同
 
 29行のうち21行がモデル化された: 18行がRubyのサイトを含むリストまたは拒否となり、3行が誤ったまま残った（`g1`、`r3b`、プラグインなしの`mp`）。他の8行はモデルがカバーしないレーンまたはスペックの規則である。レッドチームはパラメータまたはローカル変数上のすべてのミックスイン呼び出しを記録する新しいプロジェクト全体ファクトも提案したが、残余は3つのコーパスで0件、0件、約5件しか発生しないため（E22）、v2では代わりに既存のフックエントリーを読む。
 
-**安全な回答が存在したにもかかわらず拒否されたもの**。 `extend`ターゲットがチェーン上にあるフック（`KSH.build`）: 計測、Q3。`HELPER = Polite; include HELPER`: エンジンIssue 4。クラスの`def`内の`super`（`candidate_set(from: index + 1)`。モジュールの`def`は拒否）: S7。`_1`と`it`（それらの宣言ブロック）: S7。何らかの拒否下にある`def`名: 取り込み済み。すべての外部がRBS既知である順序のみマーク下のヒットなし: S5に取り込み済み。`def_delegators`: S6。証人規則「Rubyの位置を含まなければならない（MUST）」はエイリアス、標準ライブラリ生成デリゲーター（`forwardable.rb:228`）、およびStructメンバー（`nil`）の正しい回答でも失敗したため、v2ではメカニズムごとに分けた。
+**安全な回答が存在したにもかかわらず拒否されたもの**。`extend`ターゲットがチェーン上にあるフック（`KSH.build`）: 計測、Q3。`HELPER = Polite; include HELPER`: エンジンIssue 4。クラスの`def`内の`super`（`candidate_set(from: index + 1)`。モジュールの`def`は拒否）: S7。`_1`と`it`（それらの宣言ブロック）: S7。何らかの拒否下にある`def`名: 取り込み済み。すべての外部がRBS既知である順序のみマーク下のヒットなし: S5に取り込み済み。`def_delegators`: S6。証人規則「Rubyの位置を含まなければならない（MUST）」はエイリアス、標準ライブラリ生成デリゲーター（`forwardable.rb:228`）、およびStructメンバー（`nil`）の正しい回答でも失敗したため、v2ではメカニズムごとに分けた。
 
 **ファイルごとフォールドのシェイプが発生する頻度**（`vendor/`をスキップしたPrismのみの走査）。
 

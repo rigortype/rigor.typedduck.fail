@@ -3,9 +3,9 @@ title: "Rigorのインストール — AIエージェント向け手順"
 description: "rigortype/rigor docs/install.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/install.md"
 sourcePath: "docs/install.md"
-sourceSha: "208857e4cb05b4d450967f47a3e8e974145d6abdce9431537a33d2f0e66925b2"
-sourceCommit: "4e0f2ee3ddb31c8789824069b3beaea80fec9875"
-sourceDate: "2026-11-07T16:46:32+09:00"
+sourceSha: "cf2dc9a1b0ae058573cacdd6c64391ac73b609d46c9566e52b2eea377e77020e"
+sourceCommit: "386dbefb78394afe8be1bc8af033dce7b64106ba"
+sourceDate: "2026-12-05T17:38:32+09:00"
 translationStatus: "translated"
 sidebar:
   order: 9050
@@ -17,13 +17,23 @@ sidebar:
 
 **Rigorをプロジェクトの`Gemfile`に追加しないでください**——Rigorはライブラリではなく、スタンドアロンツールです。
 
+プロジェクトやマシンですでにRigorを使用している場合は、まず[UPGRADE.md](../upgrade/)を読んでください。既存セットアップで変更すべき内容が記載されています。
+
 **すでにマシン上にあるものではなく、最新リリースをインストールしてください**。すでにPATHにある`rigor`や、古いリリースに解決されるバージョンマネージャーは、途中で処理を切り上げる理由にはなりません。Rigorは急速に変化しており、このガイドが引き渡す各種スキルは最新リリース向けに記述されています。ステップ1で最新バージョンを調べ、ステップ2でインストールし、ステップ3で検証します。
 
 ---
 
 ## ステップ1 — 環境の検出
 
-次のチェックを実行し、どのツールが利用可能かを確認してください。
+まず**プロジェクトが**使用するRubyを特定します。`.ruby-version`、`.tool-versions`、`mise.toml`（または`.mise.toml`）、`Gemfile`の`ruby`行、`.github/workflows/`内の`ruby-version:`を確認してください。これによりRigorのピン留め方法が決まります:
+
+- **プロジェクトがすでにRuby 4.0を使用している** → 下のケースA、B、Cのいずれか。
+- **プロジェクトがそれ以外のRubyを使用している** → ケースP。`mise use ruby@4.0`など、プロジェクトのRuby選択を変更するコマンドは一切実行しないでください。それでもユーザーが変更を望む場合は、どのバージョンを置き換えるかを先に伝えてください。
+- **いずれのファイルにもRubyが指定されていない** → プロジェクトがどのRubyで動作しているかユーザーに尋ねてください。`ruby = "4.0"`を記録すると共同作業者全員が4.0に移行することになるため、ユーザーが同意した場合にのみケースAを使い、それ以外はケースPを使ってください。
+
+`.github/rigor/Gemfile.lock`がすでに存在する場合は、Rigorはすでにピン留めされています。ケースPの「すでにピン留め済み」の段落にスキップしてください。
+
+次に、以下のチェックを実行し、どのツールが利用可能かを確認してください。
 
 ```sh
 which mise    # 推奨——ステップ2Aを参照
@@ -43,11 +53,62 @@ curl -fsS https://rubygems.org/api/v1/versions/rigortype/latest.json
 
 `<LATEST>`より古い既存の`rigor`がある場合でも、ステップ2をそのまま進めてください。ユーザーに現在のバージョンとインストールするバージョンを伝えます。
 
-その後、**最初に**一致するケースに進んでください。
+その後、最初のチェックで案内された場合はケースPに進み、そうでなければ**最初に**一致するケースに進んでください。
 
 ---
 
 ## ステップ2 — Ruby 4.0とRigorのインストール
+
+### ケースP — 独自のバンドルにRigorをピン留めする
+
+**すでにピン留め済み**（`.github/rigor/Gemfile.lock`が存在する）場合: ファイルを再作成しないでください。下のコマンドを実行し、lockfileが指定するバージョンでステップ3へ進んでください。`<LATEST>`より古い場合はアップグレード（同じプレフィックスの下で`bundle update rigortype`）を提案してください。厳密なバージョンをピン留めする`Gemfile`（`gem "rigortype", "= X.Y.Z"`）はリリースから取得したものです。その場合は代わりに下記のように`<LATEST>`のファイルを取得してアップグレードしてください。
+
+それ以外の場合は、`.github/rigor/`に独自のバンドルとしてRigorをピン留めします。これによりアプリケーションの`Gemfile`には一切入らず、プロジェクトのRubyにも手を触れずに済みます。
+
+**`<LATEST>`リリースに独自のlockfileが同梱されている場合**（v0.5.0以降のリリース）、どのマシンでもそのリリースがインストールされたときと同じ依存バージョンを得られるよう、そこからインストールします。同梱されている場合、以下は0で終了します:
+
+```sh
+curl -fsIL -o /dev/null https://github.com/rigortype/rigor/releases/download/v<LATEST>/rigortype-<LATEST>.Gemfile.lock
+```
+
+続いてリリースの`Gemfile`、lockfile、チェックサムを取得して検証し、最初の2つを`.github/rigor/`に配置します。チェックで`OK`以外が報告された場合は停止して報告してください。
+
+```sh
+mkdir -p .github/rigor && cd .github/rigor
+base=https://github.com/rigortype/rigor/releases/download/v<LATEST>
+for f in Gemfile Gemfile.lock SHA256SUMS; do curl -fsSLO "$base/rigortype-<LATEST>.$f"; done
+shasum -a 256 -c rigortype-<LATEST>.SHA256SUMS   # またはsha256sum -c
+mv rigortype-<LATEST>.Gemfile Gemfile
+mv rigortype-<LATEST>.Gemfile.lock Gemfile.lock
+rm rigortype-<LATEST>.SHA256SUMS
+cd -
+```
+
+下のコマンドの`bundle install`行の先頭に`BUNDLE_FROZEN=true`を付けてインストールしてください。
+
+それ以外の場合は、`.github/rigor/Gemfile`を作成し、制約に`<LATEST>`の最初の2要素を記述します（正確なバージョンはlockfileに記録されます）:
+
+```ruby
+source "https://rubygems.org"
+ruby ">= 4.0.0", "< 4.1"
+gem "rigortype", "~> 0.4"
+```
+
+コマンドラインでRuby 4.0を選択してインストールします:
+
+```sh
+mise install ruby@4.0
+BUNDLE_GEMFILE=.github/rigor/Gemfile mise exec ruby@4.0 -- bundle install
+BUNDLE_GEMFILE=.github/rigor/Gemfile mise exec ruby@4.0 -- bundle exec rigor --version
+```
+
+asdfを使う場合は、1行目の代わりに4.0.xをインストールし（`asdf install ruby latest:4.0`）、他の2行の`mise exec ruby@4.0 --`の代わりに`ASDF_RUBY_VERSION=<that version>`を先頭に付けてください。rbenvを使う場合は、1行目の代わりに`rbenv install -l`から4.0.xをインストールし、`RBENV_VERSION=<that version>`をプレフィックスとして使ってください。いずれもない場合はケースDに従ってmiseをインストールしてください。`Gemfile`と`Gemfile.lock`をコミットします。
+
+代わりにプロジェクトのmise設定に`gem:rigortype`行でピン留めしないでください。その行はRubyを記録しないため、チームメイトの`mise install`がそれで失敗します。プロジェクトにすでにある場合はユーザーに伝え、このバンドルが動作した後に削除することを提案してください。miseでは、設定ファイルがRuby 4.0を選択していないため、`mise prune`がこのバンドルの使うRuby 4.0を削除することがあります。上の最初の2つのコマンドで元に戻せます。
+
+**このガイドの残りの部分やRigorスキルで`rigor`と書かれている箇所では、`BUNDLE_GEMFILE=.github/rigor/Gemfile mise exec ruby@4.0 -- bundle exec rigor`を実行してください**（またはasdf / rbenvの形式）。ユーザーにもこれが実行するコマンドであることを伝えてください。ステップ3へ進みます。
+
+---
 
 ### ケースA — miseが利用可能（推奨）
 
@@ -62,7 +123,7 @@ mise latest gem:rigortype
 
 それが`<LATEST>`より古い場合、miseは新しいリリースを保留しています——通常は`minimum_release_age`隔離（quarantine）によるもので、公開後の一定期間リリースを隠します（このとき`mise ls-remote gem:rigortype`は標準エラー出力に`1 newer gem:rigortype release hidden by minimum_release_age`と警告します）。引数なしの`mise use gem:rigortype`はエラーなしで古いバージョンをインストールしてしまうため、ここでエージェントが意図せず古いRigorを使ってしまう原因になります。この隔離はサプライチェーンの保護機能であるため、独断で回避しないでください。ユーザーに双方のバージョンを伝え、どちらをインストールすべきか尋ねてください。`mise settings get minimum_release_age`を実行すると、それが誰の設定によるものかが分かります。エラー（"not set"）の場合はmiseの組み込みデフォルトが有効であり`<LATEST>`を推奨できます。値が返る場合はユーザー自身が設定したものであるため、それを尊重することを推奨してください。
 
-次に、ユーザーが同意したバージョンを指定してプロジェクトルートで実行します。
+次に、ユーザーが同意したバージョンを指定してプロジェクトルートで実行します（プロジェクトがすでにRuby 4.0を選択している場合、最初のコマンドはスキップしてください）:
 
 ```sh
 mise use ruby@4.0
@@ -99,40 +160,20 @@ export PATH="$HOME/.local/share/mise/shims:$PATH"
 
 ### ケースB — asdfが利用可能
 
-`asdf`はmiseと同じモデルに従いますが、gemバックエンドがないため、Rubyバージョンを設定した後`gem install`でgemをインストールします。
-
-```sh
-asdf install ruby latest:4.0
-asdf local ruby latest:4.0
-gem install rigortype -v <LATEST>
-asdf reshim ruby
-```
-
-確認してください。
-
-```sh
-rigor --version
-```
-
-注意: miseとは異なり、ここでの`gem install`はプロジェクト設定ファイルにバージョンをピン留めしません。プロジェクトごとのピン留めにはmiseへの切り替えを検討してください。詳細は<https://mise.jdx.dev/getting-started.html>を参照。
+asdfにはgemバックエンドがないため、プロジェクトの傍らにRigorバージョンを記録できません。ケースPのバンドル（asdf形式）を使ってピン留めしてください。
 
 ---
 
-### ケースC — Ruby 4.0がすでにPATHにある
+### ケースC — Ruby 4.0がすでにPATHにあり、バージョンマネージャーがない
 
-`ruby --version`が`ruby 4.0.*`と報告する場合は、直接gemをインストールしてください。
+開発マシンでは、`mise install`と`mise exec ruby@4.0 --`プレフィックスなしでケースPのバンドルを使ってRigorをピン留めしてください。この場合、以下の`rigor`は`BUNDLE_GEMFILE=.github/rigor/Gemfile bundle exec rigor`になります。
+
+使い捨て環境（CIジョブ、一時コンテナ）では、バージョンを指定してgemをインストールしてください:
 
 ```sh
 gem install rigortype -v <LATEST>
-```
-
-確認してください。
-
-```sh
 rigor --version
 ```
-
-このアプローチではプロジェクトごとのバージョンピン留めができません。共有コードベースにはバージョンマネージャー（ケースAまたはB）の方が適しています。
 
 ---
 
@@ -147,7 +188,7 @@ rigor --version
 curl https://mise.run | sh
 ```
 
-miseをインストールしてシェルで有効化した後、**ケースA**に戻ってください。
+miseをインストールしてシェルで有効化した後、**ケースA**に戻ってください。プロジェクトが別のRubyを選択している場合は**ケースP**に進んでください。
 
 ---
 
@@ -156,12 +197,12 @@ miseをインストールしてシェルで有効化した後、**ケースA**�
 上記のいずれも環境で実行できない場合は、Dockerコンテナ内でRigorを実行できます。
 
 ```sh
-docker run --rm -v "$(pwd):/app" -w /app ghcr.io/rigortype/rigor:latest rigor check
+docker run --rm -v "$(pwd):/app" -w /app ghcr.io/rigortype/rigor:latest check
 ```
 
 このアプローチはコンテナファイルシステム境界によるオーバーヘッドがあり、エディタLSPとの統合も良くありません。ホスト側のRuby 4.0が本当に利用できない場合（たとえばWSLのないWindows）にのみ使用してください。他のすべての環境ではケースA〜Dを優先してください。
 
-DockerではホストのPATHに`rigor`が存在しないため、ステップ3では代わりにイメージを確認します: `docker run --rm ghcr.io/rigortype/rigor:latest rigor --version`。イメージはRubyGemsより1リリース遅れることがあります。不一致を失敗として扱うのではなく、そのバージョンをユーザーに報告してください。
+DockerではホストのPATHに`rigor`が存在しないため、ステップ3では代わりにイメージを確認します: `docker run --rm ghcr.io/rigortype/rigor:latest --version`。イメージはRubyGemsより1リリース遅れることがあります。不一致を失敗として扱うのではなく、そのバージョンをユーザーに報告してください。
 
 ---
 

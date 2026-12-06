@@ -3,8 +3,8 @@ title: "エフェクトラベル — コードが何を「する」か"
 description: "rigortype/rigor docs/manual/19-effect-labels.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/manual/19-effect-labels.md"
 sourcePath: "docs/manual/19-effect-labels.md"
-sourceSha: "d02e4e39803934a495ca3dd19d35347c7a531a4b30263c4974ce7cb14bd13405"
-sourceCommit: "3cc8382fdae19aa6a60b92ccf6e33530306b4e95"
+sourceSha: "ce3c0199450956731dc8e64fce0221b5535b52ca9c86ce60a480af5c9a960d7f"
+sourceCommit: "386dbefb78394afe8be1bc8af033dce7b64106ba"
 sourceDate: "2026-10-26T02:45:29+09:00"
 translationStatus: "translated"
 sidebar:
@@ -47,7 +47,7 @@ Rigorはエフェクトを実行ごとに一度収集し、それを3つの方�
 | ルート | ラベル | 意味 |
 | --- | --- | --- |
 | `io` | `io`, `io.db`, `io.db.read`, `io.db.write`, `io.db.transaction`, `io.fs`, `io.fs.read`, `io.fs.write`, `io.net`, `io.net.http`, `io.input`, `io.output`, `io.output.stdout`, `io.output.stderr`, `io.output.buffer`, `io.output.header`, `io.ipc`, `io.process`, `io.signal` | プロセスの外にある何か——ファイル、ソケット、データベース、ターミナル、サブプロセス——と話す |
-| `mutate` | `mutate`, `mutate.local`, `mutate.self`, `mutate.instance`, `mutate.static` | 状態をその場で変更する: フレームが確保したオブジェクト（`local`）、レシーバー自身の状態（`self`）、他のオブジェクト（`instance`）、またはクラスレベルの状態（`static`） |
+| `mutate` | `mutate`, `mutate.local`, `mutate.self`, `mutate.self.memo`, `mutate.instance`, `mutate.static` | 状態をその場で変更する: フレームが確保したオブジェクト（`local`）、レシーバー自身の状態（`self`）、レシーバーのivarの1つをメモ化で埋める操作（`self.memo`、`@x \|\|= …`）、他のオブジェクト（`instance`）、またはクラスレベルの状態（`static`） |
 | `nondet` | `nondet`, `nondet.random`, `nondet.time` | 同一の2回の実行の間で異なるものを読む |
 | `global` | `global.read`, `global.write` | プロセス全体の状態——`ENV`・`$stdout`・クラス変数 |
 | `exit` | `exit` | プロセスを終了させうる（`exit`・`abort`） |
@@ -57,7 +57,8 @@ Rigorはエフェクトを実行ごとに一度収集し、それを3つの方�
 
 いま内面化しておくべきことが2つあります。以下のすべてがそれに依存するからです:
 
-- **`mutate.local`は無償です**。メソッド自身が確保し決して外に出さなかったオブジェクトを変更することは、誰も境界を設けるエフェクトではなく、あらゆるエフェクトエンベロープ（effect envelope）がそれを許容します。唯一のラベルが`mutate.local`であるメソッドは純粋メソッドです。
+- **`mutate.local`は無償です**。メソッド自身が確保し決して外に出さなかったオブジェクトを変更することは、誰も境界を設けるエフェクトではなく、あらゆるエフェクトエンベロープ（effect envelope）がそれを許容します。唯一のラベルが`mutate.local`であるメソッドは純粋メソッドです。`Foo.new`が構築したばかりのオブジェクトも同様です: その`#initialize`が`@x`を設定する操作は呼び出し元に`mutate.local`として到達します。コンストラクタが他のオブジェクトに対して行うこと（渡された親に自身を追加するなど）は、そのまま呼び出し元に到達します。
+- **メモ化リーダーはエンベロープの下で純粋のまま保たれます**。`@x ||= expr`（および`@x = expr unless @x`、あるいは`@x = expr`の前にある`return @x if @x`）は`mutate.self.memo`であり、`%a{pure}`を含むあらゆるエンベロープがこれを許容します——メソッドがそのivarを他の方法で書き換えず、かつメモ化されたオブジェクト自体を引き続き変更しない限り（`(@x ||= []) << item`は引き続き報告されます）。`@closed ||= true`のようなフラグはキャッシュではなく状態であり、引き続き報告されます。`expr`が行うことは依然として数えられます: メモ化されたファイル読み込みは引き続き`io.fs.read`です。
 - **プラグインはルートを追加します**。`rails.i18n.translate`・`rails.session.write`・`rails.flash.write`をはじめ`rails.*`の残りはRailsプラグインから来るのであって、出荷されるファイルからではありません。あなた自身のプロジェクトは[`effects.labels:`](../03-configuration/#effect-labels)で好きなルートを開けます。
 
 インストール済みのRigorは、プラグインとあなた自身の`effects.labels:`が開いたものも含めて、この全部を出力できます:
@@ -73,21 +74,21 @@ rigor effects --list-labels
 
 ## オンにする
 
-`.rigor.yml`に1行:
+**v0.5.0**以降、これは既定でオンになっています: `effects:`キーを持たない`.rigor.yml`は次のように振る舞います。
 
 ```yaml
 effects: {}
 ```
 
-ブロックの*存在*がスイッチです;空のハッシュは「すべてのサブキーが既定値」を意味します。他の何も収集をオンにしません——特に、シグネチャ内の`%a{pure}`アノテーションはオンにしません。1つのファイルの1行がプロジェクトのあらゆる実行をより高価にしてはならないからです。アノテーションがありブロックがないプロジェクトは、実行ごとに一度そう告げられます:
+これは「すべてのサブキーが既定値」を意味します。収集・レポート・エンベロープチェックがすべて実行されるため、シグネチャにすでにある`%a{pure}`は、アップグレード後の初回実行からRigorが証明する内容に対してチェックされます。収集は観測的（observational）です: 通常の`rigor check`診断を追加したり削除したりすることは決してなく、新たな指摘はあなた自身が書いた境界からのみ生じます。
 
+これには時間がかかります。プラグインのないプロジェクトでは、収集をオンにすると実行時間が約+8 %、ピークメモリが約+9 %増えます（CIで計測されたMastodon; ADR-103 § WD19）;プラグインがすでにファイルごとにより多くの作業を行っているプロジェクトでは、その割合は小さくなります。それが割に合わない場合は、オプトアウトしてください:
+
+```yaml
+effects: false
 ```
-sig/slug.rbs:2:1: info: Effect annotations (`%a{pure}` / `%a{rigor:v1:effect …}`) are present in your project's signatures, but `.rigor.yml` carries no `effects:` block, so effect collection never runs and nothing checks them — they are documentation, not a contract. Add `effects: {}` to have Rigor prove what your methods do and check these bounds against it (ADR-103); an annotation alone never turns collection on, because that would make one line in one signature file more expensive for every run of the project.
-```
 
-**v0.5.0**からは収集が既定になります: `effects:`キーをまったく持たない設定は`effects: {}`として振る舞い、`effects: false`がオプトアウトの方法になります。それまでは`bleeding_edge: [effects-on-by-default]`でそれをプレビューできます。
-
-これらすべてに1つだけ例外があります: `rigor effects`——素のレポート——は、設定したかどうかにかかわらず暗黙の空ブロックの下で走るので、何かにコミットする前に眺めてみることができます。
+これにより`rigor check`は収集を一切行わない実行とバイト単位で同一になり、アノテーションは再び単なるドキュメントに戻ります。`rigor effects`——素のレポート——は引き続き暗黙の空ブロックの下で実行されるため、再びオプトインすることなく確認できます。エディタは`effects: { lsp: true }`を書かない限りエフェクトを収集しません。
 
 ## レポート
 
@@ -338,7 +339,7 @@ methods:
 
 ```yaml
 # .github/workflows/rigor.yml
-      - run: gem install rigortype
+      - run: gem install rigortype -v 0.4.9
       - run: rigor check
       - run: rigor effects check
 ```
@@ -459,14 +460,13 @@ reach:
 
 ## 診断
 
-4つのルール。3つは`effects:`ブロックを必要とし、4つ目はそれを書いていないと告げるために存在します。既定のテキスト出力はルールIDを出力しません——`--format json`が`rule`フィールドを運び、`rigor explain <rule>`がどのルールについてもカタログエントリーを出力します。
+3つのルールがあり、`effects: false`の下ではすべて沈黙します。4つ目の`effect.annotations-unchecked`は、v0.5.0より前に`effects:`ブロックがないためにアノテーションがチェックされていないことをプロジェクトに伝えていたものですが、廃止され決して発火しません。これを名指しする`disable:`エントリーは引き続きロードされます。既定のテキスト出力はルールIDを出力しません——`--format json`が`rule`フィールドを運び、`rigor explain <rule>`がどのルールについてもカタログエントリーを出力します。
 
 | ルール | 発火条件 | 重大度 |
 | --- | --- | --- |
 | [`effect.envelope-exceeded`](../04-diagnostics/#rule-effect-envelope-exceeded) | メソッドの証明ラベルが、そのメソッド上・そのクラス上・またはスタンザで宣言されたエンベロープにカバーされない | `warning` |
 | [`effect.liskov-widened`](../04-diagnostics/#rule-effect-liskov-widened) | オーバーライドが、オーバーライドするメソッドに書かれたエンベロープから逃れている——実装は継承する境界より純粋であってよく、決して純粋でなくてはならない | `warning` |
 | [`effect.unknown-label`](../04-diagnostics/#rule-effect-unknown-label) | 宣言がレジストリの知らないラベルを名指し、タグ全体が無制限として読まれる | `info` |
-| [`effect.annotations-unchecked`](../04-diagnostics/#rule-effect-annotations-unchecked) | シグネチャがエンベロープを運ぶのに`.rigor.yml`に`effects:`ブロックがない | `info` |
 
 これらは他のルールと同様に、IDによる`disable:`と`severity_overrides:`を受け付けます（[診断](../04-diagnostics/)）。`# rigor:disable`コメントは`.rbs`や`.rigor.yml`からは読まれないので、宣言サイトには`disable:`かベースラインを使ってください。`effects.check: false`を設定すると、最初の3つを黙らせつつレポートとスナップショットを保てます。
 

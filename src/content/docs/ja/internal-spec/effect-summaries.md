@@ -3,8 +3,8 @@ title: "エフェクトサマリー — 収集と伝播"
 description: "rigortype/rigor docs/internal-spec/effect-summaries.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/internal-spec/effect-summaries.md"
 sourcePath: "docs/internal-spec/effect-summaries.md"
-sourceSha: "0632cfb2fca454a6d160eeff216cc117a2019ec6bf86d836798c968030492523"
-sourceCommit: "362d9cd493f2da6b2bf99c162570ac4340c36004"
+sourceSha: "bdfd940fe457412c376b2e3a1e08c39f636c3afd9a720f1e7b52c9fabdc48742"
+sourceCommit: "386dbefb78394afe8be1bc8af033dce7b64106ba"
 sourceDate: "2026-11-12T12:19:03+09:00"
 translationStatus: "translated"
 sidebar:
@@ -28,9 +28,9 @@ sidebar:
 
 ## 有効化
 
-収集は、ロードされた設定が`effects:`ブロックを運ぶとき、そしてそのときに限り走ります——**真偽値ではなく存在**です;`effects: {}`も素の`effects:`キーもどちらもそれを有効にします。`rigor effects`は、プロジェクトの設定をロードし、それがブロックを持たないときは暗黙の空ブロックを適用することで（`Configuration#with_effects_enabled`）、自身の実行のためにそれを有効にします。
+収集は、ロードされた設定に`effects: false`と書かれていない限り走ります——**真偽値ではなく存在**であり、v0.5.0以降はキーが不在の場合`effects: {}`として読まれます（[ADR-103](../../adr/103-effect-labels/) WD15、WD18；`Configuration::DEFAULTS["effects"]`は`{}`であり、ローダーはファイルがそのキーを書いたかどうかを記録するため`Configuration#effects_written?`はデフォルトと書かれたブロックを区別できます）。`effects: {}`も素の`effects:`キーもどちらもそれを有効にします。`rigor lsp`は`Configuration#for_editor`で解析し、ブロックに`lsp: true`と書かれていない限り収集をオフにします。`rigor effects`は、暗黙の空ブロックを適用することで（`Configuration#with_effects_enabled`）、`effects: false`の下でも自身の実行のために有効にします。
 
-他の何も収集をオンにしません。特に、プロジェクトのRBS内の`%a{rigor:v1:effect …}`または`%a{pure}`アノテーションはMUST NOTオンにしてはなりません: アノテーションはプロジェクト全体のコストの崖を作ってはなりません。（そのようなアノテーションを未読として表面化させる`:info`の残余は[#384](https://github.com/rigortype/rigor/issues/384)です。）
+設定以外の何も決めません。特に、プロジェクトのRBS内の`%a{rigor:v1:effect …}`または`%a{pure}`アノテーションは、`effects: false`の下で収集をオンにしてはなりません（MUST NOT）：アノテーションはプロジェクト全体のコストの崖を作ってはなりません。
 
 `Runner`・`WorkerSession`・`PoolCoordinator`はそれぞれ、すでに保持している設定から有効化を導出するので、ワーカーとその親の間でフラグがずれることはありえません。
 
@@ -91,6 +91,7 @@ sidebar:
 | `@@cv`読み取り | `cvar-read` | `global.read` |
 | `@@cv`書き込み | `cvar-write` | `mutate.static` |
 | インスタンスメソッド本体内の`@iv`書き込み | `ivar-write` | `mutate.self` |
+| メモ化形状での同じ書き込み、メソッド内のその`@iv`へのすべての書き込みがその形状を持つとき（`Effects::MemoShape`: `@iv \|\|= …`、`@iv = … unless @iv` / `unless defined?(@iv)`、同じ文リスト内で`return @iv if @iv`の後に`@iv = …`；括弧付きオペランドや値ではなく文であること；リテラル`true` / `false` / `nil`は不可；`instance_variable_set(:@iv, …)`も書き込みと数える；ADR-103 WD20） | `ivar-write` | `mutate.self.memo` |
 | シングルトンメソッド本体内の`@iv`書き込み | `ivar-write` | `mutate.static` |
 | 本体内の`alias` / `undef` | `alias` / `undef` | `mutate.static` |
 | 本体内の`define_method` | `define-method` | `mutate.static` |
@@ -209,7 +210,21 @@ Rubyのコアサーフェスはどんなカタログも完成させられない�
 
 ### ミューテータ集合、参照による
 
-値クラスは`mutators: array | hash | string | set`を名指し、ローダーはそれを`MutationWidening::ARRAY_MUTATORS` / `MutationClassifier::HASH_MUTATORS` / `StringMutation::MUTATORS` / `SetMutation::MUTATORS`へ解決します——`MutationClassifier`が読むものと同じ集合であり、ミューテータリストが二重に保持されることはなく、姿勢の答えが分類器のもの（§所有権）と食い違うことはありません。データファイルはセレクタリストをMUST NOT再び綴ってはなりません;specが両方向の一致を固定します。
+値クラスは`mutators: array | hash | string | set`を名指し、ローダーはそれを`MutationWidening::ARRAY_MUTATORS` / `MutationClassifier::HASH_MUTATORS` / `StringMutation::MUTATORS` / `SetMutation::MUTATORS`へ解決します——`MutationClassifier`が読むものと同じ集合であり、ミューテータリストが二重に保持されることはなく、姿勢の答えが分類器のもの（§所有権）と食い違うことはありません。データファイルはセレクタリストをMUST NOT再び綴ってはなりません;specが両方向の一致を固定します。4つの集合はそれぞれオブジェクトエフェクトテーブル（§オブジェクトエフェクトテーブル）の射影であり、テーブルが返すオブジェクトそのものです。そしてテーブルはカタログより先にロードされます：カタログは自身のファイル以外は開きません（ADR-135 I11）。
+
+## オブジェクトエフェクトテーブル
+
+`Rigor::Effects::ObjectEffects`は`require`されたときに`data/effects/object_effects.yml`を1回ロードし、Rigorの何も`require`しません：これはADR-135 WD3のテーブルであり、コアメソッドがレシーバーに何をするか、その結果は何か、引数に何をするか、ブロックがいつ実行されるかを記述します。`data/builtins`を開くことは決してなく（ADR-103 WD3）、ファイルの欠落や不正な形式は例外を送出します。境界のセレクタリストがそこから定義されるためです。
+
+**行**。（owner, selector）ごとに1行であり、ownerはCRubyでそのメソッドを定義するモジュールです；クラスの行はその`ancestry:`を通じて最も近いものから順にルックアップされるため、`Array#tap`は`Kernel`の行になります。シングルトン側は独立したテーブルです。行の回答はセレクタのすべての形式にわたる結合です。そのファセットと値はデータファイルのヘッダーに列挙されており、行が記述しないファセットは未知であり、行のないセレクタはカタログ化されていません。
+
+**射影**。変更境界のすべてのレガシーセレクタリスト（`lib/rigor/inference/`および`lib/rigor/effects/`のmutator、reader、element-reader、self-returner、keeper、non-escaping-block、opaque-sink定数）は`ObjectEffects.projection(name)`、すなわちファイルの`projections:`に対する名前付きクエリとして定義されます。厳密な射影は、そのクラスの行がクエリに一致するセレクタから`except:`行を除き`plus:`行を加えたものを返します（それぞれレシーバーリストと行の間の不一致とその理由）；`groups`射影のグループはそれぞれが独自のクエリである`sources:`の和集合を取ることができます。キュレーションされた射影は`names:`を返します。これは欠落しても精度のみに影響するリストであり、各名前は`violations:`エントリーが理由を示さない限りそのクエリが成り立たなければならない行です。射影は135-S1（#3559）以前にその定数が保持していた値に135-S2の修正を適用したものを返さなければなりません（MUST）：`spec/rigor/effects/object_effects_projections_spec.rb`がそれぞれを`spec/fixtures/object_effects/legacy_constants.yml`と`spec/fixtures/object_effects/corrections.yml`に対して固定しており、いずれかを動かす変更は振る舞いの変更として、issueと理由とともにそこへ記録されます。135-S1ではなく記述された時点で射影となったリスト（言語サーバーの`InlayHintProvider::Collector::COPYING_CALLS`、#3493）は、着地したときの値でそこに固定されます。
+
+**135-S2の修正（#3719）**。 135-S1はレガシーリストが行と食い違っていた箇所を記録しました；135-S2は1つを除きすべてをCRubyの挙動によって決着させます。`delete_at`はnilリムーバー（`NIL_REMOVERS`）であり、引数と等しい要素を取り除くリムーバー（`delete`、`delete?`）は独自の射影（`ARGUMENT_REMOVERS`）であって引数が`nil`になりうる場合にのみ`nil`を取り除くと読まれます；`flatten!`は値リライター（`VALUE_REWRITING_MUTATORS`、中立：`RewriteMutation.values_mode`がすでにそれを返します）；`Hash#default_proc=`はその引数を保持します（`UnmodelledUse::KEEPERS`、中立）；`Set#delete?`は型保存です（`SelfSubstitute::TYPE_PRESERVING`、中立）。`CalleeWriteCensus::RECEIVER_RESULTS`はArray・Hash・Set・Stringのライターを呼び出し時にレシーバーを広げるミューテータテーブルに委ねられたものとして読み取り、Kernel自身のself-returnerは何を書くかにかかわらず保持するため、`extend`は残り`scrub!`は外れます。ブロックなし形式がレシーバーを保持するEnumeratorを返す構築リーダー（`index`、`find_index`、`map`、`select`、`filter`、`reject`、`sort_by`）は、リテラルブロックまたはSymbolブロック引数を伴う場合にのみリーダーとなります（`ConstructionEscape::BLOCK_READERS`）。`ClosureEscapeAnalyzer::ENUMERABLE_NON_ESCAPING`はブロックを取らない`tally`と、Enumeratorが消費されて初めてブロックが実行される`chunk`ファミリー（#1311）を除外します。残る1つは`except:`のままです：`Array#fill`は`RefinementMutation::EMPTY_PRESERVING`から外れます。自身の書き込みは非空のArrayを空にすることは決してありませんが、そのブロックや`to_int`で変換する引数はプログラムのコードを実行し、それが空にすることができ（`a.fill { a.clear; 0 }`は`a`を空にする）、witnessにはそのコードのリーダーがないためです。
+
+**検査**。 `spec/rigor/effects/object_effects_oracle_spec.rb`は、`spec/support/object_effects_oracle.rb`がサンプルを持つすべての行（4つのクラス、それらがincludeするモジュール、およびブロックリストのInteger・Range・IO行）に対してWD4のオラクルを実行します：フリーズされたレシーバーは`reads`を反証します；レシーバー・引数・ブロック値・または一部と`equal?`な結果はそれを省略した行を反証します；結果からレシーバーへ到達可能なものは`holds_self`のない行を反証します；後から到達可能な引数は`borrowed`を反証します；結果が消費されて初めて実行されたブロックは`immediate`を反証し、レシーバーを`self`として実行されたものは`rebinds_self`について沈黙している行を反証します。オラクルは行を反証するものであり、証明するものは1つもないため、すべての`reads`・`fresh`・`borrowed`・`immediate`の主張はその`samples:`を名指し、スペックはオラクルのサンプルがその行を呼び出したことを検査します。また、すべてのキュレーションされた名前がそのクエリを満たすこと、記録されたすべての乖離が実在することを検証し、行を持たないArray・Hash・Set・Stringのpublicメソッドを出力します。
+
+**テーブルがまだ行わないこと**。どの境界もまだ行を読みません：すべての消費者は射影を読み、それはレガシーリストが返していたものを返します。プロジェクト定義元の下で行を無効化すること（WD4、I7）と行が判定する用途（WD2）は後のスライスです；I7の定義元ルートは健全性マトリクス（`spec/fixtures/oracle_rows/mut_soundness_matrix.yml`）の行です。ソースラチェット（`spec/rigor/effects/object_effects_ratchet_spec.rb`、ADR-135 I3）は、`lib/`内のテーブルのセレクタを2つ以上綴るすべてのリストを固定しているため、テーブル外の新しいリストは失敗します。
 
 ### 引数依存のナローイング
 
@@ -258,7 +273,9 @@ Rubyのコアサーフェスはどんなカタログも完成させられない�
 
 プロジェクト定義に到達しないエッジは、汚染されるのではなく**落とされます**: そのような呼び出しの大半はカタログが行を持たない通常の継承された呼び出しであり、それらを汚染するとビットが情報を運ばなくなります。
 
-- スキャンが読み取れなかった祖先関係は完全に辞退します。`Effects::AncestryRecorder`は3つの形状に対して`FileCollection::OPAQUE_ANCESTOR`（`"<opaque>"`）を記録します: 定数パスではないスーパークラス式（`class K < Struct.new(:a)`、`< Data.define(:a)`、`< DelegateClass(X)`、`< Sequel::Model(:t)`）; **呼び出し値を持つ定数代入**（`Anon = Class.new(Base)`、`Point = Struct.new(:x)`、`Rec = Data.define(:x)`）── これは逆向きに表記された同じ形状であり、これがないと後続の`class Point; …; end`再オープンがスキャンに見えるすべてとなり、クラスは祖先関係が一切ないプロジェクト既知のものとして読まれてしまいます;そして`initialize`をエイリアスするクラス本体（`alias initialize setup`、`alias_method :initialize, :setup`。シンボル表記または文字列表記 ── スキャンはエイリアスをモデル化しません）。このセンチネルはいかなるサマリーキーにも一致しないため、他のすべての走査はそれを跨ぎます;コンストラクタルールはそれを明示的に要求します。ロード時に構築された、またはエイリアスされたコンストラクタは、不在のコンストラクタの対極にあるからです。これは**固着（sticky）**します: 後続の`class Anon < Base`再オープンも、同じクラスの別のファイルでの表記もそれを置き換えることはありません（`FileCollection.merge_all`がそれを保持します）。`Anon = Class.new(Base) { def initialize; … end }`はコンストラクタを、スキャンが囲む名前空間の下にファイリングし`Anon`に帰属させることができないブロック内に置き、かつ回答は実行がどのファイルを最初に読み取るかに依存してはならないからです。`Class.new(Base)`の場合、名前付きスーパークラスがセンチネルの*隣*に記録されるため、サブクラスインデックスは引き続き`Anon`を`Base`の下にファイリングし、`Base`内の`self.class.new`はその下の読み取り不可能なコンストラクタを参照します。これは祖先関係を通じて常に**上方**に、結合が適用される場所ではサブクラスクロージャを通じて**下方**に要求されます ── 自身のコンストラクタが読み取り不可能なサブクラスは結合が見つけることのできないキーであり、結合は非定数レシーバーがそのサブクラスをそもそも構築できる唯一の理由だからです。
+- スキャンが読み取れなかった祖先関係は完全に辞退します。`Effects::AncestryRecorder`は3つの形状に対して`FileCollection::OPAQUE_ANCESTOR`（`"<opaque>"`）を記録します: 定数パスではないスーパークラス式（`class K < Struct.new(:a)`、`< Data.define(:a)`、`< DelegateClass(X)`、`< Sequel::Model(:t)`）; **呼び出し値を持つ定数代入**（`Anon = Class.new(Base)`、`Point = Struct.new(:x)`、`Rec = Data.define(:x)`）── これは逆向きに表記された同じ形状であり、これがないと後続の`class Point; …; end`再オープンがスキャンに見えるすべてとなり、クラスは祖先関係が一切ないプロジェクト既知のものとして読まれてしまいます;そしてインスタンス側の`initialize`をエイリアスするクラス本体（`alias initialize setup`、`alias_method :initialize, :setup`。シンボル表記または文字列表記 ── スキャンはエイリアスをモデル化しません；シングルトンクラスの`initialize`をエイリアスするもの、または構文が配置しないブロック内にあるものは何も記録しません、§ ファイルごとの形とマージ）。このセンチネルはいかなるサマリーキーにも一致しないため、他のすべての走査はそれを跨ぎます;コンストラクタルールはそれを明示的に要求します。ロード時に構築された、またはエイリアスされたコンストラクタは、不在のコンストラクタの対極にあるからです。これは**固着（sticky）**します: 後続の`class Anon < Base`再オープンも、同じクラスの別のファイルでの表記もそれを置き換えることはありません（`FileCollection.merge_all`がそれを保持します）。`Anon = Class.new(Base) { def initialize; … end }`はコンストラクタを、スキャンが囲む名前空間の下にファイリングし`Anon`に帰属させることができないブロック内に置き、かつ回答は実行がどのファイルを最初に読み取るかに依存してはならないからです。`Class.new(Base)`の場合、名前付きスーパークラスがセンチネルの*隣*に記録されるため、サブクラスインデックスは引き続き`Anon`を`Base`の下にファイリングし、`Base`内の`self.class.new`はその下の読み取り不可能なコンストラクタを参照します。これは祖先関係を通じて常に**上方**に、結合が適用される場所ではサブクラスクロージャを通じて**下方**に要求されます ── 自身のコンストラクタが読み取り不可能なサブクラスは結合が見つけることのできないキーであり、結合は非定数レシーバーがそのサブクラスをそもそも構築できる唯一の理由だからです。
+
+**エッジが運ぶもの**（[#409](https://github.com/rigortype/rigor/issues/409)）。`Const.new`エッジが解決する先の`#initialize`は、`new`が割り当てたばかりのオブジェクト上で実行され、呼び出し元がそれを所有しており他の何もそれを見ていません。そのため伝播器はすべてのレーンにおいて、エッジに沿ってその呼び出し先の`mutate.self`を`mutate.local`として読み取ります（`Propagator.localize`）——呼び出し先の`foreign_self`ビットが立っていない限り。このビットは直接サマリーが`ivar-write`構文以外の任意の起点（レシーバー変更、カタログ行、宣言された境界）からの`mutate.self`を運ぶキーにシードされ、別のレシーバー上の呼び出しに沿って`mutate.self`を取ったキーに設定され、暗黙的self、`super`、およびコンストラクタエッジに沿って渡されます；レシーバーなしの`new`はself呼び出しではなくコンストラクタエッジとして数えます。したがって、`mutate.self`が素の`@x = …`代入のみであるコンストラクタだけが局所化されます。`PathFinder`はコンストラクタホップの後に`#initialize`の`ivar-write`起点の先を見るため、メッセージは何が局所化を妨げたかを名指します。これと並んで、直接の原因に`unknown-ownership`を含むキーは、呼び出し先の`mutate.self.memo`を`mutate.self`として受け取ります（`Propagator.unmemo`）。コンストラクタが運ぶそれ以外のすべてのラベル——I/O、変更された引数（`mutate.instance`）、グローバルまたはクラスレベルの書き込み——は変更されずに旅します。リライトが解決した`#initialize`キーのみがこの方法で読まれ、サブクラス自身の`.new`（その`self`はクラス）は決して読まれず、呼び出し元が`new`のみを通じてその`#initialize`に到達するときに限られます：通常のエッジや`super`でも到達する呼び出し元は書かれたとおりのラベルを保ちます。呼び出し先自身の行は、自身の本体内では`self`がレシーバーであるため`mutate.self`を保ちます。パス説明（`rigor effects explain`）はこの再束縛を追跡しません：コンストラクタが寄与する`mutate.local`の起点を見つけることができず、説明からそのラベルを落とします。
 
 走査が`#initialize`を見つけず、祖先関係が**プロジェクトの内部で閉じる**場合 ── 暗黙的または明示的に書かれた`Object` / `BasicObject`に至るまですべてのスーパークラスがプロジェクトが定義するクラスであり、連鎖内のどのクラスも記録されたインスタンス側の`include`を持たない場合 ── コンストラクタは`BasicObject#initialize`であり、そのフットプリントは∅です。その場合、エッジは何にも解決せず、*かつ*呼び出し元は宣言済み（claimed）となります: 呼び出し先は読み取られ、その中に何もないからです。`BasicObject#initialize`に対して**サマリー行が捏造されることはありません**;行を作成すると、プロジェクトが含まない定義についてスナップショット、`rigor effects`、およびpureレポートにプロジェクトのメソッドがリストされてしまうためであり、回答はエッジに属し、それはすでに`owner_resolved?`が問い合わせる対象だからです。プロジェクトを離れる祖先関係 ── gemの基底クラス、またはコレクションが平坦化するためプロジェクトモジュールに帰属させることができない書かれたとおりの候補表記を持つ記録された任意の`include` ── は何にも解決せず、呼び出し元を未宣言とマークし続けます。継承するコンストラクタが本当に読み取られなかったからです。
 
@@ -329,9 +346,9 @@ Rubyのコアサーフェスはどんなカタログも完成させられない�
 
 リーダーはあらゆるレベルでフェイルソフトです: パースできないシグネチャはエンベロープを寄与せず（ローダーがすでにそれを隔離し`rbs.coverage.quarantined-signature`を報告する）、不正なペイロードと`pure`/`effect`の矛盾はスキャンが所有する`RbsExtended::Reporter`に記録され、認識されないラベルは`Effects::Envelope#unknown_labels`に乗ります——タグの完全なトークンリストがその隣の`#declared_labels`にあり、それが診断にリスト全体がこの語彙で書かれたかを問わせるものです。不正なペイロードと認識されないラベルは異なる扱いを持つ異なる状態であり、マージしてはなりません: 前者は文法に違反し、後者はそれに従いました。
 
-### 未知のラベルと残余
+### 未知のラベルと廃止された残余
 
-2つの`:info`診断がエンベロープリーダーの残す継ぎ目を読みます。どちらもエンベロープチェックと同じキャッシュ規則のためにそこで計算され、それぞれが**もう一方**が起きえない実行にゲートされています。
+`effect.unknown-label`はエンベロープリーダーが残す継ぎ目を読みます。エンベロープチェックと同じキャッシュ規則のため、そこで計算されます。
 
 **`effect.unknown-label`**はエンベロープパス、その`effects.check`ゲート、そのプロジェクトのシグネチャの単一走査に乗ります。強制と一緒にすることが要点です: それは宣言が強制を**やめた**ことを報告するので、強制をオンにするスイッチが、強制を正直に保つ診断にとって正しいスイッチです。
 
@@ -341,13 +358,7 @@ Rubyのコアサーフェスはどんなカタログも完成させられない�
 - 位置は宣言であり、`Runner::DeclarationPosition`は`Envelope`の`location`を`[path, line]`に分割するだけです: 再アンカーはすでにリーダーで起きている（§リーダーはパースし…）ので、`.rbs`もrbs-inlineも等しく使える状態で届きます。以前はここでも起きていて、値の下流にあることこそがそれを誤りにしていました——綴りだけを頼りにファイル内の最初の`%a{…}`を取るので、同一の境界を持つ2つのメソッドが1つの行を報告していました。設定値はロケーションをまったく持たず、読み込まれた設定ファイルの`1:1`（読み込まれていないときは`.rigor.yml` — #2742）に着地します。`rbs.coverage.quarantined-signature`の先例です。
 - 抑制コメントは`.rb`ファイルからのみ読まれます。`# rigor:disable`を探すために`.rbs`や`.rigor.yml`をRubyとしてパースするのは、機能を装った嘘でしょう;それらの位置は`disable:`とベースラインで抑制可能です。
 
-**`effect.annotations-unchecked`**は`Runner::EffectAnnotationResidualPass`であり、そのゲートはちょうど補集合——`effects:`ブロックがまったくない——なので、2つのパスのちょうど1つだけが何かを生みえます。それは無償のままでなければならないサーフェス上で走り、それがその予算を固定します:
-
-- エンベロープチェックが使うのと同じ層規則である`Effects::SignatureSources`を再利用するので、残余は何がプロジェクト自身のシグネチャと数えられるかについてチェックと決して食い違えません。
-- 検出は行ごとの`SignatureSources::ANNOTATION_HINT`——`.rbs`テキスト上のルーティング正規表現で、RBSパースも解析もありません。シグネチャツリーのないプロジェクトは何にもマッチしない`Dir.glob`のコストです。
-- 実行が**すでに**解決した仮想RBSを受け取り、決して環境を構築しません。エフェクトオフのパスでの環境構築はプロジェクトが求めていないコストです。「すでに解決した」が何を意味するかがissue #441の全体です: `Runner#@run_environment`はADR-45の結果キャッシュ可能パスによってのみ代入されるので、3リリースの間、`--no-cache`・`--workers N`・`--incremental`の実行は`.rbs`のアノテーションを報告する一方でrbs-inlineコメントとして書かれた同一のものについては沈黙し、既定の実行は両方を報告していました——アノテーションではなくレーンが決めていたのです。今ではすべての解析パスがこの層を`RunSnapshots#effect_annotation_carrier`として持ち出し、`SignatureSources.annotated_carrier`によって最大でも1つの合成バッファ（実行ごとに`:info`1つのパスが使える全部）へ縮約され、収集がオンのときは完全にスキップされます。そこでは`EffectEnvelopePass`がローダーを直接読みます。ランナーは`@run_environment`を優先しスナップショットへフォールバックするので、キャッシュ可能パスはバイト同一です。
-- 報告されないまま残るのは、**1ファイルも**解析しない実行です: ウォームな`--incremental`のヌル再チェックと、エンジンフリーの`RunCacheProbe`ヒット——後者にはrbs-inlineプロジェクトはどのみち到達できません。仮想RBSこそがそのプローブキーをミスさせるものだからです。それらには層を取ってくる環境がなく、`:info`のために1つ構築するのはWD13が拒んだコストです。`.rbs`の層はglobであり、どちらにせよ生き残ります。アドバイザリの`:info`の過少報告はフェイルクワイエットの方向であり、他の何もこのパスに依存しません。両方のキャッシュ同一性は`Rigor::VERSION`をキーにするので、どのアップグレードの後でも最初の実行はコールドな解析する実行です——それがこのパスを移行通知として使えるものにします。
-- 設定ファイルではなく最初のアノテーションに位置づけられます: 修正は設定の編集ですが、不活性なものは作者が書いたものです。そのアノテーションが合成バッファから来たときは、リーダーが使うのと同じ`Effects::InlineAnchor`を通るので、アドバイザリとチェックが1つのアノテーションについて2つの異なる行を名指すことは決してありえません。
+**`effect.annotations-unchecked`**はv0.5.0で廃止されました（[#409](https://github.com/rigortype/rigor/issues/409)）。これは`Runner::EffectAnnotationResidualPass`であり、エンベロープパスの厳密な補集合——`effects:`ブロックがまったくない——にゲートされ、何もチェックしないアノテーションがないかプロジェクト自身のシグネチャを読み取っていました。不在のブロックが収集するようになった以上、そのゲートは意図的なオプトアウトである`effects: false`の下でしか成り立たないため、このパス、すべての解析パスからrbs-inlineの層を持ち出していた実行レベルの`effect_annotation_carrier`ファクト（#441）、およびプローブによるその再現は削除されました。識別子は`CheckRules::ALL_RULES`とルールカタログに残るため、それを名指す`disable:`エントリー、`severity_overrides:`キー、または抑制トークンは引き続き解決されます；何もそれを放出しません。
 
 ### `.rigor.yml`に書かれたエンベロープ
 
@@ -531,7 +542,7 @@ reach:
 
 ### ヘッダーと決定性
 
-ヘッダーは`schema`（この文書の形）、`rigor`（`Rigor::VERSION`）、`vocabulary`（`Registry#vocabulary_version`）、`config_digest`——正規化された`effects:`ブロックのSHA-256、あらゆる深さでキーをソートしJSONとして描画したもので、ダイジェストはブロックが書かれた順序に依存しない——を運びます。4つのいずれかの不一致は**再生成イベント**です: 記録は異なる規則の下で書かれ、2つの側は比較可能ではありません。
+ヘッダーは`schema`（この文書の形）、`rigor`（`Rigor::VERSION`）、`vocabulary`（`Registry#vocabulary_version`）、`config_digest`——正規化された`effects:`ブロックのSHA-256、あらゆる深さでキーをソートしJSONとして描画したもので、ダイジェストはブロックが書かれた順序に依存しない——を運びます。`effects.lsp`は除外されます：これはエディタが収集するかどうかを決めるものであり（`docs/internal-spec/language-server.md` §「Effects in the editor」）、サマリーの意味を変えるものではないため、切り替えてもヘッダーもキャッシュ同一性も動きません。4つのいずれかの不一致は**再生成イベント**です: 記録は異なる規則の下で書かれ、2つの側は比較可能ではありません。
 
 出力は構成上決定的です: キーとラベルはソートされ、タイムスタンプはなく、すべての描画はソートされた`EffectTable`から導出されます。1つのツリー上の2回の`update`と、逐次実行に対するプールされた実行は、バイト同一です。
 
@@ -593,14 +604,9 @@ reach:
 
 ### ブートスリムプローブと2つの帯域外パス
 
-エンベロープの判定とannotations-uncheckedの残余は毎回の実行で再計算され、決して保存されません（§*チェックが走る場所*、およびその`EffectAnnotationResidualPass`内の鏡像）。したがって`analysis.run-diagnostics`は、まさにそれらを運ば**ない**スロットです。`rigor check`のADR-87 WD4プローブは、エンジン——それらを追記したはずのコード——をロードせずにそのスロットを提供します——そのため最初の3リリースの間、プロジェクトが獲得しうるすべての`effect.envelope-exceeded`を、すべてのウォームな実行で、そしてウォームな実行でだけ、落としていました（issue #428）。沈黙は成功と読まれ、マニュアルが推奨するCIセットアップ——ビルド間で`.rigor/cache`をキャッシュする——は、まさに最初のビルドの後チェックが決して走らない構成でした。
+エンベロープの判定は毎回の実行で再計算され、決して保存されません（§*チェックが走る場所*）。したがって`analysis.run-diagnostics`は、まさにそれを運ば**ない**スロットです。`rigor check`のADR-87 WD4プローブは、エンジン——それを追記したはずのコード——をロードせずにそのスロットを提供します——そのため最初の3リリースの間、プロジェクトが獲得しうるすべての`effect.envelope-exceeded`を、すべてのウォームな実行で、そしてウォームな実行でだけ、落としていました（issue #428）。沈黙は成功と読まれ、マニュアルが推奨するCIセットアップ——ビルド間で`.rigor/cache`をキャッシュする——は、まさに最初のビルドの後チェックが決して走らない構成でした。
 
-スロットを提供するプローブはスロットが省くものについて責任を負い、2つのパスは反対の予算に合わせて作られたために反対の答えを得ます:
-
-| パス | エンジンフリーのヒット時 | 理由 |
-| --- | --- | --- |
-| `effect.annotations-unchecked` | プローブがローダーなしで**再現する** | 構造上、`signature_paths:`上のglobと正規表現である。落とされる仮想RBSの層はこのパス自身の文書化されたフェイルクワイエットの方向であり、環境のない実行が決して持たなかった層である。 |
-| `effect.envelope-exceeded` / `effect.liskov-widened` / `effect.unknown-label` | プローブが実行全体を**辞退する** | 伝播されたテーブルとクロスファイル発見テーブルを読む。エンジンフリーの何もそれらを再計算できず、それらなしでスロットを提供することが上記の偽陰性である。 |
+スロットを提供するプローブはスロットが省くものについて責任を負います。`effect.envelope-exceeded`、`effect.liskov-widened`、および`effect.unknown-label`は伝播されたテーブルとクロスファイル発見テーブルを読みます；エンジンフリーの何もそれらを再計算できず、それらなしでスロットを提供することが上記の偽陰性であるため、プローブはそれを獲得しうるプロジェクトに対して実行全体を**辞退**します。（v0.5.0までは2つ目の帯域外パスである廃止された`effect.annotations-unchecked`がglobと正規表現であり、プローブはそれを再現していました。）
 
 辞退は**宣言**から測られます——4つの`effects:`ポリシーリストと、シグネチャツリーがそもそも`ANNOTATION_HINT`のマッチを運ぶかどうか——それらが何と判定するであろうかからは決して測られません。判定こそ、プローブが到達できないものだからです。過剰な辞退が失わせるのは、フルパスが依然として2つのウォームスロットから提供する実行のための高速レーンであり——redmine（347ファイル、1つの`app/helpers/**/*.rb`スタンザ、343件の発見）での計測では、ウォームな実行はコールドの8秒に対して0.25秒→0.93秒になる——過少な辞退がバグです。`effects:`がオンでどこにも宣言のないプロジェクトは高速パスを変わらず保ち、それは[#409](https://github.com/rigortype/rigor/issues/409)の既定オン反転が着地する形でもあります。残余の再現は代わりにすべてのヒットでシグネチャの歩きのコストがかかります: 200の`.rbs`ファイルでは計測不能、2,000で約40ミリ秒です。
 

@@ -3,8 +3,8 @@ title: "エフェクトラベル"
 description: "rigortype/rigor docs/type-specification/effect-labels.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/type-specification/effect-labels.md"
 sourcePath: "docs/type-specification/effect-labels.md"
-sourceSha: "c4897a0843ccb6fc9ba4c0edffc5be1ef0cffea2d904b80966f9acca672506a3"
-sourceCommit: "2d66acadc4b2f6a7bd12f4b731d28b396c355af8"
+sourceSha: "189b6d4b4b46bcc0b00919a9f6113bfaa8e2f60f04670d92698eaf924e4972ee"
+sourceCommit: "386dbefb78394afe8be1bc8af033dce7b64106ba"
 sourceDate: "2026-11-04T22:28:45+09:00"
 translationStatus: "translated"
 sidebar:
@@ -13,7 +13,7 @@ sidebar:
 
 エフェクトラベル（effect label）は、型と並ぶRigorの第2の次元です: メソッドが何を返すかではなく、何を*する*か。この文書はラベル言語——文法、包摂関係、綴りを認識するレジストリ、それらを束縛するエンベロープ構文、そしてエフェクトサマリーの形——について規範的です。収集・伝播・エフェクトスナップショットのファイル契約はアナライザー内部であり、[`effect-summaries.md`](../../internal-spec/effect-summaries/)で仕様化されています;根拠は[ADR-103](../../adr/103-effect-labels/)、その背後の研究は[`docs/design/20260816-effect-labels.md`](../../design/20260816-effect-labels/)です。
 
-この機能全体は**オプトイン**です: ここにあるものは、`.rigor.yml`に`effects:`ブロックを持たないプロジェクトには何の影響も及ぼしません。
+この機能はv0.5.0以降**既定でオン**です（[ADR-103](../../adr/103-effect-labels/) WD15、WD18）: `effects:`キーを持たない`.rigor.yml`は`effects: {}`として振る舞います。ここにあるものは、`.rigor.yml`に`effects: false`と書くプロジェクトには何の影響も及ぼしません。
 
 語彙は兄弟のPHPアナライザーである[Steins](https://github.com/rigortype/steins)と共有されているので、`io.db`を名指すポリシーはPHPサービスに対してもRailsアプリケーションに対しても同じに読めます。
 
@@ -65,7 +65,7 @@ segment = [a-z] [a-z0-9]*
 | --- | --- | --- |
 | 共有ベース | Steinsのv1集合: `exit`・`ffi`・`global.read`・`global.write`・`io`・`io.db`・`io.fs`・`io.fs.read`・`io.fs.write`・`io.input`・`io.ipc`・`io.net`・`io.net.http`・`io.output`・`io.output.buffer`・`io.output.header`・`io.output.stdout`・`io.output.stderr`・`io.process`・`io.signal`・`mutate`・`mutate.local`・`nondet`・`nondet.random`・`nondet.time` | SteinsとRigorが共同で;乖離は出荷前に上流へ提起される |
 | Steins側、ここでは未生成 | `failure`・`failure.environment`・`failure.input`・`failure.resource` | Steins（そのADR-0042）;Steinsに対して書かれたポリシーがここでパースできるように登録されている |
-| Rubyの葉 | `mutate.self`（selfの状態）、`mutate.instance`（selfでもフレーム所有でもないレシーバー）、`mutate.static` | Rigor |
+| Rubyの葉 | `mutate.self`（selfの状態）、`mutate.self.memo`（selfのivarの1つをメモ化で埋める操作、[ADR-103](../../adr/103-effect-labels/) WD20）、`mutate.instance`（selfでもフレーム所有でもないレシーバー）、`mutate.static` | Rigor |
 | 提案中の共有コアの葉 | `io.db.read`・`io.db.write`・`io.db.transaction` | Rigor、Steinsによる採用待ち |
 | アプリケーション意味 | `telemetry`・`email.send`・`job.enqueue`・`cache.read`・`cache.write` | Rigor、Steinsに提案中（[ADR-103](../../adr/103-effect-labels/) WD16）。これらはポリシーが名指し`tolerated:`集合が掴むラベルなので、プロジェクトはそれを書けるようになる前にプラグインを必要としてはならない——だがSteinsはエコシステムラベルを組み込み集合の外に置き、プラグインマニフェストを通じて供給するので、共有された綴りは意図であって、まだ合意ではない |
 
@@ -163,7 +163,7 @@ class UserRepository
 end
 ```
 
-`%a{pure}`が**唯一の**純粋性の綴りです。空のエンベロープとして読まれ、`mutate.local`を許容します——メソッドは自身のフレームが確保し決して逃さないオブジェクトを自由に変更してよいのです。`rigor:v1:pure`は実装されておらず、言語の一部ではありません;[control-flow-analysis.md](../control-flow-analysis/) §純粋性ポリシーは`%a{pure}`を名指します。
+`%a{pure}`が**唯一の**純粋性の綴りです。空のエンベロープとして読まれ、`mutate.local`——メソッドは自身のフレームが確保し決して逃さないオブジェクトを自由に変更してよい——および`mutate.self.memo`——レシーバーのivarの1つを一度だけ埋めるキャッシュ——を許容します。`rigor:v1:pure`は実装されておらず、言語の一部ではありません;[control-flow-analysis.md](../control-flow-analysis/) §純粋性ポリシーは`%a{pure}`を名指します。
 
 1つの宣言上の`%a{pure}`と`%a{rigor:v1:effect …}`は矛盾します;`pure`が勝ち、その競合は既存の`RBS::Extended`の競合チャネルを通じて報告されます。
 
@@ -176,14 +176,15 @@ end
 3つの規則がこれが偽陽性の予算を使うことを防ぎます:
 
 - **宣言レーンと網羅性ビットは読まれません**。すべての呼び出しを解決できなかったサマリーは「これらのエフェクト、そしておそらくそれ以上」と読めます;その*おそらく*は決して発見を生まず、証明されたものは依然として生みます。これは第2の次元に適用された「証明されたとおりに厳格に」（[robustness-principle.md](../robustness-principle/)）です。
-- **`mutate.local`はあらゆるエンベロープに許容されます**。`%a{pure}`も含めて。
+- **`mutate.local`と`mutate.self.memo`はあらゆるエンベロープに許容されます**。`%a{pure}`も含めて、直接的にも呼び出しエッジに沿って呼び出し元に到達する場合も許容されます。`mutate.self.memo`はメモ化の形でのレシーバー自身のインスタンス変数への書き込みであり——`@x ||= expr`、`@x = expr unless @x`（または`unless defined?(@x)`）、あるいは同じ文リスト内で`return @x if @x`（または`if defined?(@x)`）の後に`@x = expr`が続く形——メソッドが引き続き変更・束縛・受け渡しを行う値ではなく、文・メソッドの戻り値・または非変更呼び出し（`freeze`）のレシーバーとしての書き込みであり、その値はリテラルの`true`・`false`・`nil`ではなく、かつメソッド内のそのivarへのすべての書き込み（リテラル名を伴う`instance_variable_set(:@x, …)`を含む）がその形をとるときに限られます（[ADR-103](../../adr/103-effect-labels/) WD20）。メモ化された式が行うことは通常どおりラベル付けされます。このメモ化許容は、所有者が未知のレシーバーを変更するメソッド（`listeners << l`）への呼び出しエッジは越えません: そこではラベルは`mutate.self`としてメソッドに到達します。
+- **`Const.new`が確保するオブジェクトは呼び出し元自身のものです**。`Const.new`エッジに沿って、それが実行する`#initialize`はそのクロージャ内のすべての`mutate.self`が自身の本体・暗黙的selfヘルパー・または`super`による単純なivar代入であるとき、`mutate.self`の代わりに`mutate.local`を寄与します（[#409](https://github.com/rigortype/rigor/issues/409)）。ivarを通じたレシーバーの変更（`@items << self`、ivarが何を保持していても）や、別のレシーバー上の呼び出しに沿ってコンストラクタに到達した`mutate.self`は、呼び出し元のためにコンストラクタの`mutate.self`を保ちます;それが運ぶ他のすべてのラベルは変更されずに呼び出し元に到達します。
 - **`effects.tolerated:`はラベルごとではなく起点ごとに解消します**（§ポリシーによる解消）。チェックが比較する対象は、証明レーン*からポリシーが解消するあらゆる起点バンドルを引いたもの*なので、ポリシーは起点全体を黙らせ、由来がどこであれラベルを黙らせることは決してありません。
 
 境界が認めない証明ラベルは（メソッド,ラベル）ごとに1つの`effect.envelope-exceeded`診断であり、`.rbs`の行ではなく**Rubyの`def`に位置づけられます**——そこが修正の入る場所であり、`# rigor:disable`が読まれる場所です。メソッドがRubyの`def`を持たない場合（クラスレベルの分配で到達される合成された`attr_*`アクセサ）、位置はクラス自身のファイルへフォールバックします。メッセージはラベル、それを証明する起点への最短経路、作者自身の境界の綴り、そしてその境界が書かれた場所を名指します;識別子の分類体系とその重大度は[diagnostic-policy.md](../diagnostic-policy/)です。
 
-「その境界が書かれた場所」とは、作者が持っているファイル内の位置です: シグネチャツリーの宣言なら`.rbs`の行、rbs-inlineのものならそのコメントが載っている`.rb`の行、設定されたものなら`.rigor.yml effects.envelopes[N]`。rbs-inlineのアノテーションは、`.rb`から導出された*合成された*シグネチャの中でリーダーに到達しますが、そこでそれが占める行は決して報告されません——その文書はディスク上に存在せず、ライセンスヘッダーを持つファイルではその番号は著作権表示の中に落ち、そこでは間違っていることが見えることすらありません（[#432](https://github.com/rigortype/rigor/issues/432)）。宣言への参照はメッセージのうち行動につながる半分なので、読者が開いて編集できる行を名指さなければなりません。同じ規則は宣言を描画するあらゆるサーフェスを拘束します: `effect.liskov-widened`・`effect.unknown-label`・`effect.annotations-unchecked`、そして4つすべてのJSONとLSPの描画。
+「その境界が書かれた場所」とは、作者が持っているファイル内の位置です: シグネチャツリーの宣言なら`.rbs`の行、rbs-inlineのものならそのコメントが載っている`.rb`の行、設定されたものなら`.rigor.yml effects.envelopes[N]`。rbs-inlineのアノテーションは、`.rb`から導出された*合成された*シグネチャの中でリーダーに到達しますが、そこでそれが占める行は決して報告されません——その文書はディスク上に存在せず、ライセンスヘッダーを持つファイルではその番号は著作権表示の中に落ち、そこでは間違っていることが見えることすらありません（[#432](https://github.com/rigortype/rigor/issues/432)）。宣言への参照はメッセージのうち行動につながる半分なので、読者が開いて編集できる行を名指さなければなりません。同じ規則は宣言を描画するあらゆるサーフェスを拘束します: `effect.liskov-widened`・`effect.unknown-label`、そして3つすべてのJSONとLSPの描画。
 
-このチェックは、設定が`effects:`ブロックを運び、**かつ**`effects.check`が`false`でないときにのみ走ります;`effects.check`は存在するブロックの下では既定でtrueです。`effects:`ブロックのないプロジェクトでの`%a{pure}`は不活性です——静かな既定サーフェスでそれをチェック済みの契約として読むと、既存のアノテーションが失敗し始めてしまいます（[ADR-50](../../adr/50-release-engineering-and-stability-strategy/) WD1）。
+このチェックは、設定が`effects: false`または`effects.check: false`と書かない限り走ります;`effects.check`は、`effects:`キーが省略された場合を含め既定でtrueです。エディタ（`rigor lsp`）では、エディタはそれなしではエフェクトを収集しないため`effects.lsp: true`も必要です（[ADR-103](../../adr/103-effect-labels/) WD16項目4）。v0.5.0より前では`effects:`ブロックのないプロジェクトでの`%a{pure}`は不活性でした; v0.5.0の既定ではそのような既存のアノテーションがチェック済みの契約になり、その変更はリリースノートで告知されます（[ADR-50](../../adr/50-release-engineering-and-stability-strategy/) WD1、[ADR-103](../../adr/103-effect-labels/) WD15前提条件5）。
 
 ### クラスレベルの分配
 
@@ -313,7 +314,7 @@ effects:
 
 ## 出力
 
-> **執筆時点で実装済み**（[#391](https://github.com/rigortype/rigor/issues/391)）: `rigor sig-gen`は証明レーンから`%a{pure}`を、そして`--effect-envelopes`のもとで`%a{rigor:v1:effect …}`を書き出します。
+> **執筆時点で実装済み**（[#391](https://github.com/rigortype/rigor/issues/391)）: `rigor sig-gen`は証明レーンから`%a{pure}`を、そして`--effect-envelopes`のもとで`%a{rigor:v1:effect …}`を書き出します。これは設定自身が`effects:`ブロックを書いているときにのみ出力します; v0.5.0の既定が省略されたキーを埋めたためだけにオンになっているエフェクトは何も出力しません（[#3666](https://github.com/rigortype/rigor/issues/3666)、[#409](https://github.com/rigortype/rigor/issues/409)）。135-S7は純粋性の判定をどちらの方向にも動かしうるため、それが着地するまでは、明示的にオプトインしたプロジェクトに対してのみアノテーションが書き出されます。
 
 出力はエンベロープチェックの逆であり、同じ非対称性に束縛されます: 厳しすぎるチェックは指摘を生み、寛容すぎる出力は何者も再導出しない契約を書き出します。メソッドに注釈が付与されるのは、以下の条件が**すべて**満たされたときのみであり、ジェネレータはその集合を拡大してはなりません（MUST NOT）:
 
@@ -344,7 +345,7 @@ effects:
 
 この識別子は`effect.liskov-widened`とともにSteinsと共有されています;識別子の分類体系と重大度は[diagnostic-policy.md](../diagnostic-policy/)です。
 
-**`effects:`ブロックのないアノテーション**。エフェクトアノテーションは決して収集をオンにしません——それは1つのシグネチャファイルの1行がプロジェクトのあらゆる実行をより高価にすることを許してしまいます。同様に決して黙って不活性でもありません: 自身のシグネチャが`%a{pure}` / `%a{rigor:v1:effect …}`を運びながら`.rigor.yml`が`effects:`ブロックを運ばないプロジェクトは、実行ごとに1つの`effect.annotations-unchecked` `:info`を、最初のそのようなアノテーションに位置づけて受け取ります。`effects: {}`と`effects: {check: false}`はどちらも意図的な答えであり、それを黙らせます。
+**`effects: false`の下でのアノテーション**。エフェクトアノテーションは決して収集をオンにしません——それは1つのシグネチャファイルの1行がプロジェクトのあらゆる実行をより高価にすることを許してしまいます。したがって`effects: false`の下では、アノテーションはプロジェクト自身の選択によるドキュメントであり、何もそれを報告しません。v0.5.0まで`effects:`ブロックのないプロジェクトでアノテーションを報告していた`effect.annotations-unchecked`は廃止されました: 省略されたブロックは今や収集とチェックを行うため、それが報告していた状態はもはや存在しません。この識別子は既知のまま残るため、これを名指しする`disable:`エントリー・`severity_overrides:`キー・または抑制トークンは引き続き解決されます;どのパスもこれを発行しません。
 
 ## エフェクトスナップショット
 

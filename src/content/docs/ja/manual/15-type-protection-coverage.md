@@ -3,8 +3,8 @@ title: "型保護カバレッジ"
 description: "rigortype/rigor docs/manual/15-type-protection-coverage.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/manual/15-type-protection-coverage.md"
 sourcePath: "docs/manual/15-type-protection-coverage.md"
-sourceSha: "9107b513baa6990c199dfda1d3e63596042275e1c243a7002d0d75e5de8c3745"
-sourceCommit: "db7b23d42e9b47560438b67dfe16d53e03f70575"
+sourceSha: "5c39e28122252603a1b8cd2fa1a252c543b7bd6be43d4c8eb1f7372c5ddaafb3"
+sourceCommit: "386dbefb78394afe8be1bc8af033dce7b64106ba"
 translationStatus: "translated"
 sidebar:
   order: 9015
@@ -158,13 +158,16 @@ rigor coverage --protection --mutation --with-tests --include-dynamic \
 
 `Dynamic`レシーバーの穴について、`rigor coverage --protection`は*なぜ*そのレシーバーが型なしなのか、そして*型で埋められるかどうか*も記録します。そうすれば、効果のある箇所に労力を注げます。各`add_a_type_here`エントリーは2つのフィールドを持ちます:
 
-- **`dynamic_origin`**: その値が動的になった原因。`external_gem_without_rbs`、`framework_dsl_boundary`、`analyzer_budget_cutoff`、`explicit_untyped`、`inferred_return_untyped`、`unsupported_syntax`のいずれかです。
+- **`dynamic_origin`**: その値が動的になった原因。`external_gem_without_rbs`、`framework_dsl_boundary`、`analyzer_budget_cutoff`、`explicit_untyped`、`inferred_return_untyped`、`unsupported_syntax`、`withheld_mutation_floor`（実験的;下記参照）のいずれかです。
 - **`tractability`**: その原因から導かれる対処の軸。
   - **`add_rbs`**: 型で埋められます。RBSをインストールする（`rbs collection install`）、`dependencies.source_inference:`を有効にする、または作成済みの`untyped`シグネチャを絞り込みます。
   - **`enable_plugin`**: フレームワーク／DSLの境界です。手書きの型ではなく、プラグインや[`pre_eval:`](../03-configuration/)を使ってください。
   - **`engine_gap`**: ユーザーの型では埋められません。予算の打ち切り、推論のギャップ（型なしパラメータまたは束縛されていないインスタンス変数——`inferred_return_untyped`）、あるいはRigorがまだモデル化していない構文です。報告してください。
+  - **`withheld`**（実験的）: ギャップではありません。Rigorは精密な答えを持っていましたが、ルールによりそれを採用しませんでした。たとえば、Rigorが追跡できないミューテーションの後にコレクションが保持する漸進的メンバー（`withheld_mutation_floor`）です。型を追加しても報告しても埋めることはできません。Rigorはこの原因をメンバーを構築する箇所では記録しますが、そのメンバーを読み取る呼び出し元までまだ運べないため、現在のレポートには表示されず、そのような穴はunattributed（帰属なし）として数えられます。
 
 テキストレポートは「Add a type here」の見出しの下に1行の`by tractability:`内訳を出力し、JSONも同じ集計を`tractability_summary`として運びます。`add_rbs`の穴から着手してください。それらは型が実際に捕まえてくれる穴です。
+
+レシーバーに記録された原因がない穴は**unattributed（帰属なし）**です。テキストレポートは保護された比率の下に`unattributed holes: N / M  (P%; no recorded cause — experimental)`を出力し、JSONはトップレベルに`unattributed`および`unattributed_share`、各`files`エントリーに`unattributed`を運びます。これらのフィールドと`withheld`の原因およびtractabilityは、このリリースでは**実験的（experimental）**であり、Rigorが原因の語彙を凍結する前に名前が変わる可能性があります。
 
 > **`external_gem_without_rbs`は、Rigorが読める場所にgemがインストールされている必要があります**。未解決の定数がgemに属するかどうかを判断するために、Rigorはそのgemのソースを読みます —— なのでディスク上にgemを見つけられなければなりません。プロジェクトのBundlerインストールツリー（`vendor/bundle`、または`bundler.bundle_path:`で設定したパス;[設定](../03-configuration/)を参照）を探します。gemがアクティブなRubyのデフォルトgemホームに存在するプロジェクト——`--path`を設定していない一般的な`rbenv` / `mise`のケース——は、設計上、隔離されたアナライザーには見えません（[ADR-27](https://github.com/rigortype/rigor/blob/master/docs/adr/27-tool-distribution-model.md)）: `bundler.bundle_path:`でRigorをそこへ向けてください。そうするまで、これらの穴は`add_rbs`ではなく汎用的な`engine_gap`原因を保ちます —— ラベルが欠けているのであって、決して誤っているのではありません。
 >

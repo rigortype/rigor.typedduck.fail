@@ -3,8 +3,8 @@ title: "Rails向けRigor: miseを使ったステップバイステップセッ�
 description: "rigortype/rigor docs/manual/14-rails-quickstart.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/manual/14-rails-quickstart.md"
 sourcePath: "docs/manual/14-rails-quickstart.md"
-sourceSha: "bb1fc01f9f3741745aeb17cdeff43e7b3335f931e862f5e39c5d8d4b16b6e788"
-sourceCommit: "4e0f2ee3ddb31c8789824069b3beaea80fec9875"
+sourceSha: "eea11d8068c7eec642704099f378149efff8ea266d0828d54deb8fc18d5c0d56"
+sourceCommit: "386dbefb78394afe8be1bc8af033dce7b64106ba"
 sourceDate: "2026-11-07T17:28:44+09:00"
 translationStatus: "translated"
 sidebar:
@@ -47,11 +47,18 @@ sidebar:
 
 **お使いの言語でセットアップ**: このプロンプトは平易な自然言語なので、母語で書く（そしてセットアップの会話全体を母語で進める）ことができます。16言語の出来合いのプロンプトは[Rigorのインストール § お使いの言語でセットアップ](../01-installation/#お使いの言語でセットアップ)にあります。
 
-**プロジェクトルート**でターミナルを開き、以下を実行します。
+まずアプリケーションがどのRubyを選択しているか確認します（`.ruby-version`、`.tool-versions`、`mise.toml`、または`Gemfile`の`ruby`行）。ほとんどのRailsアプリケーションは4.0以外のRubyで動作しています。その場合は`mise use ruby@4.0`を実行してはいけません（アプリケーションのRubyを置き換えてしまいます）: 代わりに[ピン留めされたバンドル](../01-installation/#セカンダリ-ピン留めされたバンドル)をコミットし、以降のすべての`rigor`を`BUNDLE_GEMFILE=.github/rigor/Gemfile mise exec ruby@4.0 -- bundle exec rigor`として読み替えてください。何もコミットせずにまず試すには次のようにします:
 
 ```sh
-mise use ruby@4.0
-mise use gem:rigortype
+mise install ruby@4.0
+MISE_RUBY_VERSION=4.0 mise x ruby@4.0 gem:rigortype@0.4.9 -- rigor check
+```
+
+アプリケーションがすでにRuby 4.0で動作している場合は、**プロジェクトルート**でターミナルを開き、以下を実行します:
+
+```sh
+mise use ruby@4.0               # プロジェクトがすでに4.0を選択している場合はスキップ
+mise use --pin gem:rigortype
 ```
 
 `mise use`は、現在のディレクトリの`mise.toml`に選択したバージョンを記録し、一ステップでインストールします。Steepまたは`rbs_rails`を使用するRailsプロジェクトはbundleに`rbs`をリストしており、`gem:rigortype`が`PATH`に配置する`rbs`がそれをシャドウする可能性があります; `bundle exec rbs`を実行する前に[インストールガイドの`rbs`シャドウに関する注記](../../install/#ケースa--miseが利用可能推奨)を参照してください。確認してください。

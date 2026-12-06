@@ -3,8 +3,8 @@ title: "RBS::Extendedアノテーション"
 description: "rigortype/rigor docs/manual/16-rbs-extended-annotations.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/manual/16-rbs-extended-annotations.md"
 sourcePath: "docs/manual/16-rbs-extended-annotations.md"
-sourceSha: "8f861d3cc1ac565673412f93812cae2edc4746beb20e06ee44007d48e84f8f95"
-sourceCommit: "d19c9306f46b59d84bde8ac1a5a43f54be23c023"
+sourceSha: "7aafedfd188e69581676e2ebda08bd7d574330f64c4a349d63922866e2c355b7"
+sourceCommit: "386dbefb78394afe8be1bc8af033dce7b64106ba"
 sourceDate: "2026-09-19T03:42:27+09:00"
 translationStatus: "translated"
 sidebar:
@@ -157,11 +157,10 @@ class UserRepository
 end
 ```
 
-これから3つのことが導かれ、3つとも`.rigor.yml`の`effects:`ブロックを必要とします —— アノテーションだけでエフェクト収集がオンになることは決してありません:
+エフェクト収集がオンの間（v0.5.0以降はデフォルトでオンです。`.rigor.yml`に`effects: false`と書くと両方オフになり、アノテーションはドキュメントとしてのみ残ります）、次の2つのことが導かれます:
 
 - 証明されたエフェクトが境界を逸脱するメソッドは、Rubyの`def`に位置付けて[`effect.envelope-exceeded`](../04-diagnostics/#rule-effect-envelope-exceeded)を発火します。
 - レジストリが認識しないラベルは**アノテーション全体**を無制限として読ませ —— タイポが指摘をでっち上げることは決してない ——、その綴りが明らかにラベルのつもりである場合には、宣言位置で[`effect.unknown-label`](../04-diagnostics/#rule-effect-unknown-label)としてそのことを伝えます。
-- ブロックがなければ、ランごとに1件の[`effect.annotations-unchecked`](../04-diagnostics/#rule-effect-annotations-unchecked)（`:info`）が、アノテーションが不活性であることを —— どちらのレーンからでも —— 伝えます。ただし1つ例外があります: ファイルを**まったく解析しない**実行（何も変わっていないウォームな`rigor check --incremental`）には読み取る合成RBSがないので、`.rbs`のアノテーションは報告してもインラインのものは報告しません。何かを解析する実行なら両方を報告します。
 
 実用上の注意が2つあります。`.rbs`ファイルで1つのメソッドにアノテーションを付けると、そのシグネチャ全体を宣言することを強いられます —— RBSには宣言していないメソッドにアノテーションを付ける方法がありません —— が、上記のrbs-inline形式ならそうはならないので、境界だけが欲しいときはインラインのレーンを選んでください。そしてエンベロープは**証明された**レーンに対してのみチェックされます: ラベルがすべて宣言（`≤`）レーンにあるメソッドは、`%a{pure}`を沈黙のままパスします。[エフェクトラベル](../19-effect-labels/)が、これらのアノテーションが引くボキャブラリーとともに両方をカバーしています。
 

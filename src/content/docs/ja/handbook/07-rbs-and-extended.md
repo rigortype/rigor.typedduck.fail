@@ -3,8 +3,8 @@ title: "RBSと`RBS::Extended`"
 description: "rigortype/rigor docs/handbook/07-rbs-and-extended.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/handbook/07-rbs-and-extended.md"
 sourcePath: "docs/handbook/07-rbs-and-extended.md"
-sourceSha: "706e86c18fade38b416d233c24b42d19c8ffd66fc5004ae5c6063f94d5e42e6f"
-sourceCommit: "42d6e031257466de187cc9640b4896300473f9bb"
+sourceSha: "1f3e7c33156b07a2649429a37f0c3c6c9cae21e7048177932575a2e571e31a6c"
+sourceCommit: "386dbefb78394afe8be1bc8af033dce7b64106ba"
 sourceDate: "2026-09-26T07:15:26+09:00"
 translationStatus: "translated"
 sidebar:
@@ -155,7 +155,7 @@ but is declared %a{rigor:v1:effect io.db} at sig/repo.rbs:3,
 so io.net.http exceeds the envelope.
 ```
 
-しないことが2つあります。単に*疑わしい*だけのエフェクトは決して報告しません: Rigorが解決できなかった呼び出しはサマリーを「and possibly more（そしておそらくそれ以上）」と読ませますが、「おそらく」は指摘ではありません。そして、あなたが求めない限りこれらは何も起きません —— このチェックには`.rigor.yml`の`effects:`ブロックが必要なので、Steepのためにシグネチャに既に置いてある`%a{pure}`は、あなたがオプトインするまで不活性のままです。`effects.check: false`を設定すれば、`rigor effects`レポートとそのスナップショットは保ったまま診断を黙らせられます。不活性は言及なしと同じではありません: `effects:`ブロックのないアノテーションはランごとに1件の[`effect.annotations-unchecked`](../../manual/04-diagnostics/#rule-effect-annotations-unchecked)（`:info`）を受け取るので、誰もチェックしない境界が見過ごされることはありません。
+しないことが2つあります。単に*疑わしい*だけのエフェクトは決して報告しません: Rigorが解決できなかった呼び出しはサマリーを「and possibly more（そしておそらくそれ以上）」と読ませますが、「おそらく」は指摘ではありません。v0.5.0以降、エフェクトの収集はデフォルトで有効になっているため、Steepのためにシグネチャに既に置いてある`%a{pure}`は、アップグレード後の初回実行からチェックされます。`effects.check: false`を設定すれば、`rigor effects`レポートとそのスナップショットは保ったまま診断を黙らせられ、`effects: false`を設定すれば収集をオフにしてアノテーションを単なるドキュメントとして残せます。
 
 ラベルの綴りを間違えても、アノテーションはRigorが認識した部分にナローイングされはしません —— タグ**全体**が無制限として読まれるので、タイポが正しいコードに対する指摘に化けることは決してありません。それは、あなたが持っているつもりだった契約の静かな喪失になるので、綴りが明らかにラベルのつもりである場合にはRigorはそう言います: [`effect.unknown-label`](../../manual/04-diagnostics/#rule-effect-unknown-label)を、あなたが書いた行に、最も近い実在のラベルを名指しして。ボキャブラリーの何にも似ていない語は沈黙のままです —— あなたは自前のルートを開こうとしているのかもしれないからです。
 

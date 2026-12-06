@@ -3,8 +3,8 @@ title: "コードマップ"
 description: "rigortype/rigor docs/agents/code-map.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/agents/code-map.md"
 sourcePath: "docs/agents/code-map.md"
-sourceSha: "28f12cbc0f6077a86c53d234d7776c8894454883de4f1f29cc1a126734b304bc"
-sourceCommit: "362d9cd493f2da6b2bf99c162570ac4340c36004"
+sourceSha: "136d4e37870def71e4091279dcbf8ec02945dd8ddbb89599deac7e71b950a361"
+sourceCommit: "386dbefb78394afe8be1bc8af033dce7b64106ba"
 translationStatus: "translated"
 sidebar:
   order: 9050
@@ -33,7 +33,7 @@ sidebar:
 | `lib/rigor/cache/` | オンディスクキャッシュストア、キャッシュディスクリプタとダイジェスト、キャッシュされたRBS環境、およびインクリメンタルスナップショット。 | `lib/rigor/cache/store.rb` | `spec/rigor/cache/` |
 | `lib/rigor/cli/` | コマンドごとに1クラス、および各コマンドのレポートとレンダラー。`init`、`describe`、`playground`は例外で、`lib/rigor/cli.rb`の内部にある。 | `lib/rigor/cli.rb` | `spec/rigor/cli/` |
 | `lib/rigor/configuration/` | `Defaults`（`DEFAULTS`とキーを記述する定数）、`Coercion`（`coerce_*`バリデーター）、`Loader`（ファイル発見、`includes:`、YAML読み込み）、深刻度プロファイル、および依存関係設定。 | `lib/rigor/configuration.rb` | `spec/rigor/configuration/` |
-| `lib/rigor/effects/` | エフェクトラベルとサマリー: ユニットのスキャン、伝播、エンベロープ、スナップショット。CLI側は`lib/rigor/cli/effects_command.rb`、実行時パスは`lib/rigor/analysis/runner/`にある。 | `lib/rigor/effects.rb` | `spec/rigor/effects/` |
+| `lib/rigor/effects/` | エフェクトラベルとサマリー: ユニットのスキャン、伝播、エンベロープ、スナップショット。CLI側は`lib/rigor/cli/effects_command.rb`、実行時パスは`lib/rigor/analysis/runner/`にある。ADR-135のオブジェクトエフェクト表のリーダー（`object_effects.rb`、データは`data/effects/object_effects.yml`）でもある: 推論シームのmutator、reader、self-returnerリストはそのプロジェクションであるため、新しいリストや変更されたリストは`lib/`内のリテラルではなく、そこでのプロジェクションとなる。 | `lib/rigor/effects.rb` | `spec/rigor/effects/` |
 | `lib/rigor/environment/` | RBSの読み込みとクエリ、シグネチャ発見（bundle、`rbs collection`、ベンダー済み）、およびクラスレジストリ。 | `lib/rigor/environment.rb` | `spec/rigor/environment/` |
 | `lib/rigor/flow_contribution/` | プラグインが提供するフローファクトの値型とマージャー。 | `lib/rigor/flow_contribution.rb` | `spec/rigor/flow_contribution/` |
 | `lib/rigor/hashing/` | キャッシュダイジェストが使用するXXH3実装。 | `lib/rigor/hashing/xxh3.rb` | `spec/rigor/hashing/` |
@@ -43,6 +43,8 @@ sidebar:
 | `lib/rigor/mcp/` | MCPサーバーループ、およびSkills拡張機能が提供する`skills/`の凍結スナップショットである`SkillCatalog`。 | `lib/rigor/mcp/server.rb` | `spec/rigor/mcp/` |
 | `lib/rigor/plugin/` | プラグインAPI: 基底クラス、マニフェスト、ローダー、レジストリ、信頼と分離、およびマクロ基盤。 | `lib/rigor/plugin/base.rb` | `spec/rigor/plugin/` |
 | `lib/rigor/protection/` | ミューテーションによる型保護カバレッジ: ミューテーター、オラクル、およびミューテーションキャッシュ。そのスキャナは`lib/rigor/inference/protection_scanner.rb`、そのコマンドは`lib/rigor/cli/`の`coverage*`、`mutation*`、`protection*`ファイル。 | `lib/rigor/protection/mutation_scanner.rb` | `spec/rigor/protection/` |
+| `lib/rigor/references/` | LSP型を持たないADR-136の名前台帳: `OccurrenceScan`（WD1ティア0〜1）は`Corpus`が列挙するコーパスを読み取り、`BoundaryScan`で識別子境界の一致数を数え、`ShapeWalk`（アームテーブルとクロージャテーブルは`ShapeWalk::Tables`）というPrismウォークで各一致のシェイプ（shape）を主張する。`BoundaryScan`はウォークとコードを共有しない（WD6）。`Ledger`（ティア2、単独でロードされる: エンジンを要する）はティア1が1つのファミリーに対して開いたままにしたすべての行を決定する: `ReverseAncestry`（すべてのプロジェクトチェーンを反転し、オープンなincluder集合`MixinScan`をコーパスから読み取る）上の`Family`（WD2）、`Reflection.method_definers`からの着地としての各呼び出しのルックアップ`Lookups`を`VerdictRules`で組み合わせたもの; `ReceiverReads`はルックアップの可視性とプロジェクトの子孫が呼び出しに先に応答しうるかどうかを答え、`ValueSources`はレシーバーの値が`self`またはそのような呼び出しから来うるかどうか（ローカル変数の書き込みは`LocalSources`から）を答える; `FileSites`はファイルごとのツリー読み取り、`ReceiverClasses`は型のクラスサイドである。 | `lib/rigor/references/occurrence_scan.rb` | `spec/rigor/references/` |
+| `lib/rigor/read_audit/` | 読み取り監査のセンサス（ADR-134スライスS2）: シードバンドルのフォールド、どのファイルがエントリーに寄与するか、および提出された行をADR-46エッジと照合するレポート。スイッチ、ログ、フックは`lib/rigor/read_audit.rb`、ビューは`lib/rigor/scope/discovery_view.rb`。 | `lib/rigor/read_audit/report.rb` | `spec/rigor/read_audit/`, `spec/rigor/read_audit_spec.rb` |
 | `lib/rigor/rbs_extended/` | `%a{rigor:…}`アノテーションのパースと検査。ディレクティブリーダーは`lib/rigor/rbs_extended.rb`にある。 | `lib/rigor/rbs_extended.rb` | `spec/rigor/rbs_extended/` |
 | `lib/rigor/reflection/` | ツールおよびプラグイン向けの`Scope`と環境に対する読み取り専用クエリ: 宣言、定数、プロジェクトメソッド。RBSのみをクエリする`lib/rigor/environment/reflection.rb`ではない。 | `lib/rigor/reflection.rb` | `spec/rigor/`（`reflection_*_spec.rb`ファイル） |
 | `lib/rigor/runtime/` | アナライザープロセスのJITセットアップ。 | `lib/rigor/runtime/jit.rb` | `spec/rigor/runtime/` |

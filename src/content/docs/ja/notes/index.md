@@ -3,8 +3,8 @@ title: "リサーチ・サーベイノート"
 description: "rigortype/rigor docs/notes/README.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/notes/README.md"
 sourcePath: "docs/notes/README.md"
-sourceSha: "8123b9bf02442a2966fe7c015baf0fa2a4bb1973b1f25c08afb9a6266e6b6adb"
-sourceCommit: "362d9cd493f2da6b2bf99c162570ac4340c36004"
+sourceSha: "3c5047927096c4094a4a5f00754ae122923b7742ea05fee848b74f44f6110fb6"
+sourceCommit: "386dbefb78394afe8be1bc8af033dce7b64106ba"
 sourceDate: "2026-12-02T10:21:14+09:00"
 translationStatus: "translated"
 sidebar:
@@ -127,6 +127,7 @@ sidebar:
 | 2026-07-30 | [sig-genライターの更新パスに`RBS::Rewriter`を使う —— 評価](20260730-rbs-rewriter-sig-gen-writer-evaluation/) |
 | 2026-07-30 | [インラインRBS: `rbs-inline` gem vs `RBS::InlineParser` —— 文法差分](20260730-inline-rbs-parser-grammar-diff/) |
 | 2026-09-12 | [インラインリファインメントキャリア —— 3つのインラインRBSリーダーが見るもの（ADR-111調査）](20260912-inline-refinement-carrier-probe/) |
+| 2026-12-03 | [`rigor`ランチャー — #3632の設計方針（ドラフト: 3点を決定、ADRはまだなし）](20261203-rigor-launcher-design/) |
 
 ## パフォーマンス・プロファイリング
 
@@ -182,6 +183,7 @@ sidebar:
 | 2026-12-02 | [v0.5.0設計 — foldとdefハンドル上のプロジェクションとしての定義ジャンプ（#143、ADR-119改定）](20261202-v050-design-definition/) |
 | 2026-12-02 | [v0.5.0設計 — RbsDispatchシームと1つのスロット演算（#3487、ADR-116 WD14/WD15）](20261202-v050-design-rbs-dispatch/) |
 | 2026-12-02 | [コンテキスト非依存の呼び出し先戻り値 — T1/X1/T2計測；v1.0までデフォルトから除外](20261202-v050-design-callee-summary/) |
+| 2026-12-04 | [スライスM1後のADR-135 — ミュータブル値フロアに関する二重のコンサルテーション](20261204-adr135-mut-floor-consult/) |
 
 ## ノートの追加
 

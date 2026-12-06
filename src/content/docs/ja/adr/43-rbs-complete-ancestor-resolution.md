@@ -3,8 +3,8 @@ title: "ADR-43 — RBS完全な祖先解決（許可リストによる継承メ�
 description: "rigortype/rigor docs/adr/43-rbs-complete-ancestor-resolution.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/adr/43-rbs-complete-ancestor-resolution.md"
 sourcePath: "docs/adr/43-rbs-complete-ancestor-resolution.md"
-sourceSha: "9a73afa0db3f69ed04cafd5551243e6b6671de5f8336c8316f22af30f8768c95"
-sourceCommit: "56b1b2e9fc99c4ddb90fb741f2885c63bbf5a5b4"
+sourceSha: "6ac306cbce558b573b4c27095396769837fa989f17e909ab2cf67627c91bd56e"
+sourceCommit: "386dbefb78394afe8be1bc8af033dce7b64106ba"
 sourceDate: "2026-11-15T09:50:10+09:00"
 translationStatus: "translated"
 sidebar:
@@ -74,8 +74,8 @@ Steepなしで）警告できるか？」
 ### なぜギャップが存在し、なぜそれが要となるのか
 
 場所は
-[`rbs_dispatch.rb` `lookup_method`](https://github.com/rigortype/rigor/blob/master/lib/rigor/inference/method_dispatcher/rbs_dispatch.rb)
-（~L270）：`Nominal[Sub]`レシーバー上のディスパッチは
+[`RbsDispatch::MethodLookup.lookup_method`](https://github.com/rigortype/rigor/blob/master/lib/rigor/inference/method_dispatcher/rbs_dispatch/method_lookup.rb)：
+`Nominal[Sub]`レシーバー上のディスパッチは
 `instance_method_definition("Sub", …)`を呼ぶが、Rubyソースのサブクラス名がRBS環境の
 `class_decls`に存在しない（`rbs_loader.rb` ~L968）ため即座に失敗する。**祖先ウォーク
 は走らない**──RBSの`DefinitionBuilder`は到達すれば祖先をウォークするが、その前に

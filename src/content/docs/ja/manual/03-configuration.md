@@ -3,8 +3,8 @@ title: "設定"
 description: "rigortype/rigor docs/manual/03-configuration.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/manual/03-configuration.md"
 sourcePath: "docs/manual/03-configuration.md"
-sourceSha: "14fccea278313138e68cd338691eca9a16bc905e8b16b31f4dedb5909bc240a3"
-sourceCommit: "56b1b2e9fc99c4ddb90fb741f2885c63bbf5a5b4"
+sourceSha: "119d06108734c6b0bc313f9ea9d2a2ab21e3f77dd0b19d45ce77eaae0cfa17eb"
+sourceCommit: "386dbefb78394afe8be1bc8af033dce7b64106ba"
 sourceDate: "2026-11-10T22:04:43+09:00"
 translationStatus: "translated"
 sidebar:
@@ -206,8 +206,9 @@ Rigorは、`rbs`と同様に、別のgemの`_test/`フィクスチャなど、�
 
 | キー | 型 | デフォルト | 意味 |
 | --- | --- | --- | --- |
-| `effects` | Hash | なし | **エフェクトラベルへのオプトイン（[ADR-103](../../adr/103-effect-labels/)）**。このブロックの*存在*がスイッチです —— `effects: {}`はすべてのサブキーをデフォルトのまま収集を有効にし、書かなければ`rigor check`はバイト単位で同一かつ無償のままです。他の何によっても収集はオンになりません: RBSの`%a{pure}`や`%a{rigor:v1:effect …}`アノテーションもオンにしません。アノテーションが黙ってすべてのランを高くつくものにしてはならないからです —— そのようなプロジェクトは代わりに、アノテーションが不活性である旨の`effect.annotations-unchecked`（`:info`）をランごとに1件受け取ります。キーがないとき`rigor effects`は暗黙の空ブロックの下で走るので、何も設定せずにレポートを試せます。エフェクトサマリーは固有のアイデンティティ（Rigorのエフェクトボキャブラリー、その組み込みカタログ、そしてこのブロック）の下でキャッシュされるので、同じジョブで`rigor check`の後に走る`rigor effects`はキャッシュヒット＋伝播で済み、このブロックのオン／オフはあなたの診断キャッシュを無効化しません。サブキーは下記のとおりです。`views`はスキーマに宣言済みの予約キーで、受理はされますが**まだ読まれません**。[`rigor effects`](../02-cli-reference/#rigor-effects)を参照。 |
-| `effects.check` | Boolean | `true` | あなたが宣言したエンベロープ —— RBSの`%a{pure}`と`%a{rigor:v1:effect …}`、および下記の`effects.envelopes:`スタンザ —— をRigorが証明したものと照合し、`effect.envelope-exceeded`と、ボキャブラリーが認識しないラベルについては`effect.unknown-label`を表面化させるかどうか。`false`にすると、レポートとスナップショットは保ったまま両方を黙らせます。`effects:`ブロックなしでオンになることはありません。 |
+| `effects` | Hashまたは`false` | `{}` | **エフェクトラベル（[ADR-103](../../adr/103-effect-labels/)）、v0.5.0以降はデフォルトでオン**。`effects:`キーを持たない設定は`effects: {}`として振る舞います: 収集、`rigor effects`レポート、エンベロープチェックがすべて各サブキーのデフォルト値で実行されます。オプトアウトするには`effects: false`と書いてください; `rigor check`は収集しない実行とバイト単位で同一になり、`rigor effects`は自身の呼び出しに対して引き続き暗黙の空ブロックの下で実行されます。収集をオンにするコストは、プラグインなしのプロジェクトで経過時間約+8%、ピークメモリ約+9%（MastodonでのCI計測値; ADR-103 § WD19）、ファイルごとの作業量が多いプラグインを使うプロジェクトではそれより小さくなります。エフェクトサマリーは固有のアイデンティティ（Rigorのエフェクトボキャブラリー、その組み込みカタログ、そしてこのブロック）の下でキャッシュされるので、同じジョブで`rigor check`の後に走る`rigor effects`はキャッシュヒット＋伝播で済み、このブロックのオン／オフはあなたの診断キャッシュを無効化しません。`rigor sig-gen`は、デフォルトで補完されるときではなく、あなた自身がブロックを書いたときにのみ`%a{pure}`を書き出します。サブキーは下記のとおりです。`views`はスキーマに宣言済みの予約キーで、受理はされますが**まだ読まれません**。[`rigor effects`](../02-cli-reference/#rigor-effects)を参照。 |
+| `effects.check` | Boolean | `true` | あなたが宣言したエンベロープ —— RBSの`%a{pure}`と`%a{rigor:v1:effect …}`、および下記の`effects.envelopes:`スタンザ —— をRigorが証明したものと照合し、`effect.envelope-exceeded`と、ボキャブラリーが認識しないラベルについては`effect.unknown-label`を表面化させるかどうか。`false`にすると、レポートとスナップショットは保ったまま両方を黙らせます。`effects: false`の下では常にオフ。 |
+| `effects.lsp` | Boolean | `false` | `rigor lsp`がエフェクトを収集するかどうか。デフォルトではオフなので、エディタはpublishごとの収集コストを払わず、`effect.*`診断も表示せず、`effects:`ブロックが書かれていないときは[シグネチャ書き出しコードアクション](../09-editor-integration/)も利用可能なままになります。エディタでも収集するには`true`に設定してください; `rigor check`と`rigor effects`はどちらでも影響を受けません。 |
 | `effects.snapshot.path` | String | `.rigor-effects.yml` | `rigor effects update`がコミット対象の記録を書き出す場所。 |
 | `effects.snapshot.reach` | Array | `[]` | スナップショットが`reach:`の下に**推移的**フットプリントを記録するエントリポイント。デフォルトが空なのは**意図的**です: Rigorはあなたのプラグインリストから`[rails]`を推測することもできますが、スナップショットはあなたが同意し、そのdiffをレビューする記録であり、プラグインリストが動いたからといって中身が動くような記録はより悪い成果物でしょう。`rigor effects update`はあなたのプラグインが登録したプリセットを名指しし、書き出したファイルにも同じヒントを残します。各エントリーはプロジェクト相対のファイルglob（`unused --entry-point`のセマンティクス —— ディレクトリ境界をまたぐ唯一の方法は`**`）か、プラグインが登録したエントリポイント**プリセット**の名前。Railsアプリでは`reach: [rails]`が求めるものです —— 下記参照。何も登録していない名前は、スナップショットの構築時にエラーになります（設定のロード時ではありません。プリセットを名付けるプラグインはその設定*から*ロードされるためです）;このエラーはあなたのプラグインが実際に登録したプリセットを列挙するので、直し方をそのまま名指しします。 |
 | `effects.snapshot.gate` | String | `symmetric` | `rigor effects check`が何をドリフトとして扱うか。`symmetric`はあらゆる差異で失敗します —— エンキューを*やめた*ジョブもニュースです;`additions`は増加のみのラチェットです。 |
@@ -216,7 +217,7 @@ Rigorは、`rbs`と同様に、別のgemの`_test/`フィクスチャなど、�
 | `effects.envelopes` | Array | `[]` | **規約による**エフェクトエンベロープ。アーキテクチャの層全体を、メソッドごとのアノテーションではなく1つのスタンザで制限します。各エントリーは`match:`（クラスが定義されているファイルに対するプロジェクト相対のパスglob）または`namespace:`（定数glob: `*`は1セグメント、`**`は1つ以上）のちょうど一方と、`effect:` —— 選択されたクラスが行ってよいラベル、純粋なら`[]` —— を指定します。最も近いものが勝ちます: メソッド単位のアノテーションはクラスレベルのものに勝ち、クラスレベルはスタンザに勝ちます;スタンザ同士では**最初**にマッチしたものが勝ちます。下記の例を参照。 |
 | `effects.tolerated` | Array | `[]` | プロジェクトが対処しないと決めたラベル。境界や差異が**裁定される**ときに適用され、記録が書かれるときには決して適用されず、しかも**起点ごと**に適用されます: `Logger#info`は`io`と`telemetry`を一緒に運ぶので、`tolerated: [telemetry]`はロギングに伴ってきた`io`を免除し、同じメソッド内の`File.read`に由来する`io.fs.read`はそのままの位置に残します。`rigor check --no-tolerated-effects`（および`rigor effects check`の同じフラグ）はリストが空であるかのように再裁定します —— このポリシーの監査スイッチです。 |
 
-ブロックを書かずにオンにしたいですか？[`effects-on-by-default`](../02-cli-reference/#rigor-show-bleedingedge)ブリーディングエッジ機能（`bleeding_edge: [effects-on-by-default]`）は、`effects:`キーをまったく持たない設定を`effects: {}`であるかのように振る舞わせます —— 収集、`effects.check`、そしてこのページのその他すべてがデフォルトでオンになります。これは*不在*だけを埋めます: `effects: false`と書けばあなたは何があろうとオプトアウトのままで、あなたが書いた`effects:`ブロックは書かれたとおりそのまま残ります。これは**v0.5.0**でデフォルトになるものをプレビューします（[ADR-103](../../adr/103-effect-labels/) § WD15、§ WD18により移動）。
+v0.5.0より前は収集がオプトインであり、`effects-on-by-default`ブリーディングエッジ機能が現在のデフォルトをプレビューしていました。この機能は卒業しました（[ADR-103](../../adr/103-effect-labels/) § WD15、§ WD18により移動）: これを名指しする`bleeding_edge:`リストは引き続き読み込まれますが、何も変更しません。
 
 #### エントリポイントプリセット
 

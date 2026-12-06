@@ -3,8 +3,8 @@ title: "プラグインの登録と読み込み"
 description: "rigortype/rigor docs/internal-spec/plugin.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/internal-spec/plugin.md"
 sourcePath: "docs/internal-spec/plugin.md"
-sourceSha: "b3d0f47567c5274625aa019595ae8f19a4582fd0803af22a2f7bb50309d0de19"
-sourceCommit: "543cb31f361057b3e6021301e40b3d9dc7eb2f63"
+sourceSha: "4d6fde0ed687e4463c7e5bf17978c70e09f8cfcccbe10160d656ecd173b473c4"
+sourceCommit: "386dbefb78394afe8be1bc8af033dce7b64106ba"
 sourceDate: "2026-11-15T09:50:10+09:00"
 translationStatus: "translated"
 sidebar:
@@ -28,9 +28,11 @@ sidebar:
 | `Rigor::Plugin.register(plugin_class)` | プラグインgemがロード時に`Rigor::Plugin::Base`サブクラスをアドバタイズするために呼び出す。 |
 | `Rigor::Plugin.registered_for(id)` | マニフェストidによるローダー側のルックアップ。 |
 | `Rigor::Plugin.registered` | 凍結された`{ id => class }`スナップショット。 |
-| `Rigor::Plugin.unregister!(id = nil)` | テスト専用リセット。プラグイン契約（contract）はgem作成者にこれを呼び出すことを要求しない。 |
+| `Rigor::Plugin.unregister!(id = nil)` | テスト専用リセット。プラグイン契約（contract）はgem作成者にこれを呼び出すことを要求しない。レジストリを空にするが、`require`を取り消すことはできないためローダーのgem→idメモは保持する。 |
 
 レジストリはプロセスグローバルでmutexガードされています。同じクラスを2回登録することはno-opです；同じidで異なるクラスを登録すると`Rigor::Plugin::LoadError`が発生するため、2つのプラグインが互いをサイレントに上書きすることはできません。
+
+`require`はプロセスごとに1回だけプラグインgemの本体を実行するため、同じ裸名（bare-name）エントリーの2回目のロードでは新規登録が何も見えません。代わりにローダーはプロセスグローバルなメモからgemのプラグインを復元します。つまり、ローダーを通じたgemの初回ロードで登録されたクラス、またはローダー実行前にgemが直接`require`された場合はそのgemの`lib/`ディレクトリ配下で定義された登録済みクラスです。gemのファイルがロードされる際、その後に`unregister!`でドロップされていた場合でもローダーがそれらのクラスを再登録するため、裸名または`id:`エントリーはプロセス内のどのロードでも同じように解決されます（[#3639](https://github.com/rigortype/rigor/issues/3639)）。`Rigor::Plugin.record_gem_registration`、`ids_for_gem`、`restore_gem_registration`はこのメモのローダー側の機能であり、プラグインAPIではありません。
 
 ### `Rigor::Plugin::Base`
 
