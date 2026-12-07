@@ -3,8 +3,8 @@ title: "`rigor lens`出力: `lens/v0`、リビジョン1"
 description: "rigortype/rigor docs/internal-spec/lens.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/internal-spec/lens.md"
 sourcePath: "docs/internal-spec/lens.md"
-sourceSha: "5825f32564ae5f1b3c09cc551611183ea7cfc285a0711089b82c9bf4e8c532f3"
-sourceCommit: "56b1b2e9fc99c4ddb90fb741f2885c63bbf5a5b4"
+sourceSha: "7ec562342bc698ca6a5f6048432606ff178c1013239cecb6d72062b4cab24a23"
+sourceCommit: "9925882bd9fa4292d50f45a0f856856c81db98b2"
 sourceDate: "2026-11-05T09:18:01+09:00"
 translationStatus: "translated"
 sidebar:
@@ -59,7 +59,7 @@ rigor lens [--format text|json] [--config FILE] [--workers N] FILE...
   "revision": 1,
   "producer": { "name": "rigor", "version": "0.4.3", "engine_source": null },
   "context": { "...": "§ Context" },
-  "capabilities": ["class", "module", "method", "attribute", "constant", "module_function", "builder", "alias", "body_return", "diagnostics", "inputs", "claims"],
+  "capabilities": ["class", "module", "method", "attribute", "constant", "module_function", "builder", "alias", "body_return", "diagnostics", "inputs", "claims", "extrbs"],
   "files": [ { "...": "§ Files" } ],
   "members": [ { "...": "§ Members" } ],
   "claims": null
@@ -68,6 +68,7 @@ rigor lens [--format text|json] [--config FILE] [--workers N] FILE...
 
 - `producer.engine_source`は、Rigorがインストール済みgemではなくチェックアウトから実行されている場合のエンジンのソース識別子です（`EngineSource.process_identity`）。インストール済みgemの場合は`null`、識別子を計算できない場合は`"unknown"`になります。`version`が一致しても`engine_source`が異なる、または`"unknown"`である2つの実行は、異なるエンジンを使用した可能性があります。
 - `capabilities`はこのリビジョンが出力する行の種類とオプションフィールドを列挙します。コンシューマーは欠落しているケイパビリティを空の答えとして読み取ってはなりません（MUST NOT）。
+  `extrbs`は、プロデューサーが`@extrbs`行をサイトのインライン契約の一部として読み取ることを示します（[#1073](https://github.com/rigortype/rigor/issues/1073)）: `@extrbs`行のみを契約コメントとして持つサイトは`contract: inline`になり得ます。これがない場合、古いプロデューサーはそのような行を無視しており、プロデューサー間で`contract`を比較するコンシューマー（[#1907](https://github.com/rigortype/rigor/issues/1907)）はその違いをコードの変更として読み取ってはなりません。
 - `claims`は`--claims`が渡されない限り`null`です;そのリクエストとレスポンスは[`lens-claims.md`](../lens-claims/)で定義されています。
 
 ## Context
@@ -141,7 +142,7 @@ rigor lens [--format text|json] [--config FILE] [--workers N] FILE...
 | `contract_span` | サイトの最初から最後までの契約コメントのスパン（§ Anchors、ステップ1と2）、または`null`。 |
 | `anchor` | § Anchors。 |
 | `visibility` | `method` / `attribute`では、このファイル自身の可視性呼び出しからRubyが与える`public`、`protected`、または`private`。エイリアスは本体の現在のデフォルトではなく、エイリアス時点での元の可視性を引き継ぎます: 同じオーナーでその上にあり`old`（インスタンスメソッドまたは属性メンバー）を定義する最後のサイトの可視性、それがない場合や省略がそのオーナーで`old`を名指す場合は`null`;後の`private :new`は他のメンバーと同様にそれを改訂し、後の`private :old`はそれをそのまま残します。`initialize`、`initialize_copy`、`initialize_clone`、`initialize_dup`、または`respond_to_missing?`という名前のインスタンス`def`またはエイリアスは、Rubyがそうするように現在のデフォルトに関わらず`private`です（ラップする、または後の`public`は依然としてそれを改訂します）;そのようなメンバーを持つインスタンス属性サイトは`null`です。それ以外の場合: ラップする`private def x` / `private attr_reader :x`、なければ本体に直接書かれた裸の`private` / `protected` / `public`によって設定される本体の現在のデフォルトであり、本体に直接書かれた後の`private :x` / `private %i[x y]` / `private_class_method :x`で改訂されます。クラス本体のデフォルトは`def self.x`には届かず、トップレベル`def`は`private`です。Rigorが判別できない場合は`null`: `if`、`begin`、またはブロック配下の裸の切り替えはデフォルトを不明のままにします;本体内に直接書かれた以外の場所（`if`、ブロック、メソッド本体）に書かれた名前付き呼び出しは、名指すメンバーを不明のままにします;非リテラル引数（`private *NAMES`）は本体のメンバーを不明のままにします; Rubyが拒否する`private def self.x`は不明です;名前付き呼び出しがメンバーの一部しかカバーしない属性サイトも同様です。`constant`では、このファイル自身の呼び出しから`public`、またはその名前空間本体に直接書かれた`private_constant :X`の後は`private`（他の場所に書かれたか非リテラル引数を持つ場合は`null`）。再代入はRubyと同様に定数が持っていた可視性を維持します。`class << self`やビルダーのブロック内の`private_constant`はそのクラスを対象とし、これらの定数は変更しません。別ファイル内の呼び出しは読み取られません。`class` / `module`では`null`。 |
-| `contract` | サイトが`@extrbs`以外の契約コメントを持ち、かつそれが定義するメンバーがこのサイトのファイル由来のデフォルト化されていないインライン宣言（`inferred-signature`、§ Members）を持つ場合は`inline`;それ以外は`null`。1つのファイルが1つのメンバーに対してそのようなサイトを複数保持する場合、それぞれが`inline`になります: キャッシュされた環境は位置ではなくファイルを保持するためです。`sig/`またはライブラリの契約はサイトではなくメンバーに属します。他の部分がデフォルト化された宣言の注釈付きブロックは、サイトを`inline`にはしません（§ Members）。 |
+| `contract` | サイトが契約コメント（Rigorが読み取るため`@extrbs`行を含む: [#1073](https://github.com/rigortype/rigor/issues/1073)）を持ち、かつそれが定義するメンバーがこのサイトのファイル由来のデフォルト化されていないインライン宣言（`inferred-signature`、§ Members）を持つ場合は`inline`;それ以外は`null`。1つのファイルが1つのメンバーに対してそのようなサイトを複数保持する場合、それぞれが`inline`になります: キャッシュされた環境は位置ではなくファイルを保持するためです。`sig/`またはライブラリの契約はサイトではなくメンバーに属します。他の部分がデフォルト化された宣言の注釈付きブロックは、サイトを`inline`にはしません（§ Members）。 |
 | `params`, `block` | `method`では、記述されたそのままのこの定義自身のパラメータリストで、オーバーロードの`params`および`block`（§ Members）の形状を持ちますが、すべての`type`は`null`です: 形状のみを表します。型はメンバーのオーバーロード上にあります;キャッシュされた環境はどの定義からではなくどのファイルからインライン契約が来たかを保持します。エイリアスサイトは、ファイル内でその上にあるちょうど1つのサイトがそのオーナーに対して`old`を定義し、そのサイトが`def`（またはそれをコピーしたエイリアス）であり、かつ`old`を名指す省略がない場合にのみ元のものをコピーします;それ以外は`null`。他のすべての種類では`null`。 |
 | `body_return` | `method`ではスロット（§ Slots）: パラメータを宣言された型（宣言されていない場合は未知）としたときにこの本体が返す型。その呼び出しは`check`が使うのと同じシード済みインデックスに対して解決されるため、別メンバーへの呼び出しは`check`が読むようにそのメンバーを読み取ります。本体のない`def`は`nil`を返し、`initialize`は`void`を読みます。エイリアスサイトは、どちらかの名前が`initialize`でない限り（`void`は本体ではなく名前に紐づくため、`initialize`という名前のエイリアスも`unavailable`になる）`params`のルールのもとで元のものをコピーし、それ以外は`not_computed`を伴う`unavailable`になります: Rubyはエイリアス時点でその場の`def`をコピーしますが、`check`は最後のものを読み取るためです。他のすべての種類では`null`。 |
 
@@ -198,7 +199,7 @@ rigor lens [--format text|json] [--config FILE] [--workers N] FILE...
   - その他のファイルは`library`です（gem、`rbs collection`、stdlib、およびコアシグネチャ）;
   - 環境キャッシュに名前が残らなかったバッファ（`<cached>`、または空）は分類できないため、メンバーのスロットは`not_computed`を伴う`unavailable`になります。
 
-  `extrbs`は`@extrbs`が読み取られるようになるまで予約されています（[#1073](https://github.com/rigortype/rigor/issues/1073)）。
+  `@extrbs`行が記述するスロットは`inline`になります: その行はインライン宣言の一部であり、そのリファインメントはその上のアノテーションです（[#1073](https://github.com/rigortype/rigor/issues/1073)）。`extrbs`は予約されたままであり、出力されません。
 - `path`は`sig`プロバナンスのときに設定され、それ以外は`null`です。`from_site`はメンバーの`inferred`スロットに設定され、それを生成したサイトを名指します;サイト自身の`body_return`では`null`です。
 
 各状態の例:
@@ -248,4 +249,4 @@ rigor lens [--format text|json] [--config FILE] [--workers N] FILE...
 
 ## リビジョン1に含まれないもの
 
-名前付き型参照、継承されたメンバー、シンボルクエリ、プラグインが合成したメンバー、`@extrbs`、推論されたリファインメント、エフェクトラベル、ソース本体、および呼び出し元。それぞれが後のケイパビリティであり、出荷時に`capabilities`に現れます。ドキュメントの主張チェック（`--claims`、v0.4.8でリリース）は[`lens-claims.md`](../lens-claims/)で仕様化されています。
+名前付き型参照、継承されたメンバー、シンボルクエリ、プラグインが合成したメンバー、独立した`@extrbs`プロバナンス、推論されたリファインメント、エフェクトラベル、ソース本体、および呼び出し元。それぞれが後のケイパビリティであり、出荷時に`capabilities`に現れます。ドキュメントの主張チェック（`--claims`、v0.4.8でリリース）は[`lens-claims.md`](../lens-claims/)で仕様化されています。

@@ -3,8 +3,8 @@ title: "ADR-32 — オプトインプラグインとしてのインラインRBS�
 description: "rigortype/rigor docs/adr/32-rbs-inline-comment-ingestion.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/adr/32-rbs-inline-comment-ingestion.md"
 sourcePath: "docs/adr/32-rbs-inline-comment-ingestion.md"
-sourceSha: "5a36cbfde5bb07a3f1379cf76a57f84275b78396e008167601408766c5395de4"
-sourceCommit: "56b1b2e9fc99c4ddb90fb741f2885c63bbf5a5b4"
+sourceSha: "f94df314ed116e67e8a7dbbe0f9714251ec4bd801bdfb286281a060df54cd73f"
+sourceCommit: "9925882bd9fa4292d50f45a0f856856c81db98b2"
 sourceDate: "2026-09-26T07:15:26+09:00"
 translationStatus: "translated"
 sidebar:
@@ -102,6 +102,8 @@ end
 
 プラグインはインプロセスで`rbs-inline`のパーサAPIを呼び出し（サブプロセスなし）、結果のRBS ASTまたはソーステキストを受け取り、`RbsLoader`の合成ソースチャネルに供給する。
 
+> **注記（[ADR-112](../112-extrbs-comment-channel/) WD2、[#1073](https://github.com/rigortype/rigor/issues/1073)）:**唯一の例外は`# @extrbs`行であり、gem側が引き続きタグ境界と項目を見つけ、Rigorの`rigor:v1:`ペイロードパーサが型位置のみを読み取る。
+
 ### WD4 — 新しい`source_rbs_synthesizer:`マニフェストフィールド
 
 エンジン側のフックは新しいオプションの`Plugin::Manifest`フィールドで、callable `(source_file_path) -> rbs_source_string | nil`を保持する。
@@ -143,6 +145,8 @@ rbs-inlineがプロジェクトファイルでパースエラーを発生させ�
 - プラグインの`config_schema`がキーを宣言;ユーザーは`.rigor.yml`の`plugins:`エントリーの既存プラグイン設定サーフェスを通じて提供する。
 
 ### WD11 — `rbs-inline` gemがリーダーであり続ける; `RBS::InlineParser`はまだ上位集合ではない
+
+> **[ADR-141](../141-builtin-inline-rbs-reader-default/)（WD1、WD3）により部分的に置き換え（2026-12-06）**。リーダーの選択はデフォルトとしての組み込みパーサへ移行した;本節の測定結果はそのまま維持される。
 
 rbs 4.0は`rbs` gemに組み込まれた`RBS::InlineParser`を出荷し、rbs 4.1はそれを前進させた。WD3が`rbs-inline` gemを選んだのはそれが唯一の実装だったときなので、この選択は今や生きた問いであり、[ADR-93](../93-default-rbs-inline-ingestion/)がプラグインをデフォルトで配線したことで、これはオプトインの一群ではなくユーザーベース全体の方言になる。
 
@@ -270,3 +274,7 @@ rbs 4.0は`rbs` gemに組み込まれた`RBS::InlineParser`を出荷し、rbs 4.
 - [ADR-93](../93-default-rbs-inline-ingestion/) — このプラグインをデフォルトで配線するもの。WD11の選択を、オプトインの一群ではなくユーザーベース全体の方言にしている。
 - [ADR-94](../94-rbs-inline-reader-and-the-rbs-3x-floor/) — 隣接する移行の問い。rbsのフロアを理由に見送られた。WD11は同じ移行を別の理由で見送る: ここではフロアは拘束しない。
 - [`docs/notes/20260730-inline-rbs-parser-grammar-diff.md`](../../notes/20260730-inline-rbs-parser-grammar-diff/) — WD11とWD12が依拠する実測された文法差分。
+
+## 2026-12-06改訂 — 組み込みパーサがデフォルトのリーダーになる
+
+[ADR-141](../141-builtin-inline-rbs-reader-default/)はWD11のリーダー選択を置き換える: `RBS::InlineParser`がデフォルトとなり、`rbs-inline` gemは明示的なフォールバック（`reader: rbs-inline`）となる。WD11の発見はそのまま維持され、ADR-141 WD3の理由となっている: 組み込みパーサはrbs 4.2.0上でも依然として`class << self`を誤帰属するため、コンバータはそれを信頼せず修復する。WD11の主張のうち1つは再現しなかった: この誤帰属は`call.undefined-method`の偽陽性ではなく、偽陰性と宣言された型の喪失をもたらす（2026-12-06のプロトタイプノートを参照）。

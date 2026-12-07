@@ -3,8 +3,8 @@ title: "ADR-116 — エンジンのホットファイルの再構成: 増加す�
 description: "rigortype/rigor docs/adr/116-hot-file-restructuring.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/adr/116-hot-file-restructuring.md"
 sourcePath: "docs/adr/116-hot-file-restructuring.md"
-sourceSha: "3415d94233e27efb779157c1c5f01da80e61a3e2e03422d37e25c67b1867a728"
-sourceCommit: "362d9cd493f2da6b2bf99c162570ac4340c36004"
+sourceSha: "0ac3586f373ed027b713d204d37ddfa759c94983bb2cf70c62ee3c9af86742e0"
+sourceCommit: "9925882bd9fa4292d50f45a0f856856c81db98b2"
 sourceDate: "2026-09-28T00:49:56+09:00"
 translationStatus: "translated"
 sidebar:
@@ -440,8 +440,13 @@ WD9とWD10は[#3346](https://github.com/rigortype/rigor/issues/3346)である。
 
   `rbs_dispatch.rb`はティアエントリー、ユニオンおよびメンバーごとのディスパッチ、インターフェースディスパッチ、宇宙船（spaceship）エンベロープ、`method_private?`、`block_param_types`、および`block_signature`を保持する: 約400行。
 - *リゾルバオブジェクトもオーバーロードごとの`Match`も置かない。*ルックアップメモはすでにディスカバリー、環境、および記録をキーとする宣言済みスロットである;オブジェクトはルックアップあたり1アロケーション、あるいは同じキーの2つ目のキャッシュになる。選択は`OverloadSelector`に留まる。
+
+  > **[ADR-140](../140-overload-selection-by-reach/)（WD1、WD2）により部分的に置き換え**。選択はADR-140のオーバーラップオラクルとウォークのために`OverloadSelector`のパスを離れる;アリティと位置の読み取りは留まる。
+
 - *`Resolved`。*12個のキーワードで構築されるプレーンな凍結クラス（Ruby 4.0.5では`new`あたり1アロケーション、対して`Data.new`は3アロケーション）。2つのビルダーを持つ。`for_return`は戻り値パスの3つのメンバー辞退とそのオーバーライド出口の後に構築されるため、辞退は何もアロケートしない。`for_block`はプローブ自身のルックアップの後にプローブ内で構築され、それらの辞退のいずれも問わないため、ブロックは現在と同様に`inferred-return`、オーバーライド済み、またはprivateメンバーに対しても引き続き束縛される。各ビルダーは自身のブロック引数（戻り値パスでは呼び出しのブロック、プローブではなし）で`SelfSubstitute.for`を呼ぶ: ブロックはレシーバーの型引数がカバーしない値を追加しうるため2つの判定は異なりえ、値は判定ではなく`self_type`を保持する。`args`、`block_type`、および`block_required`は保持しない: 分散された呼び出しは各引数リストを独自に変換する。
 - *`Reach`。*`return_reach(resolved, args, block_required)`と`block_reach(resolved, args)`はそれぞれ一致するアームを返す: セレクタが返した候補Array、それぞれが選択するオーバーロードを伴う分散リスト、`OVER_LIMIT`、または`UNMATCHED`である。それらに対するポリシーは呼び出し側に留まる。`RULES`は18行から始まり、そのうち7行がdriftまたは未分類である;したがってフラグ付きの単一ドライバは出発点ではない。drift行がなくなった後に、#3487外のもっと中立的な1つのスライスとして、テーブルが最終的に到達しうる先が単一ドライバである。
+
+  > **[ADR-140](../140-overload-selection-by-reach/)（WD2）により部分的に置き換え**。選択のみについて: `for_return`と`for_block`が分岐する前に呼び出しあたり1つの`Reached`値が計算され、両方のコンシューマーがそれを読む。選択に関する`RULES`行（`imprecise_argument`、`union_or_supertype_argument`、`no_overload_takes_call`、`keyword_trigger`、`keyword_fall_through`、`faceted_argument`、`splat`、および`class_keyed_block_params`のdrift半分）は削除され、パリティは選択に関して「equal」になる。他のすべての行は維持される。その終着点は、中立的なスライスとしてではなく、答えを変更し`--classify`付きでゲートCを実行するADR-140のスライスを通じて到達される。
 - *移動。*2つのモジュールが読む値定数はそれぞれにコピーされる（M1におけるIntegerである`RETURN_TYPE_UNWRAP_DEPTH`）。アイデンティティ番兵は決してコピーしない: 1つのオーナーを持ち、修飾名で読まれる（`NOT_DISTRIBUTED`は`equal?`で比較される）。各移動のレポートには、そのボディが読むすべての定数と移動後にその定数がどこに置かれるかを列挙する。`RbsDispatch`上にデリゲータは残さない。ADR-46のエッジは移動しない: 選択は何も記録せず、記録を行うルックアップは`Resolved`に先行する。
 - *S1は1つのルールの下で維持される。*批准時にメンテナーは2つのreach関数のインプレース抽出であるS1を維持した;それは計測された発生率ではなく、B1、B2、B5、およびE1が必要とするインターフェースによって正当化される。1回試行ルールは調査ノートのv2統合§2.2（d）である。S1は1回だけ試行され、そのヘッド上で、ゲートCがライター行とともに同一かつ`NameError`カウントが0であり、パリティスペックが両方の設定で無編集のままパスし、セルフテストがミューテーションテーブルの差分をアンカーテキストのみに限定した状態ですべてのピン留めされたシグネチャを再現したときにのみマージされる。2回目のレビューラウンドが閉じる時点で3つのいずれかが依然として失敗している場合、プルリクエストはクローズされ、代わりに**P1′**が着地する: `ReturnTranslation`と`BlockProbe`は2つのパスのままそれぞれ`Resolved`を読んでファイルを離れ、変換なしですでに一致を返しているドライバ関数が`Reach`として離れ、`RULES`はパリティスペックおよびI4のファイルごとのチェックが保持するデータとして着地する。停止は`approval-queue.d/`に記録される。いずれにしてもファイルはそのバジェットを離れる。
 

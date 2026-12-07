@@ -3,8 +3,8 @@ title: "アーキテクチャ決定記録"
 description: "rigortype/rigor docs/adr/README.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/adr/README.md"
 sourcePath: "docs/adr/README.md"
-sourceSha: "07f739ff61f0bc4abd4ec50ace5578aaf2f30e1273eb6d275ea08469929f2a2d"
-sourceCommit: "386dbefb78394afe8be1bc8af033dce7b64106ba"
+sourceSha: "f2dc92efdeb36cb1d2b13c70e85cd218b94916f88495c4346da020c9509ade40"
+sourceCommit: "9925882bd9fa4292d50f45a0f856856c81db98b2"
 sourceDate: "2026-11-12T08:14:41+09:00"
 translationStatus: "translated"
 sidebar:
@@ -57,7 +57,7 @@ sidebar:
 | ADR-29 | [ブラウザプレイグラウンド](29-browser-playground/) | Accepted, 2026-05-29 |
 | ADR-30 | [`rigor-ffi`プラグインの形状](30-rigor-ffi-plugin-shape/) | Accepted, 2026-09-03 |
 | ADR-31 | [貢献およびサプライチェーンポリシー](31-contribution-and-supply-chain-policy/) | Accepted, 2026-05-29; ADR-12を部分的に置き換え |
-| ADR-32 | [オプトインプラグインとしてのインラインRBSコメント取り込み](32-rbs-inline-comment-ingestion/) | Accepted, 2026-05-29; ADR-93およびADR-112により部分的に置き換え; ADR-94を部分的に置き換え |
+| ADR-32 | [オプトインプラグインとしてのインラインRBSコメント取り込み](32-rbs-inline-comment-ingestion/) | Accepted, 2026-05-29; ADR-93、ADR-112およびADR-141により部分的に置き換え; ADR-94を部分的に置き換え |
 | ADR-33 | [MCPサーバーパッケージング](33-mcp-server/) | Accepted, 2026-05-29 |
 | ADR-34 | [トップレベルのunresolved implicit-self呼び出しはデフォルトで警告する](34-toplevel-unresolved-self-call-default/) | Accepted, 2026-05-29; ADR-52により部分的に置き換え |
 | ADR-35 | [オーバーライドのシグネチャ互換性（リスコフのシグネチャ規則）](35-override-signature-compatibility/) | Accepted, 2026-05-29 |
@@ -119,7 +119,7 @@ sidebar:
 | ADR-91 | [Kernel組み込み畳み込みの所有権ゲート＋綴りパリティ不変条件](91-kernel-intrinsic-fold-ownership-gate/) | Accepted, 2026-07-16 |
 | ADR-92 | [規範的ステータスの忠実性: 創設期の地層とdeclare-or-markゲート](92-normative-status-fidelity/) | Accepted, 2026-07-16 |
 | ADR-93 | [デフォルトのrbs-inline取り込み: ADR-32のオプトインとalways-parse仕様の調停](93-default-rbs-inline-ingestion/) | Accepted, 2026-07-18; ADR-32を部分的に置き換え |
-| ADR-94 | [インラインRBSリーダー: `RBS::InlineParser`とrbs 3.xの下限](94-rbs-inline-reader-and-the-rbs-3x-floor/) | Accepted, 2026-07-16; ADR-32により部分的に置き換え |
+| ADR-94 | [インラインRBSリーダー: `RBS::InlineParser`とrbs 3.xの下限](94-rbs-inline-reader-and-the-rbs-3x-floor/) | Accepted, 2026-07-16; ADR-32およびADR-141により部分的に置き換え |
 | ADR-95 | [Homebrew配布: シングルバイナリの後ろに先送り](95-homebrew-tap-deferral/) | Accepted, 2026-12-02 |
 | ADR-96 | [プラグインのターゲットgem宣言、プラグインギャップ勧告、存在ゲート付きアンブレラ拡張](96-plugin-target-gems/) | Accepted, 2026-07-17 |
 | ADR-97 | [索引エントリーはサマリーではない: ADR索引のバジェットとそのゲート](97-adr-index-budgets/) | Accepted, 2026-07-17; ADR-133により部分的に置き換え |
@@ -141,7 +141,7 @@ sidebar:
 | ADR-113 | [`rigor lens`: エージェントおよびツールのための、型の由来を持つ宣言マップ](113-rigor-lens/) | Accepted, 2026-09-19 |
 | ADR-114 | [コアおよびstdlib RBSへの継承ディスパッチ](114-core-stdlib-ancestor-dispatch/) | Accepted, 2026-09-20; ADR-43を部分的に置き換え |
 | ADR-115 | [piによるマルチモデルエージェントハーネス（自社ソフトウェア第一）](115-pi-multi-model-harness/) | Accepted, 2026-12-02 |
-| ADR-116 | [エンジンのホットファイルの再構築: 増加する種類は1回宣言し、各走査は1回巡回する](116-hot-file-restructuring/) | Accepted, 2026-09-23; ADR-53を部分的に置き換え |
+| ADR-116 | [エンジンのホットファイルの再構築: 増加する種類は1回宣言し、各走査は1回巡回する](116-hot-file-restructuring/) | Accepted, 2026-09-23; ADR-140により部分的に置き換え; ADR-53を部分的に置き換え |
 | ADR-117 | [標準ストリーム: イディオムによって型付けされ、ランタイム契約によってチェックされる](117-standard-streams-typed-by-idiom/) | Accepted, 2026-09-26; ADR-47およびADR-101を部分的に置き換え |
 | ADR-119 | [発見ファクトの確実性、解決チェーン上の候補セット読み取り](119-discovery-fact-certainty/) | Accepted, 2026-10-01; ADR-137により部分的に置き換え |
 | ADR-120 | [デフォルトのローカル`check`ルートとしての`--incremental`](120-incremental-by-default/) | Accepted, 2026-12-02 |
@@ -163,6 +163,9 @@ sidebar:
 | ADR-136 | [参照検索とリネームは単一の名前台帳を読み、台帳が閉じていなければリネームを拒否する](136-references-and-rename/) | Accepted, 2026-12-02 |
 | ADR-137 | [定義チャンネルはサーフェス書き込みであり、単一の位置規則で読み取られる](137-surface-writes/) | Accepted, 2026-12-06; ADR-119を部分的に置き換え |
 | ADR-138 | [プロジェクトコードが実行されうる場所: 単一の実行点述語と単一の遅延本体エントリー規則](138-run-points-and-deferred-entry/) | Accepted, 2026-12-06; ADR-135を部分的に置き換え |
+| ADR-139 | [制御フローエッジは名前リストではなくソーススコープから構築される](139-control-flow-edges-from-source-scopes/) | Accepted, 2026-12-06 |
+| ADR-140 | [到達範囲によるオーバーロード選択: 単一のオーバーラップオラクル、単一のウォーク、位置非依存](140-overload-selection-by-reach/) | Accepted, 2026-12-06; ADR-116を部分的に置き換え |
+| ADR-141 | [組み込みの`RBS::InlineParser`がデフォルトのインラインRBSリーダー; `rbs-inline` gemは明示的なフォールバック](141-builtin-inline-rbs-reader-default/) | Accepted, 2026-12-06; ADR-32およびADR-94を部分的に置き換え |
 
 ## 取り下げられた番号
 

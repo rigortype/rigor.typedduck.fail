@@ -3,8 +3,8 @@ title: "`rigor lens --claims`: ドキュメント主張チェック、リビジ�
 description: "rigortype/rigor docs/internal-spec/lens-claims.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/internal-spec/lens-claims.md"
 sourcePath: "docs/internal-spec/lens-claims.md"
-sourceSha: "ab0384977be2827f79e504fdf7ad96cc684f26eb8e44630fe25b89938fd5e9a1"
-sourceCommit: "56b1b2e9fc99c4ddb90fb741f2885c63bbf5a5b4"
+sourceSha: "b04db4724925df463dad3cc10d9f93ba875a82a8aa34b00ca6593eab2e0177ac"
+sourceCommit: "9925882bd9fa4292d50f45a0f856856c81db98b2"
 sourceDate: "2026-11-06T19:16:05+09:00"
 translationStatus: "translated"
 sidebar:
@@ -158,7 +158,6 @@ lensドキュメントはその`claims`フィールドとして回答を保持�
 | `unsupported_subject` | タグが`@param`でも`@return`でもない、または`@param`に`subject`がない。 |
 | `no_authored_contract` | スロットに`sig`または`inline`の契約がない: メンバーの`basis`が`contract`でない、スロットが推論された（`inferred-return`メンバーの戻り値）、またはスロットが`unavailable`になっている。 |
 | `unsupported_contract_source` | 契約スロットのプロバナンスが`library`または`plugin:<id>`である。 |
-| `extrbs_contract` | サイトが`@extrbs`契約コメントを持っている。Rigorはまだ`@extrbs`を読み取らないため（[#1073](https://github.com/rigortype/rigor/issues/1073)）、保持している契約が著者記述のものの消去型である可能性がある。 |
 | `refined_contract` | 契約スロットが著者記述の`%a{rigor:v1:…}`リファインメントを持っている。その消去型は契約より広いためパラメータについて何も証明しない;リビジョン1は消去型を通じたいずれの方向も読み取らない。 |
 | `unsupported_overloads` | 契約が複数のオーバーロード、または転送パラメータリスト（`params`が`null`）を持っている。 |
 | `no_such_parameter` | サイトのどのパラメータも`subject`という名前を持たない。 |

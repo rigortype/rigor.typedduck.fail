@@ -3,9 +3,9 @@ title: "RBS::Extendedアノテーション"
 description: "rigortype/rigor docs/type-specification/rbs-extended.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/type-specification/rbs-extended.md"
 sourcePath: "docs/type-specification/rbs-extended.md"
-sourceSha: "13051a114990f182a6785b4c556ee3c6522b0253595e00a8671cd065a031c19b"
-sourceCommit: "42d6e031257466de187cc9640b4896300473f9bb"
-sourceDate: "2026-09-26T08:28:07+09:00"
+sourceSha: "124e4d2c7b4fe3a9a0a3297bd2e6c7c9627afba95e0420fcc2194d30b7e62360"
+sourceCommit: "9925882bd9fa4292d50f45a0f856856c81db98b2"
+sourceDate: "2026-12-07T13:36:41+09:00"
 translationStatus: "translated"
 sidebar:
   order: 2050
@@ -36,6 +36,8 @@ def check: (untyped value) -> bool
 
 `return:`、`param:`、`assert*`、`predicate-if-*`の右辺は、RBSスタイルのクラス名（`String`、`::Foo::Bar`）またはインポート済み組み込みカタログ（[`imported-built-in-types.md`](../imported-built-in-types/)）のkebab-caseリファインメント（refinement、篩型とも）ペイロードのいずれかを受け付けます。リファインメントペイロードは`Builtins::ImportedRefinements::Parser`を通じてパラメータ化形式`non-empty-array[Integer]`、`non-empty-hash[Symbol, Integer]`、および数値範囲形式`Integer[1..10]`と`Float[0.0...1.0]`（Rubyの範囲リテラル: `1...10`、`1..`、`..10`、`nil..nil`が受け入れられ、Floatの終端は符号付きの`Float::INFINITY` / `Float::MAX`でもよく、空の範囲は拒絶される）をサポートします; PHPStanスタイルの`int<min, max>`は1つの非推奨ウィンドウの間、非推奨のエイリアスとして受け入れられ（[ADR-109](../../adr/109-ruby-native-range-notation/) WD3）、決して表示されません。型引数位置はSymbolおよびStringリテラルトークン（`:name` / `"name"`）と、それらの`|`によるユニオン（union、合併型とも）（`:a | :b | "c"`）も受け付けます;パーサは各リテラルを`Constant<value>`に持ち上げ、ユニオンを`Type::Combinator.union`を介して畳み込むため、`pick_of[T, :a | :b]`やプラグイン提供の`Pick[T, "name" | "email"]`のようなシェイプ（shape）射影ヘッドが合成ASTのワークアラウンドなしに端から端まで通ります。クラス名ディレクティブは`~T`否定を使う場合があります（MAY）;リファインメント形式のディレクティブは現在使ってはなりません（MUST NOT）（差分対リファインメントの代数は将来のスライス（slice）のために予約されています）。
 
+ペイロード内のクラス名（クラス名右辺、`non-empty-array[Inner]`のようなリファインメント内のクラス名、`App[…]`引数）は、アノテーションされたメンバーが宣言されている場所で、隣のRBSがシグネチャを解決するのと同様に解決されなければなりません（MUST、[#3795](https://github.com/rigortype/rigor/issues/3795)）。まず宣言ファイルの`use`節が適用されます。次に、名前の先頭セグメントがメンバーを保持する宣言（`alias`の場合はそのエイリアスメンバー）のレキシカルコンテキストを通じて、最も内側から順に、最後にトップレベルへと検索され、修飾名の残りはRubyと同様に最初に見つかったセグメントの下に存在しなければなりません（MUST）。`module Outer; class User`の内部では、`Inner`は`Outer::User::Inner`、次に`Outer::Inner`、次に`::Inner`を指します。コンパクトな`class Outer::User`の内部では、`Outer::User::Inner`、次に`::Inner`を指します。先頭の`::`はトップレベルを指します。候補が成立するのは、RBS宣言がそれを宣言しているか、プロジェクトのRubyソースがクラスまたはモジュールとしてそれを宣言している場合であり、成立する最も近い候補が勝ちます。どの候補も成立しない名前、およびメンバーまたは宣言の型パラメータの1つである裸の名前は、どのクラスにも解決されてはなりません（MUST NOT）: ディレクティブはドロップされ、`dynamic.rbs-extended.unresolved`として報告されます。到達できるスコープがなくプロジェクトのソースクラスが不明な場合、どのシグネチャも宣言しない名前はその綴りを保持します。これはオーバーロード選択が`param:`オーバーライドを読み取るとき、`rigor lens`内、およびRBS環境やメンバー宣言のないパーサ単体で発生します。
+
 ## 著作ルール
 
 - 通常のRBSシグネチャは互換性契約（contract）のままです。
@@ -55,7 +57,7 @@ def check: (untyped value) -> bool
 
 > **執筆時点で部分的に実装されています**。この超過チェックは、rbs-inlineソースが宣言するすべてのメンバーと、インライン宣言も宣言している各`sig/`メンバーに対して実行されます（[#1075](https://github.com/rigortype/rigor/issues/1075)）。`sig/`のみが宣言するメンバー上のリファインメントは、まだその宣言型と比較されません。
 
-> **採択済み、未実装 ── [ADR-112](../../adr/112-extrbs-comment-channel/)**。上記のペイロード文法は、`%a`閉じ記号のための`\u{…}`エスケープを伴うRBS型文法のスーパーセットとなります（[#1074](https://github.com/rigortype/rigor/issues/1074)）。`.rb`ファイル内の`# @extrbs`コメントも同じ文法を担います（[#1073](https://github.com/rigortype/rigor/issues/1073)）。「エクスポートされたプレーンRBS」ルールはプレーンRBSのエクスポートへと絞り込まれます: `rigor sig-gen`は宣言されたリファインメントをアノテーションとして保持します（[#1076](https://github.com/rigortype/rigor/issues/1076)）。各変更はそれが着地した際にこのドキュメントを更新します。
+> **採択済み、未実装 ── [ADR-112](../../adr/112-extrbs-comment-channel/)**。上記のペイロード文法は、`%a`閉じ記号のための`\u{…}`エスケープを伴うRBS型文法のスーパーセットとなります（[#1074](https://github.com/rigortype/rigor/issues/1074)）; `# @extrbs`コメントも同じ文法を担います（下記の§「インライン`@extrbs`コメント」）。「エクスポートされたプレーンRBS」ルールはプレーンRBSのエクスポートへと絞り込まれます: `rigor sig-gen`は宣言されたリファインメントをアノテーションとして保持します（[#1076](https://github.com/rigortype/rigor/issues/1076)）。各変更はそれが着地した際にこのドキュメントを更新します。
 
 ## 型述語とアサーション
 
@@ -127,6 +129,27 @@ def string?: (untyped) -> bool
 ```
 
 将来のバージョンはターゲットをインスタンス変数、レコードキー、シェイプパス、ブロックパラメータに拡張する場合がありますが（MAY）、それらはアノテーションディレクティブ名をオーバーロードするのではなく明示的なパス構文を使うべきです（SHOULD）。
+
+## インライン`@extrbs`コメント
+
+`.rb`ファイル内の`# @extrbs`コメントは、その下のメソッドに対する`RBS::Extended`ファクトを運びます（[ADR-112](../../adr/112-extrbs-comment-channel/) WD1–WD2）。Rigorはこれをrbs-inline取り込みを通じて読み取ります;ファイルに`# rbs_inline:`マジックコメントは不要であり、唯一のアノテーションが`@extrbs`行であるファイルもアノテーション付きファイルとして取り込まれます。
+
+```rb
+class Reader
+  # @extrbs return: non-empty-string
+  def read_name = "x"
+
+  # @extrbs (non-empty-string id, ?Integer[1..10]) -> positive-int
+  def lookup(id, depth = 1) = 1
+end
+```
+
+- **形式**。`@extrbs`行は`@rbs`行の形式を取ります: `name: T`、`return: T`、メソッド型`(T) -> U`、および`%a{…}`です。rbs-inlineリーダーが、継続行を含め、タグ名が変更された`@rbs`行と同様に項目の開始と終了を決定します（[ADR-32](../../adr/32-rbs-inline-comment-ingestion/) WD3）。型位置は上記のペイロード文法で読み取られ、これがRigorがインライン文法自体を読み取る唯一の場所です。
+- **意味**。各行は合成されたメンバー上の対応するアノテーションが意味するものと同じことを意味し、エンジンは他に何も変更せず`RBS::Definition::Method#annotations`を通じてそれを読み取ります: `return: T`は`%a{rigor:v1:return: T}`、`name: T`は`%a{rigor:v1:param: name is T}`、`%a{…}`はそのアノテーションです。メソッド型はスロットごとに読み取られます: 位置パラメータは`def`の必須およびオプショナルな位置パラメータと位置でペアリングされ、キーワードパラメータは`def`のキーワードと名前でペアリングされ、戻り値は`return:`スロットになります。
+- **プレーン型**。どの`@rbs` / `#:`行もスロットを述べていない場合、Rigorはそのスロットをペイロードの消去（`non-empty-string`なら`String`）で宣言するため、メンバーはアノテーションがリファインする宣言を持ちます。いずれかが述べている場合、その宣言がバインドし、アノテーションがそれを絞り込みます;それと素であることが証明されたリファインメントは上記のルールにより`rbs.contradicting-signature`となります。
+- **プレーンRBS**。プレーンRBSであるペイロードのうち、すべての小文字エイリアスと`_Interface`名がメンバーの宣言箇所（RBSコア、メンバーのレキシカルネストを通じたファイル自身の宣言、および囲む型パラメータ;大文字始まりのクラス名はチェックされず、RBSが`@rbs`行と同様に宣言名前空間で解決します）で解決され、かつリファインメント文法が読み取らないか、同じRBS型として読み取るもの（`:asc | :desc`、`Array[String]`）は、それが綴る`@rbs`行として宣言され、診断を引き起こしません。同じスロットの`@rbs` / `#:`宣言の隣では、どちらのルートでも適用してはなりません（MUST NOT）: 隣がバインドし、Rigorはその行を`:info`の`source-rbs-annotation-not-honoured`として報告します。[overview.md](../overview/)の整合性ルールはまだこの2つを比較しません（[#1075](https://github.com/rigortype/rigor/issues/1075)）。合成時に解決されないエイリアスまたはインターフェース（`sig/`で宣言されたもの）を伴うプレーンRBSペイロードは、次のルールに従いアノテーションとしてのみ添付されます;そのクラス名はあらゆるペイロードと同様にメンバーが宣言されている場所で解決されます。リファインメントの消去は、クラス名を含むその中のすべての名前が合成時に解決された場合にのみ宣言されます。
+- **解決順序**。リファインメント文法が読み取るペイロードは、形状上RBSエイリアスでもある場合（`int_mask[1, 2]`）でもリファインメントになります。リファインメント内のクラス名は上記と同様にメンバーが宣言されている場所で解決されます。どちらの文法も読み取らないペイロードはアノテーションのみとなり、エンジンがプラグインリゾルバやプロジェクトの名前を通じて解決するか`dynamic.rbs-extended.unresolved`を報告します;RBS型になることはありません。
+- **配置**。`@extrbs`行はコメントブロックの最初に書き、`# @extrbs`とスペース1つで綴るべきです（SHOULD）。それ以外の綴りの行は読み取られません。Rigorはそれとともに、適用しない他のすべての`@extrbs`行を報告しなければなりません（MUST）（`def`の上にないもの、メソッドが持たないスロット、スプラット・ブロック・型パラメータリスト・オーバーロードを伴うメソッド型、型付けしないパラメータ（post-required、`*rest`、`**rest`、ブロック）、proc型、メソッド型内の`(?)`または`(...)`、同じスロットの`@rbs` / `#:`の隣にあるプレーンRBSペイロード、1つのスロットに対する2行目、上記4つ以外の形式、`@rbs skip`ブロック内またはトップレベル`def`の上にある行）。ファイルが`@extrbs`を通じた合成にオプトインするのは、`# @extrbs`行の1つが上記4つの形式のいずれかとして読み取られた場合のみであり、`:info`の`source-rbs-annotation-not-honoured`として報告されます（[ADR-32](../../adr/32-rbs-inline-comment-ingestion/) WD12）。`# @rbs return: T`の下にある`#  @extrbs`行がその好例です: rbs-inlineはそれをそのアノテーションの継続として読み取ります。
 
 ## 戻り値型を述べない宣言
 

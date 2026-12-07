@@ -3,8 +3,8 @@ title: "Rigorの測定"
 description: "rigortype/rigor docs/agents/measurement.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/agents/measurement.md"
 sourcePath: "docs/agents/measurement.md"
-sourceSha: "d61f3af3948ef8ead26303e58f1b0bfd6083cb7c6f8402666593176132b086ab"
-sourceCommit: "386dbefb78394afe8be1bc8af033dce7b64106ba"
+sourceSha: "e7cabaf2216dae0680e87972436d16536638f9a449c3361f104a0b92ca2f26ca"
+sourceCommit: "9925882bd9fa4292d50f45a0f856856c81db98b2"
 sourceDate: "2026-11-14T04:00:31+09:00"
 translationStatus: "translated"
 sidebar:
@@ -54,6 +54,10 @@ worktreeから実行する場合は、その`vendor/bundle`が存在するよう
 `tool/surface_write_census.rb [--rows] [--json FILE] PROJECT_DIR...`は、チェックアウトのメソッドテーブルまたは祖先リストを書き込みうる箇所を、そのターゲットとペイロードについてテキストが述べる内容別にカウントします（[ADR-137](../../adr/137-surface-writes/)）。Prismでパースしエンジンを実行しないため、サーベイのチェックアウトをその場で読み取り、重いジョブではありません。「このチャンネルはどれほど一般的か」には答えますが、「Rigorは何を答えるか」には決して答えません: そのクラスはセンサス自身の粗い分類でありエンジンが記録する行ではなく、定数はプロジェクト自身の宣言に対するサフィックスで解決されます。`--rows`は上限なしで箇所を列挙します。
 
 ADR-137の数値（7,227箇所、うち26箇所が8つのチェックアウトにおける`top × every`）は、2026-12-06のコンサルテーションが実行した34個のサーベイチェックアウト（その日チェックアウトされていたリビジョン）に対するものです: alba、concurrent-ruby、conference-app、dependabot-core、erubi、faraday、haml、hamlit、herb、jbuilder、kaminari、kramdown、liquid、mail、marcel、mastodon、net-ssh、oj、pages、parser、protobuf、pycall、rbnacl、redmine、rgl、rubocop-ast、slim、sponsor-app、spree、swapmyvote、tdiary-core、textbringer、typelizer、およびyard。サーベイディレクトリにはコンサルテーションが実行しなかったものがさらに14個ありました: 最大の2つ（gitlab、rails）、アルゴリズムおよびベンチマーク集（Algorithms-and-Data-Structures-in-Ruby、Data-Structures-and-Algorithms-in-Ruby、JSONSerializerBenchmarks、Ruby、ac-library-rb、algorithms）、ならびにhexlet-basics、mangrove、numo-narray、ox、protobufable、およびstrapです。全48個ではツールは38,073箇所をカウントし、そのうち27,922箇所がgitlabのものなので、チェックアウトのリストなしで引用された数値はほとんど意味をなしません。
+
+## インラインRBSリーダーの差分
+
+`bundle exec ruby tool/inline_reader_diff.rb [--require-magic-comment] [--json FILE] PROJECT_DIR...`は、チェックアウトのすべての`.rb`ファイルに対して`rbs-inline`プラグインのシンセサイザーを両方のリーダー（[ADR-141](../../adr/141-builtin-inline-rbs-reader-default/) WD6）── gemと組み込みの`RBS::InlineParser` ── の下で実行し、ファイルごとにどのリーダーが寄与するか、gemが宣言しない組み込みのファクト（`builtin-new`、いずれもどちらかの側で誤ったファクトとして判定すべきもの）、組み込みが除外したgemのファクト（`gem-only`）、組み込みの通知およびいずれかのリーダーのエラーを出力し、最後に種別ごとに集計した通知のサマリーを出力します。ファクトは`InlineReaderDiff::Facts`によって正規化され、WD6ゲート（`spec/integration/plugins/rbs_inline_reader_differential_spec.rb`）もこれを呼び出します。これはエンジンを実行せず何も書き込まないため、サーベイチェックアウトをその場で読み取ります;`rbs`や`rbs-inline`のバージョンアップ時およびリリース準備時に実行してください。テキストに対してエンジンが何をするかまではわかりません: 落とされたアノテーションが依然として診断を動かすことがあり、両リーダーが同じようにレンダリングするテキスト上でクラスが構築に失敗することもあるため、各リーダーの下でプライベートなコピーに対して`rigor check --no-cache --no-baseline`（コピーの設定の`reader:`）を組み合わせて実行してください。最初の実行は[`docs/notes/20261207-inline-reader-flip-survey.md`](../../notes/20261207-inline-reader-flip-survey/)です。
 
 ## 嘘をつくプローブ
 

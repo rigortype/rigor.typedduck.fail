@@ -3,9 +3,9 @@ title: "RBS::Extendedアノテーション"
 description: "rigortype/rigor docs/manual/16-rbs-extended-annotations.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/manual/16-rbs-extended-annotations.md"
 sourcePath: "docs/manual/16-rbs-extended-annotations.md"
-sourceSha: "7aafedfd188e69581676e2ebda08bd7d574330f64c4a349d63922866e2c355b7"
-sourceCommit: "386dbefb78394afe8be1bc8af033dce7b64106ba"
-sourceDate: "2026-09-19T03:42:27+09:00"
+sourceSha: "9783bab7e5c340592021e9a52965d32db3c212924e6512f2c7394224faa2957d"
+sourceCommit: "9925882bd9fa4292d50f45a0f856856c81db98b2"
+sourceDate: "2026-12-07T11:44:40+09:00"
 translationStatus: "translated"
 sidebar:
   order: 9016
@@ -54,7 +54,36 @@ Rigorはすべての行の両方の半分を保持します。Steepもインラ�
 
 これには`rbs-inline`ライブラリのインストールが必要です;インストールされていれば、Rigorはインラインアノテーションをデフォルトで取り込みます（[ADR-93](../../adr/93-default-rbs-inline-ingestion/)）。`# rigor:`コメントは引き続き抑制専用です。
 
-RBSで表現できないもののための専用の`# @extrbs`コメントが[ADR-112](../../adr/112-extrbs-comment-channel/)で採択されましたが、まだ実装されていません（[#1073](https://github.com/rigortype/rigor/issues/1073)）。それが出荷されるまでは、上記の`%a{}`形式がインラインのルートとなります。`:asc | :desc`のようにプレーンなRBSで表現できる型は、いずれにせよ`# @rbs`または`#:`に属します。
+### `@extrbs`コメント: RBSで表現できないものを1度だけ書く
+
+`%a{}`形式では、型を2回書く必要があります: まずプレーンなRBS型、次にアノテーション内のリファインメントです。`# @extrbs`コメントはそれを1度だけ書きます（[ADR-112](../../adr/112-extrbs-comment-channel/)）:
+
+```rb
+class Reader
+  # @extrbs return: non-empty-string
+  def read_name = "x"
+
+  # @extrbs limit: Integer[1..100]
+  # @rbs return: Array[String]
+  def first(limit) = []
+
+  # @extrbs (non-empty-string id, ?Integer[1..10]) -> positive-int
+  def lookup(id, depth = 1) = 1
+
+  # @extrbs %a{pure}
+  def size = 0
+end
+```
+
+`@extrbs`行は`@rbs`行と同じ形式を取ります: `name: T`、`return: T`、メソッド型`(T) -> U`、および`%a{…}`です。その中の型には`%a{rigor:v1:…}`ペイロードのリファインメント語彙（`non-empty-string`、`Integer[1..10]`、`positive-int`、…）を使用できます。各行は、メンバー上の対応するアノテーションとまったく同じ意味を持ちます: `# @extrbs return: T`は`%a{rigor:v1:return: T}`であり、`# @extrbs name: T`は`%a{rigor:v1:param: name is T}`です。メソッド型は`def`自身のパラメータに対してスロットごとに読み取られます: 位置パラメータは位置で、キーワードパラメータは名前で対応します。
+
+- **マジックコメント不要**。Rigorは`# rbs_inline: enabled`なしで`@extrbs`を読み取ります。`@extrbs`行のみがアノテーションであるファイルも読み取られます。他のツールには通常のコメントに見えます。
+- **単独でも、`@rbs` / `#:`の隣でも**。そのメソッドに他に何もない場合、Rigorはプレーン型（`non-empty-string`なら`String`）を導出します。隣に`@rbs`または`#:`行がある場合、その行が引き続きバインドし、`@extrbs`型がそれを絞り込みます。[#1075](https://github.com/rigortype/rigor/issues/1075)の整合性チェックが着地するまでは、`@extrbs`リファインメントが使用されます。隣と素であることが証明されたリファインメントは引き続き`rbs.contradicting-signature`として報告されます。同じスロットの`@rbs` / `#:`行の隣にあるプレーンRBSの`@extrbs`型は読み取られません: 隣がバインドし、Rigorはその行を報告します。
+- **配置**。`@extrbs`行はコメントブロックの最初に書き、`# @extrbs`とスペース1つで綴ります。`# @rbs`行の下でさらにインデントされた行（`#  @extrbs`）は、rbs-inlineによってそのアノテーションの継続として読み取られるため、Rigorはそれを読み取らず報告します。
+- **プレーンRBSは`@rbs` / `#:`に属する**。SteepとSorbetはそれらを読み取り、`@extrbs`は読み取りません。プレーンRBSを保持する`@extrbs`（`# @extrbs order: :asc | :desc`）も動作し診断を引き起こしませんが、それを見るのはRigorだけです。
+- **クラス名はメソッドが宣言されている場所で解決される**。`module Outer; class User`の内部では、`non-empty-array[Inner]`は、それが存在すれば`Outer::Inner`を意味します（`@rbs`行上の`Array[Inner]`と同様です）。どのクラスにも解決されない名前は`dynamic.rbs-extended.unresolved`として報告され、アノテーションは適用されません。
+
+Rigorが読み取れない行は決して型にはなりません。[`plugin.rbs-inline.source-rbs-annotation-not-honoured`](../plugins/rigor-rbs-inline/#extrbs行)として`:info`で報告されます: 配置やスペースが誤っている行、メソッドのパラメータではない名前、スプラット・ブロック・オーバーロードを伴うメソッド型、同じスロットに対する2行目、`def`の上にない`@extrbs`行です。未知のリファインメントを名指す型はアノテーションとしてエンジンに届き、綴りを間違えた`%a{rigor:v1:…}`と同様にそこで`dynamic.rbs-extended.unresolved`として報告されます。プレーンRBS型は`@rbs`行が宣言するように宣言されるため、クラスがどこで宣言されていても、そのクラス名はメソッドが定義されている場所で解決されます。ファイルを読み取っている間にRigorが見ることのできない小文字のエイリアスまたは`_Interface`（たとえば`sig/`で宣言されたもの）のみが、代わりに型をアノテーションとしてエンジンへ送り、エンジンは依然としてメソッドが宣言されている場所でそのクラス名を読み取ります。`Array[non-empty-string]`のようなジェネリック形式はすでに読み取れます; `non-empty-string?`およびリファインメントを混在させたユニオン（union、合併型とも）はペイロード文法の拡張（[#1074](https://github.com/rigortype/rigor/issues/1074)）を待ちます。
 
 このページは*運用上*のリファレンス（書けるディレクティブとその構文）です。規範的なルール（衝突の扱い、マージ、由来）については[`docs/type-specification/rbs-extended.md`](../../type-specification/rbs-extended/)を、型モデルのウォークスルーについては[ハンドブック第7章](../../handbook/07-rbs-and-extended/)を参照してください。
 

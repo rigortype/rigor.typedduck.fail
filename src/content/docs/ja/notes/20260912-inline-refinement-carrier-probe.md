@@ -3,8 +3,8 @@ title: "インラインリファインメントキャリア: 3つのインライ
 description: "rigortype/rigor docs/notes/20260912-inline-refinement-carrier-probe.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/notes/20260912-inline-refinement-carrier-probe.md"
 sourcePath: "docs/notes/20260912-inline-refinement-carrier-probe.md"
-sourceSha: "383c8663bcb7f7903e74c171d7641d67d514b4ca5da3aa1b8a3b06964ff70c65"
-sourceCommit: "d01a937b5d3d66d5ec4e6ba82036919d1bc91d10"
+sourceSha: "edbb0280f16e7c0fe8d2f6992a1d100780b86a40ec196a4fc71ac8672729fbc3"
+sourceCommit: "9925882bd9fa4292d50f45a0f856856c81db98b2"
 sourceDate: "2026-09-14T18:55:47+09:00"
 translationStatus: "translated"
 sidebar:
@@ -92,5 +92,7 @@ Flake内、プロジェクトディレクトリから`BUNDLE_GEMFILE=<repo>/tool
 5. **Steepのインラインモードは、エラーとして表面化された組み込みリーダーである**。すべてのSteepセルは、組み込み列の診断をトークン単位で繰り返し、`RBS::InlineDiagnostic`のもとでの`[error]`深刻度となり、`steep check`はそれで失敗する。したがってSteepのもとでは単独行`%a{}`形式（A、Q、P）は失われるのではなく**赤（red）**になる —— rbsコア自身のアノテーションである`%a{pure}`も含めて —— そして同一行形式（A2、F、P2）はクリーン*かつ束縛される*: 本体型のコントロールは、Steepが素のシグネチャを読み取りその傍らのアノテーションを無視することを示しており、これはマニュアル16が他のすべてのRBSツールについて主張している「保持または無視する」挙動である。したがってその主張は、Rigor自身以外のすべてのリーダーのもとで同一行形式について真であり、3つのリーダー中2つのもとで単独行形式について偽である。スコープは正確に`inline: true`である: これがなければSteepは`.rb`アノテーションを一切読まないため、影響を受ける母集団はSteepのインラインモードをオプトインした層 —— これらの行を書くのと同じ母集団 —— である。設計ノートの「Steepは未知のアノテーションを許容する」（`docs/design/20260816-effect-labels.md` § 6.5）は、それが書かれた対象である単独行形式について反証され、同一行形式について成り立つ。
 6. **`@extrbs`は`@rbs-ext`が機能しない場所で機能するタグ名である**。メンテナーの対案は`@rbs`で始まらないため、発見2の網の外にある: 3つのリーダーすべてがそれを通常のコメントとして扱い、その傍らの`@rbs` / `#:`が束縛される（X、およびSteepの束縛コントロール）。2つの詳細は平坦化するのではなく留め置く価値がある。第1に、gemはその行を生成されたRBSへ**コメントテキストとして**コピーする —— したがってrbs-inlineライターの境界においてテキストは生き延びるが意味は生き延びない; `.rbs`内ではキャリアは依然として`%a{}`でなければならない。第2に、配置: `#:`行の後（Y）では、シグネチャは依然として束縛されるものの、gemはコメントブロックを再描画する（`# : () -> String`、続いて`#  @extrbs …`）;アノテーションブロックの前が安全な位置である。Rigor自身は今日これのいずれもパースしない —— XとYは隣接する素の行が無傷で環境に届くことのみを測定している。
 7. **#998の後、Rigorは両方の同一行形式を読み取り、不正形式のものは依然として報告する**。A2、F、P2はアノテーションとメソッド型が付与された状態で環境に届く —— Rigor列が動いた唯一の行である。gem列は動いていない: 修復はRigor側であり、ライターが走る前のgemのパース済みアノテーションリストの分割であるため、`rbs-inline --output`は依然としてA2とFを`() -> untyped`として描画する。A2′とF′はペアとなるコントロールである: メソッド型が真に不正形式である同一行はメソッドを型なしのまま保ち、以前はA2′が沈黙していたのに対し、両方の表記で報告される。Rigor内で依然として沈黙し、その分割の外側にあった2つの行: B（gemが`# @rbs-ext`を散文として読む）およびH（`Integer[1..10]`が型を持たない`VarType`を残す）。[#1019](https://github.com/rigortype/rigor/issues/1019)がその両方をクローズした: Bは認識されない`@rbs`接頭辞のタグを畳み戻した`CommentLines`段落上のgem自身の`annotation_comment?`マーカーから検出され、Hはコメント上のパターンからではなく`VarType#type`が`nil`であることから検出される。どちらも束縛されない —— Bはgemにとって依然として散文であり、Hは依然として`untyped`である —— が、両方とも報告されるようになり、#998が開いたまま残していた最後の2行について、その「診断なしにドロップされる行はない」基準をクローズした。
+
+8. **#1073の後、Rigorは行XおよびYで`@extrbs`を読み取る**。 2026-12-06に`ed5af322`からフォークした[#1073](https://github.com/rigortype/rigor/issues/1073)ブランチ（同一のrbsおよびrbs-inline）で再実行; Steepは再実行されておらず、変更がRigor側であるためgem列と組み込み列は動きえない。X（`# @rbs return: String`の上、および`#: () -> String`の上）とY（`#: () -> String`の下）はそれぞれ、診断なしで`def name: () -> String`上に`%a{rigor:v1:return: non-empty-string}`を合成する; `rigor type-of`は3つすべてで`Probe.new.name`を`non-empty-string`として読み取り、Xの本体を`1`に変更すると`def.return-type-mismatch … declared non-empty-string, inferred 1`を報告する。隣接する行は引き続き束縛する: それが述べる`() -> String`がアノテーションの置かれる宣言である。Yの行は、gem側がそれを継続行として`#:`アノテーションに畳み込むにもかかわらず読み取られる。スペース1つの`# @extrbs`と綴られているためである。`# @rbs return: String`の下でさらにインデントされた同じ行（`#  @extrbs …`）は読み取られず、`source-rbs-annotation-not-honoured`として報告される。
 
 本ノートが確定していないこと: 2.0.0以外のSteep、または4.0.2 / 4.2.0以外のrbsが組み込み文法に異なる形状を与えるかどうか —— ADR-79はRigorをプロジェクト自身の`rbs`上に保つため、組み込み列とSteep列は構造上バージョン依存である;そしてどのフィクスチャも運んでいない、インラインでのクラスレベルディレクティブ（`conforms-to`、HKTペア）に関するすべてのこと。

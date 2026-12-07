@@ -3,8 +3,8 @@ title: "ADR-138 — プロジェクトコードが実行されうる箇所: 単�
 description: "rigortype/rigor docs/adr/138-run-points-and-deferred-entry.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/adr/138-run-points-and-deferred-entry.md"
 sourcePath: "docs/adr/138-run-points-and-deferred-entry.md"
-sourceSha: "4c1c46d8b84ef1fbb148d22126ff57aecc6bc9b7da7a9d5de9b0e4e10fa281c0"
-sourceCommit: "386dbefb78394afe8be1bc8af033dce7b64106ba"
+sourceSha: "c2d26963ee225914ebcef4d74c3c4b60fd45b3ddd0a68f6480dd9cd8cf103084"
+sourceCommit: "9925882bd9fa4292d50f45a0f856856c81db98b2"
 translationStatus: "translated"
 sidebar:
   order: 4138
@@ -119,8 +119,8 @@ ADR-135 WD2のキャプチャ規則は、キャプチャが外側の束縛の付
 
 | | 不変条件 | ゲート |
 |---|---|---|
-| G1 | すべてのノードクラスが分類される。 | specが`Prism::Node`のサブクラスをWD1のテーブルに対して列挙し、リストにないクラスがあれば失敗する。 |
-| G2 | すべてのフローテーブルがポリシーを持つ。 | `Scope`の各フローテーブルが、実行ポイントおよび遅延入口において維持・復元・フロア・リセットのいずれを行うかを理由とともに行として持つ。行のないテーブルは失敗する。 |
+| G1 | すべてのノードクラスが分類される。 | specが`Prism::Node`のサブクラスをWD1のテーブルに対して列挙し、リストにないクラスがあれば失敗する。2026-12-06改訂: WD1の分類はADR-139のノードテーブル（`Inference::ControlFlowEdges`）の1列であり、単一の列挙である（§ 2026-12-06改訂）。 |
+| G2 | すべてのフローテーブルがポリシーを持つ。 | `Scope`の各フローテーブルが、実行ポイントおよび遅延入口において維持・復元・フロア・リセットのいずれを行うかを理由とともに行として持つ。行のないテーブルは失敗する。2026-12-06改訂: 行はADR-139の`Scope::FieldPolicy::ROWS`であり、このゲートはそこに列を追加する（§ 2026-12-06改訂）。 |
 | G3 | 非エスケープ行がCRubyで生き残る。 | タイミングオラクルが各カタログ行をCRubyの下で実行し、呼び出しが返る前にそのブロックが実行されたことをアサートする。これにより#3752と#1311を捕捉できたはずである。 |
 | G4 | このファミリーの答えが動く前にピン留めされる。 | 実行ポイントマトリクス（`spec/integration/run_point_matrix_spec.rb`）: スペル別のファクトクラス、クロージャ形状、および陽性対照群をそれぞれCRubyとエンジンの下で実行する。誤った答えは`stale(#N)`とし、対照群は報告しなければならない。 |
 | G5 | 移動は何も変えず、振る舞いスライスは名指したものだけを変える。 | サーベイコーパスおよび`lib`上の`tool/engine_diag_diff.rb`、ならびにスライスごとの割り当てA/B（ADR-135 I10）。 |
@@ -188,3 +188,7 @@ ADR-135 WD2のキャプチャ規則は、キャプチャが外側の束縛の付
 - **[ADR-135](../135-mutable-value-floor/)** — 本ADRはADR-135を部分的に置き換える。未モデル化コードを実行しうるステートメントに関するWD12のリストはWD1の`:foreign`レベルによって拡張され、トリガーを1つも失わない。WD2のキャプチャ規則はWD3の本体側を獲得し、スライスS8のローカル変数半分はここのR6およびR9になる。#3124はローカル変数ではなくスロットであり、ADR-135 S6に残る。
 - **[ADR-101](../101-optimistic-carrier-branch-elision/)** — 復元された内容ファクトの要素半分は、ADR-135 WD12が述べるとおりADR-101の楽観的マークを維持する。
 - **[ADR-56](../56-block-captured-local-mutation/)** — フレーム内でのキャプチャのフロアは維持され、WD3項目3は本体の内部にもフロアを適用する。
+
+## 2026-12-06改訂 — G1とG2はADR-139のテーブルを共有する
+
+ADR-139は自身のノードテーブルとフィールド行テーブルを先に着地させた（そのスライスE0、#3789）。G1の実行ポイント分類は`Inference::ControlFlowEdges`（`lib/rigor/inference/control_flow_edges.rb`）の1列であり、G2の維持・復元・フロア・リセット列は、各ADRが独自のテーブルを保持するのではなく`Scope::FieldPolicy::ROWS`（`lib/rigor/scope/field_policy.rb`）に追加される。R3がそれらの列を追加し、テーブルが全域的であることを検査する2つのspecを拡張する。

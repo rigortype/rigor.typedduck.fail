@@ -3,8 +3,8 @@ title: "ADR-93 — rbs-inlineのデフォルト取り込み: ADR-32のオプト�
 description: "rigortype/rigor docs/adr/93-default-rbs-inline-ingestion.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/adr/93-default-rbs-inline-ingestion.md"
 sourcePath: "docs/adr/93-default-rbs-inline-ingestion.md"
-sourceSha: "c4055ab85e8c84a29d87f2c13365ea8424f01fc480350a3c7ab94f212bb319a6"
-sourceCommit: "56b1b2e9fc99c4ddb90fb741f2885c63bbf5a5b4"
+sourceSha: "a3eec0392f544b9be2afe6e905682857929e649e703dff1a099c41640c648ffb"
+sourceCommit: "9925882bd9fa4292d50f45a0f856856c81db98b2"
 sourceDate: "2026-09-10T04:25:12+09:00"
 translationStatus: "translated"
 sidebar:
@@ -106,3 +106,7 @@ sidebar:
 - **単位は型スロットであり、メンバーではない**。戻り値アノテーションのない`# @rbs times: Integer`はパラメータを宣言し戻り値をデフォルト設定します;パラメータは束縛され、戻り値は推論されます。これは同じルールであり、作者が実際に書くのをやめた場所に適用されます。
 
 測定（ADR-57プロトコル）。WD4コーパスである**herb**（その`.rigor.dist.yml`の設定どおり）: バイト単位で同一、前後で診断8個。このアームは単独ではほぼ空虚です ── herbは同じコードをカバーする手書きの`sig/`を出荷しているため、そのインライン貢献のうち13個が衝突により隔離され、機構はほとんど実行されません。識別力のあるアームは、インラインレーンが唯一のシグネチャソースである、`sig/`を併設しないherbの`lib/`です: 42ファイル中29ファイルがRBSを寄与し、**それらの宣言されたメンバー474個中314個にinferredのマークが付けられました** ── そのすべてが、かつて呼び出し元に`-> untyped`を課していたメンバーです。そのツリーに対する診断は**30 → 31**と動きます。単一の差分は`herb/dev/runner.rb`上の`flow.always-truthy-condition`であり、本変更の成果物ではなく**既存のエンジンの不正確さ**であると裁定されました: `ops.all? { next false unless o; true }`は`Constant[true]`に畳み込まれます。`next false`アームがブロックの戻り値型に到達しないためであり、プラグインもアノテーションも合成も一切ない5行のプレーンRubyファイルで同じ警告が再現します。herbの`-> untyped`スケルトンは、Rigorが他のすべての人に対してすでに発行している診断をマスクしていたのであり、これは異なる根を持つWD4の発見2です;それは独自のissueへとルーティングされ、WD1aの`Regexp.last_match`とは異なり、この変更は曝露クラスを生み出しません。
+
+## 2026-12-06改訂 — リーダーと自動配線の条件
+
+[ADR-141](../141-builtin-inline-rbs-reader-default/)は本ADRがデフォルト配線する対象を変更する。自動配線条件（WD2）は「組み込みパーサが利用可能であるか、またはgemが解決する」となり、アノテーション存在ゲート（WD1）は組み込みリーダーのAST上に再構築され、スタンドアロン残余（WD3）はrbs 4.1以降では退役する。

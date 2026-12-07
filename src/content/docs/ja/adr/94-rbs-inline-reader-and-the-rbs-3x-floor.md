@@ -3,8 +3,8 @@ title: "ADR-94 — インラインRBSリーダー: `RBS::InlineParser`とrbs 3.x
 description: "rigortype/rigor docs/adr/94-rbs-inline-reader-and-the-rbs-3x-floor.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/adr/94-rbs-inline-reader-and-the-rbs-3x-floor.md"
 sourcePath: "docs/adr/94-rbs-inline-reader-and-the-rbs-3x-floor.md"
-sourceSha: "0e17f5fb35101426b720b15fc287bc5b9b500663cf5de0a227d763bd668c4836"
-sourceCommit: "56b1b2e9fc99c4ddb90fb741f2885c63bbf5a5b4"
+sourceSha: "631cd1f96cc32884e015b55f7fba58921217482f162cd9a7e63b0569b9a847d7"
+sourceCommit: "9925882bd9fa4292d50f45a0f856856c81db98b2"
 sourceDate: "2026-09-10T04:47:52+09:00"
 translationStatus: "translated"
 sidebar:
@@ -55,6 +55,8 @@ PR #113の両方のワークアラウンドは、`RBS::InlineParser`が持たな
 
 修正は、その形が含意する撤退で各箇所をガードする: 比較すべき親和性がない、強制すべきアリティがない、zipすべき宣言済みパラメータがない── そして偽陽性にとって要となるのは、`(?)`が、本当に型付けされた兄弟オーバーロードに対してセレクタのstrictパスを決して勝ち取ってはならないことである。さもなければ、空のパラメータリストが「すべてのパラメータがstrict」を空虚に満たしてしまうためである。
 
+> **[ADR-141](../141-builtin-inline-rbs-reader-default/)（WD1）により部分的に置き換え（2026-12-06）**。リーダーは下限の移動ではなく、メンテナーの標準ツールチェーン方針に従う。
+
 **WD3 — レビュー中の決定はリーダーではなく下限である**。rbs 3.x下限が、移行を可能にするためではなく、それ自身の理由で動くときに、このADRを再オープンせよ。リーダーは下限に従う。
 
 **WD4 — カバレッジは未測定であり、いかなる移行もゲートする**。上記の4ケースは調査ではなくプローブである。ADR-32の § Contextは、プラグインが無償で継承する文法を列挙している: 3つの形式のメソッド型、ジェネリクス、ミックスインジェネリクス（`include Foo #[String]`）、`@rbs inherits`、`@rbs override`、ブロック導入型、属性、インスタンス変数、定数、alias、`@rbs skip`、`@rbs!`の生RBS、`%a{…}`アノテーション。そのリストに対する`RBS::InlineParser`のカバレッジは未知である。未測定のサブセットで移行するのは、ワークアラウンドをサイレントな精度の喪失と引き換えにすることであり、それはより悪い取引である。
@@ -78,3 +80,7 @@ PR #113の両方のワークアラウンドは、`RBS::InlineParser`が持たな
 - **ADR-79** — これが狭めることを拒む範囲と、その背後にある忠実性の原則を供給する。
 - **ADR-93** — WD2/WD3は移行によって退役されるであろう。移行が先送りされている間、両者とも生きたままである。
 - **ADR-0** — `rbs-inline`をプラグインにした依存ゼロの姿勢。`rbs`の内部のリーダーは、それを直接満たすであろう。
+
+## 2026-12-06改訂 — 移行
+
+[ADR-141](../141-builtin-inline-rbs-reader-default/)は本ADRが先送りした移行を実行する。WD3のトリガーはもはや適用されない: ADR-32のWD11が下限は拘束しないことを示し、メンテナーはgemを明示的なフォールバックとして維持しつつrbs 4.xパーサに従うことを選択した。このフォールバックは、4.1より古いrbs上ではそのrbsを受け入れる`rbs-inline`リリースが解決する場合にのみ存在する。

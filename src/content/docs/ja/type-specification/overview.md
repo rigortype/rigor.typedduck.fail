@@ -3,9 +3,9 @@ title: "概要"
 description: "rigortype/rigor docs/type-specification/overview.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/type-specification/overview.md"
 sourcePath: "docs/type-specification/overview.md"
-sourceSha: "ccb35e88d39af7e334cce5e1cfb02128789dfdc1ed53b9f0bc3f21118419292d"
-sourceCommit: "7f14d503aa4cfefb25672389bab5a229b1219f4e"
-sourceDate: "2026-11-06T15:15:28+09:00"
+sourceSha: "1c0d5a06beddd8d4c30a80d2d0ea5535b1d8da9ddd7c06d909bb34453ce19db6"
+sourceCommit: "9925882bd9fa4292d50f45a0f856856c81db98b2"
+sourceDate: "2026-12-07T04:22:04+09:00"
 translationStatus: "translated"
 sidebar:
   order: 2050
@@ -79,6 +79,7 @@ RigorはPHPStan、TypeScript、Pythonのtyping仕様からアイデアを借り�
 3者が異なるとき、Rigorは[README.md](../)に記載された解決順序に従います。
 
 > **ステータス —— `rbs-inline`ライブラリが存在する場所ではどこでも準拠。スタンドアロンインストールに残る残余が1点**。[ADR-93](../../adr/93-default-rbs-inline-ingestion/)が以前の乖離を解消しました。バンドルされた`rigor-rbs-inline`プラグインは、いまや注釈でゲートされたマジックコメント不要のモードをデフォルトとします（WD1: ファイルが実際に注釈を持つときは常にそれをパースし、`# rbs_inline: disabled`をファイルごとのオプトアウトとする —— upstreamはこれを無条件に尊重します）。そして`Configuration.load`は、upstreamの`rbs-inline`ライブラリがプロジェクトのバンドルまたはRigor自身の環境で解決可能なときは常にそのプラグインを自動配線します（WD2）。そのため`plugins:`エントリーは不要です。唯一の残余（WD3）は、`rbs-inline`ライブラリがどこにもないスタンドアロンの`gem install rigortype`です: 「存在すれば常にパースされる」がそのとき満たせなくなり、そして —— コアをゼロ依存に保つため（[ADR-0](../../adr/0-concept/)）—— Rigorはライブラリをバンドルせず、シンセサイザーが利用できない状態で注釈形のコメントを見たときに`rbs.coverage.inline-annotations-unsynthesized` `:info`のルーティングヒントを表面化させます。[ADR-92](../../adr/92-normative-status-fidelity/)が、なぜこの残余を黙って保持するのではなく明示するのかを記録しています。
+> `rbs` 4.1以降では、プラグインは代わりに`rbs`内部のパーサでアノテーションを読み取ることができ（`reader: builtin`、[ADR-141](../../adr/141-builtin-inline-rbs-reader-default/)）、正しく配置できないものは通知付きでドロップします。まだ自動配線されていないため、プラグインをリストしないスタンドアロンインストールではこの残余が残ります。
 
 インライン注釈の取り扱い: RigorはRBSとrbs-inlineの構文に対して100% 互換でなければならず、インライン注釈の解釈と優先順位についてはSteep 2.0の挙動に従うべきです。既存のrbs-inlineおよびSteep互換の注釈は型のソースとして公式に扱います。Rigorはそれらを書き換えてはならず、複雑であることだけを理由に警告してはならず、解析を始めるために`# rbs_inline: enabled`を要求してはなりません。`# rbs_inline: enabled`や`# rbs_inline: disabled`のようなrbs-inline設定ディレクティブのみが解釈されます。rbs-inlineの注釈コメント自体（`#: String`、`# @rbs`、パラメータ注釈など）は、存在すれば常にパースされ利用されます。
 
@@ -93,7 +94,7 @@ RigorはPHPStan、TypeScript、Pythonのtyping仕様からアイデアを借り�
 
 結果がどうであれファイル内の他のすべてのアノテーションは適用され、クラスはそのメソッドサーフェスを維持します。このルールの偽陽性の規律は、深刻度ではなく矛盾の定義に宿っています: 正しいペアをフラグする可能性のあるケースは未決定であり、決してエラーにはなりません。1つのメンバーを宣言する2つの`.rbs`ファイルは依然としてクラスの定義構築に失敗し、バンドル済みRBSと衝突するプロジェクトの`.rbs`は依然としてファイルごとに隔離されます。宣言が名指すクラスはRBSが名指すものです: 先頭の`::`は絶対指定であるため、`sig/`内の`module A; class ::Abs`は`A::Abs`ではなく`Abs`を宣言し、インラインの`Abs`とだけペアになります（[#2474](https://github.com/rigortype/rigor/issues/2474)）。
 
-> **執筆時点で部分的に実装済み（[ADR-112](../../adr/112-extrbs-comment-channel/) WD5）**。上記の比較は`sig/`宣言とインラインの`@rbs` / `#:`宣言をカバーします（[#1075](https://github.com/rigortype/rigor/issues/1075)）。`@rbs` / `#:`と`@extrbs`の間の同じルールは`@extrbs`リーダーを待ちます（[#1073](https://github.com/rigortype/rigor/issues/1073)）。`sig/`のみが宣言するメンバー上のリファインメントは、まだ自身の宣言された型と比較されません（[rbs-extended.md](../rbs-extended/)）。
+> **執筆時点で部分的に実装済み（[ADR-112](../../adr/112-extrbs-comment-channel/) WD5）**。上記の比較は`sig/`宣言とインラインの`@rbs` / `#:`宣言をカバーします（[#1075](https://github.com/rigortype/rigor/issues/1075)）。`@rbs` / `#:`と`@extrbs`の間（[#1073](https://github.com/rigortype/rigor/issues/1073)）では、リファインメントはアノテーションの超過チェック（[rbs-extended.md](../rbs-extended/)）を通じて参加し、隣にあるプレーンRBSの`@extrbs`型は読み取られません: 隣がバインドし、その行は報告されます。`sig/`のみが宣言するメンバー上のリファインメントは、まだ自身の宣言された型と比較されません（[rbs-extended.md](../rbs-extended/)）。
 
 アノテーションはそれが書かれたメンバーのみをバインドし、そのメンバーのみを拘束します。アノテーション付きファイルの未アノテーションメンバーは、アノテーションが一切ないファイルとまったく同じように型付けされなければなりません（MUST）: 1つのメソッドに対するアノテーションが、どちらの方向にも兄弟メソッドの型付けを変更してはなりません（MUST NOT）。著者が書かなかった型スロットは契約ではないため、rbs-inlineリーダーがそのプレースホルダーを提供する場合 ── 未アノテーションの`def`に対する戻り値型、素の`attr_reader`に対する属性型 ── Rigorはプレースホルダーを採用するのではなく実装からその型を推論します。メンバーは宣言されたままになります: クラスはその完全なメソッドサーフェスを維持し、`new`は未アノテーションの`initialize`のアリティ（arity）を維持し、クラスへの参照は解決され続けます。これは意図的に上流のrbs-inline自身のオプトアウト動作とは異なっています（上流は未アノテーションのコードに対してシグネチャを生成します）;上記の条項は、アノテーションを存在するときは常に型のソースとするものであり、周囲のコードの型なしシャドウにするものではありません。[rbs-extended.md](../rbs-extended/)の`%a{rigor:v1:inferred-return}`は宣言がそう述べるための手段です。
 

@@ -3,9 +3,9 @@ title: "rigor-rbs-inline"
 description: "rigortype/rigor docs/manual/plugins/rigor-rbs-inline.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/manual/plugins/rigor-rbs-inline.md"
 sourcePath: "docs/manual/plugins/rigor-rbs-inline.md"
-sourceSha: "1b601d075e8885a7d33dbed180dcef8de8f374aea007dd28b0034d0570b4e1d0"
-sourceCommit: "42d6e031257466de187cc9640b4896300473f9bb"
-sourceDate: "2026-09-26T09:33:47+09:00"
+sourceSha: "62d979e4c9ed60c8c0a99cf7b914768cef89d3f98aae8051d422953af009c7be"
+sourceCommit: "9925882bd9fa4292d50f45a0f856856c81db98b2"
+sourceDate: "2026-12-07T14:19:55+09:00"
 translationStatus: "translated"
 sidebar:
   order: 9050
@@ -42,7 +42,7 @@ AscDesc.new.ascdesc(:bad)   # エラー: 引数の型の不一致（:asc | :desc
 | ルール | 重大度 | 発火条件 |
 | --- | --- | --- |
 | `plugin.rbs-inline.source-rbs-synthesis-failed` | info | rbs-inlineがファイルをパースできなかった。解析はインラインRBSの寄与なしにフォールバックし、diagnosticはupstreamのエラーを伴う |
-| `plugin.rbs-inline.source-rbs-annotation-not-honoured` | info | アノテーションのパースは成功したが何も寄与しなかった ── そのファイルの他のアノテーションは引き続き適用される。6つの原因がある: `sig/`も宣言しているメンバーでRigorがどちらがより精密か判断できない場合（[優先順位](#優先順位)を参照）、`# @rbs module-self: Foo`の綴り（下記参照）、型がパースできない`#:`行（[パースできない`#:`の型](#パースできないの型)を参照）、メソッド型がパースできない同一行の`# @rbs %a{…}`（[同一行アノテーション](#同一行アノテーション)を参照）、パースできない`# @rbs name: T`パラメータ型（[パースできない`# @rbs name:`の型](#パースできない-rbs-nameの型)を参照）、およびgemが認識しない`@rbs`接頭辞のタグ（[`@rbs`後の認識されないタグ](#rbs後の認識されないタグ)を参照） |
+| `plugin.rbs-inline.source-rbs-annotation-not-honoured` | info | アノテーションのパースは成功したが何も寄与しなかった ── そのファイルの他のアノテーションは引き続き適用される。8つの原因がある: `sig/`も宣言しているメンバーでRigorがどちらがより精密か判断できない場合（[優先順位](#優先順位)を参照）、`# @rbs module-self: Foo`の綴り（下記参照）、型がパースできない`#:`行（[パースできない`#:`の型](#パースできないの型)を参照）、メソッド型がパースできない同一行の`# @rbs %a{…}`（[同一行アノテーション](#同一行アノテーション)を参照）、パースできない`# @rbs name: T`パラメータ型（[パースできない`# @rbs name:`の型](#パースできない-rbs-nameの型)を参照）、gemが認識しない`@rbs`接頭辞のタグ（[`@rbs`後の認識されないタグ](#rbs後の認識されないタグ)を参照）、Rigorが読み取れなかった`# @extrbs`行（[`@extrbs`行](#extrbs行)を参照）、および`reader: builtin`の下でそのリーダーがドロップする構文（[`reader`](#設定)を参照） |
 | `rbs.contradicting-signature` | error | インライン宣言が同じメソッドの`sig/`宣言と矛盾しているか、インラインの`%a{rigor:v1:…}`リファインメントが自身の宣言された型の外にある（[優先順位](#優先順位)を参照）。プラグイン自身のものではなくコアのルールであるため、`plugin.rbs-inline.`接頭辞は付かない |
 
 ## 優先順位
@@ -77,14 +77,14 @@ end
 
 ## RigorはインラインRBSのどの方言を読むか
 
-インラインRBSには2つの実装があります。このプラグインが動かす[`rbs-inline` gem](https://github.com/soutaro/rbs-inline)と、`rbs` 4.xに組み込まれた`RBS::InlineParser`です。**Rigorはgemの方言を読みます**（[ADR-32](../../../adr/32-rbs-inline-comment-ingestion/) WD11）。両者はほぼ完全に重なっており —— `#:`、`@rbs`のメソッド型、`def self.`、インスタンス変数のアノテーション、`@rbs skip`はすべて同一に振る舞います —— しかし同じ文法ではなく、1つの違いが実務で噛みつきます:
+インラインRBSには2つの実装があります。このプラグインがデフォルトで動かす[`rbs-inline` gem](https://github.com/soutaro/rbs-inline)と、`rbs` 4.xに組み込まれており`reader: builtin`の下で動かす`RBS::InlineParser`です（[設定](#設定)を参照）。**デフォルトでRigorはgemの方言を読みます**（[ADR-32](../../../adr/32-rbs-inline-comment-ingestion/) WD11）。両者はほぼ完全に重なっており —— `#:`、`@rbs`のメソッド型、`def self.`、インスタンス変数のアノテーション、`@rbs skip`はすべて同一に振る舞います —— しかし同じ文法ではなく、1つの違いが実務で噛みつきます:
 
-| 書き方 | Rigorが尊重するか |
+| 書き方 | Rigorが尊重するか（デフォルトリーダー） |
 | --- | --- |
 | `# @rbs module-self Comparable` | する |
 | `# @rbs module-self: Comparable` | **しない** —— rbs自身の`docs/inline.md`にある綴りはこちら |
 
-Rigorは2番目の形式を黙って捨てるのではなく、`plugin.rbs-inline.source-rbs-annotation-not-honoured`として報告します。gemがサポートし組み込みパーサがサポートしない構文 —— `@rbs generic T`、`@rbs!`の埋め込みRBSブロック、`@rbs inherits`、メソッド可視性 —— はすべてここで動作します。
+`reader: builtin`は逆に読み取ります。デフォルトでRigorは2番目の形式を黙って捨てるのではなく、`plugin.rbs-inline.source-rbs-annotation-not-honoured`として報告します。gemがサポートし組み込みパーサがサポートしない構文 —— `@rbs generic T`、`@rbs!`の埋め込みRBSブロック、`@rbs inherits`、メソッド可視性 —— はすべてここで動作します。
 
 ## 同一行アノテーション
 
@@ -163,7 +163,25 @@ class TagProbe
 end
 ```
 
-`# @rbs-ext …`はその網の中にありますが、gemの文法には`-ext`を認識するものが何もないため、gemはその段落全体を諦めて通常のコメントへと畳み戻します —— 隣接する`# @rbs return: String`行は引き続き束縛されますが、`@rbs-ext`行は何も寄与せず、これ以前は何の言及もありませんでした。Rigorはそのドロップを`plugin.rbs-inline.source-rbs-annotation-not-honoured`として報告し、行とコメントテキストを名指します —— `@rbs-ext`がいかなる種類の認識されたタグであるかも示唆しません。散文の中で単に`@rbs`に言及しているコメントや、`@rbs`で始まらないタグで始まるコメント（`# @extrbs …`）は、gemの検出器の外にあり沈黙を保ちます。
+`# @rbs-ext …`はその網の中にありますが、gemの文法には`-ext`を認識するものが何もないため、gemはその段落全体を諦めて通常のコメントへと畳み戻します —— 隣接する`# @rbs return: String`行は引き続き束縛されますが、`@rbs-ext`行は何も寄与せず、これ以前は何の言及もありませんでした。Rigorはそのドロップを`plugin.rbs-inline.source-rbs-annotation-not-honoured`として報告し、行とコメントテキストを名指します —— `@rbs-ext`がいかなる種類の認識されたタグであるかも示唆しません。散文の中で単に`@rbs`に言及しているコメントや、`@rbs`で始まらないタグで始まるコメントは、gemの検出器の外にあり沈黙を保ちます。`# @extrbs …`はRigor独自のタグであり、次のセクションで説明するとおりに読み取られます。
+
+## `@extrbs`行
+
+Rigorは`def`の上にある`# @extrbs`コメントを型ソースとして読み取ります（[ADR-112](../../../adr/112-extrbs-comment-channel/)）。形式とそれぞれの意味は[RBS::Extendedアノテーション](../../16-rbs-extended-annotations/#extrbsコメント-rbsで表現できないものを1度だけ書く)にあります。プラグインは各行を意味する`%a{rigor:v1:…}`アノテーションとして合成されたメンバーに添付し、`@rbs` / `#:`行が述べていない場合はプレーン型を宣言します。プレーンRBSの`@extrbs`型は`@rbs`行と同様にRBSを通じて宣言されるため、そのクラス名はそこでの規則どおりに解決されます。ファイルが見ることのできない小文字のエイリアスまたは`_Interface`のみが、代わりにそれをアノテーションとしてエンジンへ送ります。同じスロットの`@rbs` / `#:`行の隣にあるものは、隣がバインドするため読み取られません。gem自体はその行を通常のコメントとして読み取るため、これにはマジックコメントは不要です。ファイルはRigorが読み取る形式のいずれかで`def`の上にある`@extrbs`行に対して合成されます。単に`# @extrbs`で始まる散文や、パラメータを名指ししない`name: T`行はファイルをオプトインさせません。
+
+読み取れない行は何も寄与せず、行を名指して`plugin.rbs-inline.source-rbs-annotation-not-honoured`として報告されます:
+
+```rb
+class Reader
+  # @rbs return: String
+  #  @extrbs return: non-empty-string   # スペース1つを超えてインデント: 報告される
+  def name = "x"
+end
+```
+
+rbs-inlineはタグより深くインデントされた後続行へ`@rbs`アノテーションを継続するため、上記の2行目は`@rbs return:`アノテーションに属し、そうでなければ消えてしまいます。ブロックの最初に`# @extrbs …`と書いてください。
+
+どちらのリーダー（[`reader`](#設定)を参照）も同じ裁定で`@extrbs`行を読み取ります。組み込みパーサは上記の吸収された行を`@rbs return:`型の一部として読み取り、その結果パースに失敗するため、`reader: builtin`の下ではその`@rbs`行もドロップされたものとして報告されます。
 
 ## 設定
 
@@ -176,10 +194,23 @@ plugins:
 
 - **`require_magic_comment`**（デフォルト`true`）── `true`のとき、`# rbs_inline: enabled`を持つファイルのみが処理されます。`false`に設定すると、すべてのファイルがマジックコメントを持っているかのように扱われます ── これは解析スコープ全体を自分が所有している場合（単一ファイルのCI実行や、ホスト型の[ブラウザプレイグラウンド](../../../adr/29-browser-playground/)。後者はこれを設定し、貼り付けたスニペットがマジック行なしで解析されるようにしている）にのみ有用です。
 
+- **`reader`**（デフォルトにする場合は省略）── コメントを宣言に変換するリーダー: `rbs-inline`（upstreamのgem）または`builtin`（`rbs` 4.1以降に組み込まれたパーサ）。未設定の場合、Rigorがいずれかを選びます（[ADR-141](../../../adr/141-builtin-inline-rbs-reader-default/) WD1）;このビルドでは引き続きgemです。`reader: builtin`は`rbs` 4.1.0以降で動作し、それより古い`rbs`では理由を名指すメッセージとともにプラグインのロードに失敗します。組み込みリーダーは正しく配置できないものを一切宣言せず、ドロップしたものを`plugin.rbs-inline.source-rbs-annotation-not-honoured`通知として報告します:
+  - gemのみが読み取る文法: `@rbs override`、コロンのない`# @rbs module-self Foo`（コロン綴りの`module-self: Foo`は読み取られる）、単独行の`# @rbs %a{…}`、`#: T -- note`、およびクラス本体外の`# @rbs @ivar: T`。
+  - `@rbs generic`、`@rbs!`、または`@rbs inherits`を使うファイルは、メソッド・属性・定数のアノテーションがドロップされます。型パラメータ、宣言、またはスーパークラスが抜け落ちるとクラス全体が壊れたり誤って記述されたりするためです。そのモジュール、クラス、および`Data.define` / `Struct.new`クラス（下記）は、それらを名指す別ファイルのアノテーションが解決できるように、メンバーなしで引き続き宣言されます。除外されるのは（それらがネストするものとともに）、`@rbs generic`タグを持つクラスまたはモジュール、その上のどの`@rbs inherits`タグも名指していないスーパークラスをコードに書いているクラス（コードのスーパークラスを名指している場合はタグの型引数が読み取られます: `class Names < Array`の上の`# @rbs inherits Array[String]`）、およびメンバーがすべてリテラルシンボルではない`Data.define` / `Struct.new`であり、独自の通知は出しません。既知の制限として、リーダーは1ファイルのみを読み取り`sig/`を読まないため、`@rbs generic`タグを持たず`sig/`がジェネリックと宣言しているクラス（`class Foo[T]`）は型パラメータなしで宣言され、そのクラスおよび`Foo[…]`を名指すあらゆるクラスのビルドが失敗します（[#3812](https://github.com/rigortype/rigor/issues/3812)）。
+  - それが読み取らない（下記）エンドレス`def`上の末尾`#: T`の隣では、戻り値用の`@extrbs`行は隣の隣に立っているものとして読み取られます: リファインメントが添付され、戻り値は宣言されません。
+  - `class << self`の内部では、`def`と`attr_*`はそのクラス上に宣言されます;そこにある`include`、定数、ネストしたクラス、または`def self.x`、および`class << obj`内部のすべてはドロップされます。
+  - 別の`self`で実行されるブロック（`instance_eval`、`instance_exec`、`self`以外のレシーバーに対する`class_eval`、`class_methods`、`refine`、`Class.new`）の内部にある`def`、`attr_*`、またはミックスインはドロップされます;そこにあるネストした`class`や定数は引き続き宣言されます。
+  - エンドレス`def`上の末尾`#: T`（`def x = 1 #: Integer`）は読み取られません;型は`def`の上に書いてください。
+  - 型が書かれていないかリテラルである定数は宣言されません。`X = Data.define(…)`と`X = Struct.new(…)`は例外です: gemが宣言するのと同様に、リテラルシンボルのメンバーごとにリーダー（`Data`）またはアクセサ（`Struct`）を持ち、その行の`#: T`で型付けされ、`new`を持つクラスとして宣言されます。メンバーがすべてリテラルシンボルではないもの（`Data.define(*FIELDS)`、`Struct.new("Name")`、非リテラルの`keyword_init:`）は宣言されず、（対象外ファイルの外では）その旨を伝えます: `.rbs`ファイルで宣言してください。既知の制限: `sig/`が同じ名前を定数（`Item: untyped`）として宣言している場合、宣言されたクラスがそれと衝突し、ファイル全体のインラインRBSがドロップされてその中のすべてのアノテーションが失われ、診断は出ずstderrに1行だけが出力されます（[#3811](https://github.com/rigortype/rigor/issues/3811)）。
+  - パラメータに分割代入パターンまたは`...`を含むドキュメントスタイル（`# @rbs name: T`）のメソッドは、未チェックのパラメータリスト`(?) -> T`で宣言されます。
+
+  その文法を使うプロジェクトのgemによる読み取りを維持するには`reader: rbs-inline`を設定してください。
+
 ## 制限事項
 
 - **トップレベルの`def`はRBSを生成しません**。upstreamのrbs-inlineは、裸のトップレベル`def`に対して何も出力しません（rbs-inline 0.14.0で検証済み）── メソッドを`class` / `module`で包んでください。これはRigorの制限ではなく、upstreamから継承した挙動です。
 - **パース失敗はソフトフェイルします**。rbs-inlineがパースできないファイルは、インラインRBSがなかったものとして解析されます（上記の`:info`のdiagnosticがそれを記録します）。エスカレートさせるには`severity_profile:`で重大度を打ち直してください。
+- **`require_magic_comment: true`の下での`@extrbs`**。そのモードでは、`# rbs_inline: enabled`のないファイルは`@extrbs`行を含めて丸ごとスキップされます。
 - **ランタイム依存**。このプラグインは`rbs-inline` gemを取り込みます。コアの`rigortype`はランタイム依存ゼロのままであり、オプトインしたプロジェクトだけがそのコストを負担します。
 
 ## プラグインの内部
