@@ -3,8 +3,8 @@ title: "ADR-64 — 非nilの引数型不一致とcoerceの障壁"
 description: "rigortype/rigor docs/adr/64-non-nil-argument-type-mismatch.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/adr/64-non-nil-argument-type-mismatch.md"
 sourcePath: "docs/adr/64-non-nil-argument-type-mismatch.md"
-sourceSha: "d401c76b15cca409c44371f227335e26fe0859086e19f3d774ef4b49293fe12e"
-sourceCommit: "56b1b2e9fc99c4ddb90fb741f2885c63bbf5a5b4"
+sourceSha: "eff214f948969ceacaeed1b7ca4e024e17b57327affed8f9741ee077b2fdd0e6"
+sourceCommit: "fd06f38be0d3753f2d564401769ccc1805a45b3e"
 translationStatus: "translated"
 sidebar:
   order: 4064
@@ -39,6 +39,15 @@ FP安全な形を記録し、**実装は需要ゲート付きとする**。
 - **WD1 —— coerce演算子の除外はヒューリスティックではなく固定の許可リスト**。演算子は列挙可能な集合だ;`coerce`定義を検出するのではなく、既存の`UNIVERSAL_EQUALITY_METHODS`の免除（`==` / `<=>`ファミリーは既に免除）のように`COERCE_DISPATCH_METHODS`集合でモデル化する。この拡張は*非nil*ケースにのみ適用される。
 - **WD2 —— `param_accepts_arg_class?`はnil述語の一般化であり、新しい`Acceptance`パスではない**。RBSパラメータ型に対するcheck-rulesレイヤーに留める（インターフェイスを意図的に漸進的へ劣化させる`Inference::Acceptance`ではなく）。引数側は「クラス`C`がインターフェイス`I`を実装する」になる —— `nil_class_has_method?`が`NilClass`に対して行うように`C`のメソッド集合をルックアップする。
 - **WD3 —— 単一の具体的な引数クラスに限定する**。nilチャネルの純粋nil限定と同様に、引数が1つの具体的なクラスに型付けされる（ユニオンでも漸進的でもない）ときだけ発火する;ユニオン引数はユニオンレシーバーのストーリーを映し、先送りのまま。
+
+## 2026-12-09改訂 — インターフェイスパラメータは`call.undefined-method`に従う（[#3597](https://github.com/rigortype/rigor/issues/3597)）
+
+WD2ではチャネル自身が引数クラスのRBSメソッドテーブルを読み取っており、この構築は複数のオーバーロードを持つメソッドにのみ到達していた。2つの点が変更される;上記の基準は変更されない。
+
+- **「クラス`C`がメソッド`m`を欠く」ための単一の述語**。引数がインターフェイスパラメータによって拒否されるのは、同じ地点でその引数に対する`m`の呼び出しを`call.undefined-method`が報告する箇所に限られる（`UndefinedMethod.reports_call?`）。チャネルは独自のメソッドテーブルをもはや読み取らないため、そのルールが持つすべての免除がここにも適用され、このチャネルはそのルールがオープンとして扱うクラスを報告できない。プラグインが答えうるメソッドは「判定不能」すなわち沈黙となる: インターフェイスメソッドにはプラグインのルール本体が読み取る呼び出しノードがないため本体は実行されず、ゲート（メソッド名、ファイル、レシーバークラス）がそのメソッドを認める`dynamic_return`ルール、またはその名前の合成メソッドがあれば十分である（`MethodDispatcher.plugin_member_possible?`）。最初の2つの構築ではルール本体に代理ノードを渡していたため、同梱されたすべてのプラグインが辞退し、ActiveRecordモデルのカラムリーダーが欠落していると報告された。拘束力のある記述は[structural-interfaces-and-object-shapes.md](../../type-specification/structural-interfaces-and-object-shapes/) §「An argument passed to an interface parameter」にある。
+- **1つのオーバーロード、プロジェクトインターフェイス**。プロジェクト自身が宣言するインターフェイス（`(_Closable x)`）として書かれた1オーバーロードのパラメータは、単独、オプショナル、またはユニオン内のいずれであっても、インターフェイスを`untyped`として読む変換後の受理の後にこのチャネルを実行する。「プロジェクトが宣言する」とは、すべての宣言がインラインRBSバッファー、または設定された`signature_paths:`エントリーが列挙する`<path>/**/*.rbs`ファイルのうちロックファイルの`path:`が名指しする`rbs collection`インストールディレクトリ外にあるものを意味する（`Environment::ProjectAuthoredInterfaces`）。コア、stdlib、gem、rbs-collectionエントリー、またはプラグインに由来するインターフェイスは対象外である: 同梱のRBSはそのクラスが持つメソッドを省略しており（`URI::Generic#to_str`）、最初の構築はそれで`URI.parse(uri)`を報告した。インターフェイスのエイリアス（`string`、`int`）として書かれたパラメータもまだ対象外である: [#3591](https://github.com/rigortype/rigor/issues/3591)。
+
+WD3は書かれたとおりに維持される。その「RBS既知」の半分は現在、第1の点の帰結である。`call.undefined-method`はRBSが宣言しないクラス上の呼び出しを報告しないため、ソースでのみ定義されたクラスの引数は報告されない。
 
 ## 却下／先送りした代替案
 

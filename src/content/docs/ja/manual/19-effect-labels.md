@@ -3,8 +3,8 @@ title: "エフェクトラベル — コードが何を「する」か"
 description: "rigortype/rigor docs/manual/19-effect-labels.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/manual/19-effect-labels.md"
 sourcePath: "docs/manual/19-effect-labels.md"
-sourceSha: "ce3c0199450956731dc8e64fce0221b5535b52ca9c86ce60a480af5c9a960d7f"
-sourceCommit: "386dbefb78394afe8be1bc8af033dce7b64106ba"
+sourceSha: "d9ce1ab7054d59c8a8a1dc49ac67fdba544afb7d6dc0d29903a5b52c6434db47"
+sourceCommit: "fd06f38be0d3753f2d564401769ccc1805a45b3e"
 sourceDate: "2026-10-26T02:45:29+09:00"
 translationStatus: "translated"
 sidebar:
@@ -403,7 +403,7 @@ app/helpers/application_helper.rb:59:1: warning: Method ApplicationHelper#link_t
 
 スタンザが粗すぎる場所では、1つのメソッドを束縛します。2つのアノテーションがそれを行います——rbs自身の純粋性アノテーションで「まったく何もしない」と読まれる`%a{pure}`と、メソッドが超えてはならない素のラベルのカンマ区切りリストである`%a{rigor:v1:effect <labels>}`です。どちらもメソッドに、または`class` / `module`に付き、後者の場合はそのクラス自身のメソッドへ分配されます。完全な構文は[RBS::Extendedアノテーション](../16-rbs-extended-annotations/)の§*エフェクトエンベロープ*にあります;人を驚かせる2つのことは、代わりにここに属します:
 
-- **`.rbs`で1つのメソッドにエンベロープを掛けると、そのシグネチャ全体を要求されます**。RBSにはメソッドを宣言せずにアノテーションを付ける方法がないので、アノテーションを運ぶためだけに`def init_path: () -> untyped`と書くはめになります。rbs-inline形式（`.rb`ファイル内で`def`の上に`# @rbs %a{pure}`）にはその問題がなく、境界だけが欲しいときはそちらが良いレーンです。
+- **`.rbs`で1つのメソッドにエンベロープを掛けると、そのシグネチャ全体を要求されます**。RBSにはメソッドを宣言せずにアノテーションを付ける方法がないので、アノテーションを運ぶためだけに`def init_path: () -> untyped`と書くはめになります。`.rb`ファイル内のインラインRBS形式（`def`の上に`#: %a{pure} () -> untyped`、または`reader: rbs-inline`の下で独立した行に`# @rbs %a{pure}`）にはその問題がなく、境界だけが欲しいときはそちらが良いレーンです。
 - **宣言ラベルが診断を発火させることは決してありません**。レポートの行が`[] ≤ [global.read, rails.i18n.translate]`と読めるメソッドは`%a{pure}`を沈黙のうちにパスします。`≤`レーンは主張であり、主張は決して発見を製造してはならないからです。正しく、そして使う場面では徹底的に直観に反します——メソッドにアノテーションを付けて何も起きなかったら、そのラベルがどちらのレーンにあるかを確かめてください。
 
 綴りを間違えたラベルは**アノテーション全体**を無制限として読ませるので、タイポも決して発見を製造できません。綴りが明らかにラベルを意図している場合には、Rigorがそう述べます:

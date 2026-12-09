@@ -3,9 +3,9 @@ title: "`rigor sig-gen`でRBSを生成する"
 description: "rigortype/rigor docs/handbook/11-sig-gen.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/handbook/11-sig-gen.md"
 sourcePath: "docs/handbook/11-sig-gen.md"
-sourceSha: "a09527ab67ff303b35182f15b9ceaac9a63f1d31f74157143647442776847855"
-sourceCommit: "386dbefb78394afe8be1bc8af033dce7b64106ba"
-sourceDate: "2026-11-10T05:09:12+09:00"
+sourceSha: "19a5fd9754947e0eacffe1d6b01ef20413babdde1b02c78fee5bf832ee1e764c"
+sourceCommit: "fd06f38be0d3753f2d564401769ccc1805a45b3e"
+sourceDate: "2026-12-08T09:37:45+09:00"
 translationStatus: "translated"
 sidebar:
   order: 1011
@@ -104,6 +104,8 @@ would create sig/greeter.rbs (1 method(s))
 - `sig.skipped.user-authored`: `--overwrite`が設定されておらず、メソッドの既存のRBS宣言を置き換える必要がある。
 - `sig.skipped.inline-declared`: `.rigor.yml`が`sig_gen.inline_declared: skip`を設定しており、メソッドがインラインで宣言されている。[インライン宣言されたメソッド](#インライン宣言されたメソッド)を参照。
 - `sig.skipped.inline-generic-class`: メソッドのクラスがインライン宣言によってジェネリックであり、`sig/`がまだそれを宣言していないか、型パラメータの名前を異なって付けている。[インラインでジェネリックにされたクラス](#インラインでジェネリックにされたクラス)を参照。
+- `sig.skipped.inline-not-read` — インラインリーダーがメソッドに書かれたアノテーションをドロップしたか、そのクラスがあるファイルを読み飛ばし、理由を注意（notice）で通知した。本体から推論されたシグネチャが作者の書いたものを置き換えてしまうため、アノテーションを修正するか、プラグイン設定で`reader: rbs-inline`を指定すること。
+- `sig.skipped.inline-import-unresolved` — メソッドのインラインアノテーションが、そのファイルの`# @rbs use`がインポートし得る何かを指しており、sig-genが`sig/`の求める絶対名へ解決できない: プロジェクトの一部に対する実行でのワイルドカード`use`の下、またはリテラルをクォートする`rigor:v1:`ペイロード内など。プロジェクト全体に対して実行するか、名前を絶対名で書くこと。
 - `sig.skipped.generic-reopening` — メソッドのクラス、またはそれがネストされているクラスが、境界またはデフォルト値を持つ型パラメータを伴ってロードされたRBSによりジェネリックとして宣言されており、`sig/`がそれを宣言していない。[ジェネリッククラスの再オープン](#ジェネリッククラスの再オープン)を参照。
 - `sig.skipped.inline-differs`: メソッドがインラインと`sig/`で宣言されており、両者が不一致。拒絶（refusal）: `--write`と`--check`は`1`で終了する。[インライン宣言されたメソッド](#インライン宣言されたメソッド)を参照。
 - `sig.skipped.overridden-bot` — メソッド本体が決して戻らず（推論された戻り値が`bot`）、解析対象コードがそのメソッドを`def`または`define_method`で再定義している（シグネチャの有無を問わずサブクラスで、そのメソッドのモジュールをインクルードするクラスで、後からインクルードまたはprependされたモジュールで、あるいはextendするクラス自身のシングルトンメソッドとして）。`bot`はオーバーライドによって置き換えられるベース本体のみを記述することになってしまうため。これにより書き込むものが何も残らなくなったクラスも空のクラスとして書き込まれるため、プロジェクトの`sig/`またはgemのシグネチャがすでに宣言していない限り、そのサブクラスはシグネチャを維持できる。

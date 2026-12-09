@@ -3,9 +3,9 @@ title: "付録: mypy / Pyrightから来た場合"
 description: "rigortype/rigor docs/handbook/appendix-mypy.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/handbook/appendix-mypy.md"
 sourcePath: "docs/handbook/appendix-mypy.md"
-sourceSha: "7169c4592fbf5af5549a6cf010a8373817b75dbc55bc4df98a54599266301aef"
-sourceCommit: "04668e5f0d6205fdd5c8f44662041add7ab33ca3"
-sourceDate: "2026-09-08T23:15:10+09:00"
+sourceSha: "ff910659e855d0019656624a6c4f01baa1ddab8c788cb65414b5417e024be67f"
+sourceCommit: "fd06f38be0d3753f2d564401769ccc1805a45b3e"
+sourceDate: "2026-12-09T03:41:47+09:00"
 translationStatus: "translated"
 sidebar:
   order: 1050
@@ -208,7 +208,13 @@ end
 
 `close`を定義するクラス（正しいシグネチャで）は両方を満たす。どちらのシステムもクラスに継承を宣言することを要求しない。構造的なマッチは暗黙的。
 
-Rigorは`sig/`からRBSインターフェースを読む。RBS宣言されたパラメータが`_SupportsClose`の場合、Rigorはmypy/Pyrightが`Protocol`に対してチェックするのと同じように、call-siteの引数を構造的にチェックする。
+Rigorは`sig/`からRBSインターフェースを読む。RBS宣言されたパラメータが`_SupportsClose`の場合、Rigorは呼び出し箇所の引数がそのインターフェースのメソッドを持っているかをチェックし、`Integer`を渡すと`call.argument-type-mismatch`を報告する。このチェックはmypy / Pyrightが`Protocol`に対して行うものより狭い:
+
+- シグネチャではなくメソッド名を比較する。2つの引数を取る`close`でも`_SupportsClose`を満たす。
+- 引数のクラスはRBSで宣言されていなければならない。Rubyソースのみで定義されたクラスのインスタンスはチェックされない。`rigor sig-gen --write`でクラスに宣言を与えられる。
+- 引数に対してそのメソッドを直接呼んだときにもRigorが報告する場合（`call.undefined-method`）にのみ報告する。`method_missing`を持つクラス、またはソースがRBSにない形でそのメソッドを定義しているクラスは報告されない。
+- インターフェースは自身の`sig/`（またはインラインRBS）が宣言するものでなければならない。1オーバーロードのコアまたはgemメソッドで、そのパラメータがそれらのインターフェースの1つ（`_ToStr`）であるものはこの方法ではチェックされない。
+- 複数のオーバーロードがある場合、別のオーバーロードがクラスを取る位置（`(_SupportsClose) | (Integer)`）にプロジェクトクラスを渡しても報告されない。
 
 Pythonから持ち越した注意点をひとつ: Rigorにおいて「protocol」はこれを**意味しない**。構造的型付け（structural typing）の概念はRBSの`interface`であり、「protocol」は別の、プラグインが宣言する機能（パススコープの振る舞い契約）のために予約されている。[プロトコルと構造的型付けの付録](../appendix-protocols-and-structural-typing/)がこの区別を詳しく解説する。
 

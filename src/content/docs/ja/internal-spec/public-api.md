@@ -3,8 +3,8 @@ title: "公開APIの安定性境界"
 description: "rigortype/rigor docs/internal-spec/public-api.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/internal-spec/public-api.md"
 sourcePath: "docs/internal-spec/public-api.md"
-sourceSha: "f4af803fa546d393d43ddc70008a7f01173f36d48750377e0b2842fd20e3eff5"
-sourceCommit: "362d9cd493f2da6b2bf99c162570ac4340c36004"
+sourceSha: "842011c02aefe18a4c5374280edb8df6b461a76d13735c1913c68ea93d77795b"
+sourceCommit: "fd06f38be0d3753f2d564401769ccc1805a45b3e"
 sourceDate: "2026-11-09T19:49:45+09:00"
 translationStatus: "translated"
 sidebar:
@@ -53,7 +53,7 @@ v0.0.9のクラスタはネームスペースごとのドリフトスナップ�
   スナップショットは`method_definers(class_name, method_name, kind:, scope:)`（[#3560](https://github.com/rigortype/rigor/issues/3560)）も変更検知器としてピン留めしています。これは言語サーバーおよびreferences台帳向けのエンジン向けメソッドであり、プラグインAPI**ではありません**：その値はエンジン内部の型を名指しします。
 - `Rigor::Trinary` — `Reflection.project_method_defined`が返す値：`yes?` / `no?` / `maybe?`、`and`、`or`、`negate`、`value`、`==`、および`Trinary.yes` / `.no` / `.maybe` / `.from_symbol`コンストラクタ。
 - `Rigor::Plugin` — `register`・`registered`・`registered_for`・`unregister!`（テストヘルパー）。v0.1.0スライス（slice）1。
-- `Rigor::Plugin::Base` — クラスレベルの`manifest(**fields)`・`producer`・`node_rule`・`node_file_context`、およびFFI認識（`ffi_binding_recognizer`、`ffi_binding_recognizers`）の各DSL・インスタンスレベルの`services` / `config` / `manifest`・オーバーライドフック`#init` / `#prepare` / `#diagnostics_for_file` / `#template_units_for_file` / `#template_units_pass_started`（#1047）・エンジン所有ウォークのディスパッチャー`#node_rule_diagnostics`・`#diagnostic(node, …)`ビルダー、および実行スコープの開示チャネル`#disclose_once(key, message:, severity:, rule:)` / `#run_disclosure_records`（#1051）、および位置付きの兄弟`#emit_once(key, diagnostics)`（#1060）、そして`#dynamic_return_type`と並ぶエンジン向け`#dynamic_return_answer`を伴う`dynamic_return`応答ヘルパー`#optimistic_nil_free(type)`（#3322;契約は[`plugin.md`](../plugin/) § `dynamic_return`）。v0.1.0スライス1 + ADR-37 + ADR-30（#727） + #392 + #1051 + #1060 + #3322。
+- `Rigor::Plugin::Base` — クラスレベルの`manifest(**fields)`・`producer`・`node_rule`・`node_file_context`、およびFFI認識（`ffi_binding_recognizer`、`ffi_binding_recognizers`）の各DSL・インスタンスレベルの`services` / `config` / `manifest`・オーバーライドフック`#init` / `#prepare` / `#diagnostics_for_file` / `#template_units_for_file` / `#template_units_pass_started`（#1047）・エンジン所有ウォークのディスパッチャー`#node_rule_diagnostics`・`#diagnostic(node, …)`ビルダー、および実行スコープの開示チャネル`#disclose_once(key, message:, severity:, rule:)` / `#run_disclosure_records`（#1051）、および位置付きの兄弟`#emit_once(key, diagnostics)`（#1060）、そして`#dynamic_return_type`と並ぶエンジン向け`#dynamic_return_answer`を伴う`dynamic_return`応答ヘルパー`#optimistic_nil_free(type)`（#3322;契約は[`plugin.md`](../plugin/) § `dynamic_return`）、およびプラグインがオーバーライドしてはならない（MUST NOT）エンジン向けゲートリーダー`#dynamic_return_admits?(call_node:, scope:, receiver_type:)`（#3597）。v0.1.0スライス1 + ADR-37 + ADR-30（#727） + #392 + #1051 + #1060 + #3322 + #3597。
 - `Rigor::Plugin::OptimisticReturn` — `#optimistic_nil_free`が返す値: `type`および`OptimisticReturn.unwrap(answer)`。プラグインは`dynamic_return`ブロックからこれを返す;これが型位置に到達することは決してない。
 - `Rigor::Plugin::Manifest` — `id`・`version`・`description`・`protocol_contracts`・`config_schema`・`validate_config(config)`・`template_globs`。
 - `Rigor::Plugin::TemplateUnit` — #392のテンプレートユニットキャリア: `logical_name`・`path`・`ruby_source`・`line_map`・`self_type`・`locals`・`ivar_seeds`・`transform_id`・`suppressed_rules`（#393）、加えて`unit_key`・`digest(fallback_transform_id = nil)`・`template_line(ruby_line)`および値オブジェクトカルテット（`==` / `eql?` / `hash` / `to_h`）。[`macro-substrate.md`](../macro-substrate/) § テンプレートユニットにおいて仕様化。

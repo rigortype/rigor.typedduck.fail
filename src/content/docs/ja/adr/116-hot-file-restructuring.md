@@ -3,8 +3,8 @@ title: "ADR-116 — エンジンのホットファイルの再構成: 増加す�
 description: "rigortype/rigor docs/adr/116-hot-file-restructuring.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/adr/116-hot-file-restructuring.md"
 sourcePath: "docs/adr/116-hot-file-restructuring.md"
-sourceSha: "0ac3586f373ed027b713d204d37ddfa759c94983bb2cf70c62ee3c9af86742e0"
-sourceCommit: "9925882bd9fa4292d50f45a0f856856c81db98b2"
+sourceSha: "438c844ceb978e9aa3f074be7c65f2d2794f35186e54ff69cf8b0ed5b8e1c57f"
+sourceCommit: "fd06f38be0d3753f2d564401769ccc1805a45b3e"
 sourceDate: "2026-09-28T00:49:56+09:00"
 translationStatus: "translated"
 sidebar:
@@ -473,7 +473,7 @@ WD9とWD10は[#3346](https://github.com/rigortype/rigor/issues/3346)である。
 | I6 | すべての`Rigor::Type`キャリアは、`receiver_descriptor`のアームであるか、理由またはissueを伴う`DECLINED_CARRIERS`の行である。 | `lib/rigor/type.rb`がrequireするキャリアに対するPrism読み取り。 |
 | I7 | 位置引数の着地は、カーネル、射影、およびすべてのサイトにおいてCRubyと一致する。 | G-Oおよびサイトテーブル。 |
 | I8 | `SlotLanding`は`require`を持たず自身の定数のみを名指しする; `SlotDemand`はPrismとRBSを名指ししエンジンの何も名指ししない; `block_probe.rb`はいずれも名指しせず、Prismパラメータノードも名指ししない。 | ADR-132 WD2の方式による衛生スペック。 |
-| I9 | `TypingState.slots`はすべてのロードパス下で同じスロット名セットを宣言し、ロードパスごとにベースとヘッド間で同じ順序を保つ。 | セット: CIにおいて5つのロードパスを互いに比較するスペック。順序: すべての移動スライスで実行されるゲートCの`--load-paths`（WD12のガードレール）;並べ替えはそこでのみ捕捉される（`master`上ではエンジン全体のロードパスがすでに同じ名前を異なる順序で並べており、プロセスやロードパスを跨いで位置によってスロットをインデックスするものは何もないため、[`approval-queue.d/spec-3570-i9-load-paths.md`](../../approval-queue.d/spec-3570-i9-load-paths/)）。 |
+| I9 | `TypingState.slots`はすべてのロードパス下で同じスロット名セットを宣言し、ロードパスごとにベースとヘッド間で同じ順序を保つ。 | セット: CIにおいて5つのロードパスを互いに比較するスペック。順序: すべての移動スライスで実行されるゲートCの`--load-paths`（WD12のガードレール）;並べ替えはそこでのみ捕捉される（`master`上ではエンジン全体のロードパスがすでに同じ名前を異なる順序で並べており、プロセスやロードパスを跨いで位置によってスロットをインデックスするものは何もないため、[#3590](https://github.com/rigortype/rigor/pull/3590)）。 |
 | I10 | `rbs_dispatch.rb`のバジェット行はスライスごとに減少し、1,000行を下回る;新しいファイルには行を与えず、800行を超えるファイルは先に分割する。 | `spec/docs/lib_file_budgets_spec.rb`。 |
 | I11 | 移動したコードは、握りつぶされるか否かを問わず`NameError`を送出しない。 | ゲートNおよびCにおける`NameError`カウンタ、およびG-Cのセルフテストにおける移動モジュールごとの埋め込み`NameError`。 |
 | I12 | スライスが移動した名前は、`rbs_dispatch.rb`内にもはや定義されていない。 | ゲートN内のPrism。今日19個のprivate名を共有している兄弟モジュール間ではルールではない。 |

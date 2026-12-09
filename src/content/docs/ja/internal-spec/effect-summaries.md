@@ -3,8 +3,8 @@ title: "エフェクトサマリー — 収集と伝播"
 description: "rigortype/rigor docs/internal-spec/effect-summaries.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/internal-spec/effect-summaries.md"
 sourcePath: "docs/internal-spec/effect-summaries.md"
-sourceSha: "def870ad74bea8ca10bb0f56db6938be42cb5e3473eb17274bf90455710c08c7"
-sourceCommit: "9925882bd9fa4292d50f45a0f856856c81db98b2"
+sourceSha: "81ed8adc1f7caa0c16055ac850a97f0db20a1e62d6b1424a545fc75b02a71258"
+sourceCommit: "fd06f38be0d3753f2d564401769ccc1805a45b3e"
 sourceDate: "2026-11-12T12:19:03+09:00"
 translationStatus: "translated"
 sidebar:
@@ -224,9 +224,9 @@ Rubyのコアサーフェスはどんなカタログも完成させられない�
 
 **検査**。`spec/rigor/effects/object_effects_oracle_spec.rb`は、`spec/support/object_effects_oracle.rb`がサンプルを持つすべての行（4つのクラス、それらがincludeするモジュール、およびブロックリストのInteger・Range・IO行）に対してWD4のオラクルを実行します：フリーズされたレシーバーは`reads`を反証します；レシーバー・引数・ブロック値・または一部と`equal?`な結果はそれを省略した行を反証します；結果からレシーバーへ到達可能なものは`holds_self`のない行を反証します；後から到達可能な引数は`borrowed`を反証します；結果が消費されて初めて実行されたブロックは`immediate`を反証し、レシーバーを`self`として実行されたものは`rebinds_self`について沈黙している行を反証します。オラクルは行を反証するものであり、証明するものは1つもないため、すべての`reads`・`fresh`・`borrowed`・`immediate`の主張はその`samples:`を名指し、スペックはオラクルのサンプルがその行を呼び出したことを検査します。また、すべてのキュレーションされた名前がそのクエリを満たすこと、記録されたすべての乖離が実在することを検証し、行を持たないArray・Hash・Set・Stringのpublicメソッドを出力します。`Enumerator::Lazy`もそこでサンプリングされます。
 
-`spec/rigor/inference/closure_escape_timing_oracle_spec.rb`はADR-138 G3のタイミングオラクル（`spec/support/closure_timing_oracle.rb`）です。その行はテーブルのものではなく、`NON_ESCAPING`の各キーのサンプルのすべてのpublicメソッドおよびクラスオブジェクト（加えてモジュールをincludeするだけのクラス上の`MIXIN_NON_ESCAPING`）に対して問われた、`ClosureEscapeAnalyzer.classify`が`:non_escaping`と答えるすべての`(class, side, selector)`です。それぞれがインタプリタの下でカウント用ブロックとともに呼び出され、2つのことが行を反証します: 結果がドレインされた後、呼び出しが戻った後にブロックが実行されたこと;または結果もしくはレシーバーが依然としてブロックに到達可能であることです。また、親のキーの下でコアサブクラスインスタンスが反証する行（`Enumerator`と型付けされたlazy enumerator、#3800）も固定します。
+`spec/rigor/inference/closure_escape_timing_oracle_spec.rb`はADR-138 G3のタイミングオラクル（`spec/support/closure_timing_oracle.rb`）です。その行はテーブルのものではなく、`NON_ESCAPING`の各キーのサンプルのすべてのpublicメソッドおよびクラスオブジェクト（加えてモジュールをincludeするだけのクラス上の`MIXIN_NON_ESCAPING`）に対して問われた、`ClosureEscapeAnalyzer.classify`が`:non_escaping`と答えるすべての`(class, side, selector)`です。それぞれがインタプリタの下でカウント用ブロックとともに呼び出され、2つのことが行を反証します: 結果がドレインされた後、呼び出しが戻った後にブロックが実行されたこと;または結果もしくはレシーバーが依然としてブロックに到達可能であることです。また、親のキーの下でコアサブクラスインスタンスが反証する行（`Enumerator`と型付けされたlazy enumeratorであり、宣言された`Enumerator`が保持しうるもの；`Enumerator`を返すと宣言されたコアメソッドは、`Enumerator::Lazy`と型付けされたレシーバー上ではもはやそれを返さない、#3800）も固定します。
 
-**テーブルがまだ行わないこと**。どの境界もまだ行を読みません：すべての消費者は射影を読み、それはレガシーリストが返していたものを返します。プロジェクト定義元の下で行を無効化すること（WD4、I7）と行が判定する用途（WD2）は後のスライスです；I7の定義元ルートは健全性マトリクス（`spec/fixtures/oracle_rows/mut_soundness_matrix.yml`）の行です。ソースラチェット（`spec/rigor/effects/object_effects_ratchet_spec.rb`、ADR-135 I3）は、`lib/`内のテーブルのセレクタを2つ以上綴るすべてのリストを固定しているため、テーブル外の新しいリストは失敗します。
+**テーブルがまだ行わないこと**。1つの境界（seam）が行を読みます：`Inference::ChainReadStability.core_reader?`は、メソッドチェーンのファクトをコアのリーダーをまたいで維持するために、セレクタの行が`receiver: [reads]`のみを持つかどうか、およびその行の所有者が誰かを尋ねます（[#3807](https://github.com/rigortype/rigor/issues/3807)；[`inference-engine.md`](../inference-engine/)）。他のすべての消費者は射影を読み、それはレガシーリストが返していたものを返します。プロジェクト定義元の下で行を無効化すること（WD4、I7）と行が判定する用途（WD2）は後のスライスです；I7の定義元ルートは健全性マトリクス（`spec/fixtures/oracle_rows/mut_soundness_matrix.yml`）の行です。ソースラチェット（`spec/rigor/effects/object_effects_ratchet_spec.rb`、ADR-135 I3）は、`lib/`内のテーブルのセレクタを2つ以上綴るすべてのリストを固定しているため、テーブル外の新しいリストは失敗します。
 
 ### 引数依存のナローイング
 

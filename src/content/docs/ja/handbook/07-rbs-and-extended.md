@@ -3,9 +3,9 @@ title: "RBSと`RBS::Extended`"
 description: "rigortype/rigor docs/handbook/07-rbs-and-extended.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/handbook/07-rbs-and-extended.md"
 sourcePath: "docs/handbook/07-rbs-and-extended.md"
-sourceSha: "1f3e7c33156b07a2649429a37f0c3c6c9cae21e7048177932575a2e571e31a6c"
-sourceCommit: "386dbefb78394afe8be1bc8af033dce7b64106ba"
-sourceDate: "2026-09-26T07:15:26+09:00"
+sourceSha: "3640882e4410bda9336bc5315157b985ee6742cb7625610825e7e2a18c2d2c3e"
+sourceCommit: "fd06f38be0d3753f2d564401769ccc1805a45b3e"
+sourceDate: "2026-12-08T01:11:58+09:00"
 translationStatus: "translated"
 sidebar:
   order: 1007
@@ -273,30 +273,26 @@ class Slug
 end
 ```
 
-これらは、rbs-inlineの`# @rbs %a{…}`コメントとして**`.rb`ファイル内に**書くこともできます:
+これらは、メソッド型と同じ行のインラインRBSコメントとして**`.rb`ファイル内に**書くこともできます:
 
 ```rb
-# rbs_inline: enabled
-
 class Slug
-  # @rbs %a{rigor:v1:return: non-empty-string}
-  # @rbs id: String
-  # @rbs return: String
+  #: %a{rigor:v1:return: non-empty-string} (String id) -> String
   def normalise(id) = id.strip
 end
 ```
 
-`%a{}`は*rbs-inline自身の*文法であってRigorの方言ではなく、アノテーションは通常の経路でRigorに届きます: rbs-inlineのライターがそれを生成するシグネチャへそのままコピーし、そのシグネチャはあなたの`sig/`ツリーが着地するのと同じRBS環境に合流します。つまりこれはディレクティブ単位の機能ではありません —— どのバッファから届いたものであれ、すべての`RBS::Extended`ディレクティブは同じアノテーションオブジェクトから読まれます —— 上のエフェクトエンベロープ（`%a{pure}`、`%a{rigor:v1:effect …}`）も含めて。これらを読むにはrbs-inlineライブラリが必要で、インストールされていればRigorはデフォルトで取り込みます（[ADR-93](../../adr/93-default-rbs-inline-ingestion/)）。
+独立した行の`# @rbs %a{…}`は`rbs-inline` gemの綴りです: Rigorがデフォルトで使うリーダーは注意を出してこれをドロップし、`reader: rbs-inline`がこれを読み取ります（下記参照）。
+
+`%a{}`は*インラインRBS自身の*文法であってRigorの方言ではなく、アノテーションは通常の経路でRigorに届きます: インラインRBSリーダーがそれを生成するシグネチャへそのままコピーし、そのシグネチャはあなたの`sig/`ツリーが着地するのと同じRBS環境に合流します。つまりこれはディレクティブ単位の機能ではありません —— どのバッファから届いたものであれ、すべての`RBS::Extended`ディレクティブは同じアノテーションオブジェクトから読まれます —— 上のエフェクトエンベロープ（`%a{pure}`、`%a{rigor:v1:effect …}`）も含めて。Rigorはデフォルトで`rbs` 4.1以降に組み込まれたインラインRBSパーサでこれらを読み取り、より古い`rbs`ではインストールされている場合に`rbs-inline` gemで読み取ります（[ADR-93](../../adr/93-default-rbs-inline-ingestion/)、[ADR-141](../../adr/141-builtin-inline-rbs-reader-default/)）。
 
 Rigorが提供**しない**のはRigor専用のコメント方言です —— `# rigor:effect`ディレクティブも、ファイルプラグマもありません。`# rigor:`コメントファミリーは抑制専用（`disable`、`disable-file`）のままです。アプリケーションコードがRigor固有の構文を運ばなければならないことは決してありません（[ADR-0](../../adr/0-concept/)）;望むなら使ってよいupstreamのアノテーション形式は、要件とは別物です。
 
 ## RubyソースへのインラインRBS: `rigor-rbs-inline`プラグイン
 
-オプトイン型の別プラグインを使うと、Rubyファイル内の`def`の直上にメソッド型を直接書けます。上流の[rbs-inline](https://github.com/soutaro/rbs-inline)が定義するコメント語彙を使います:
+バンドルされたプラグインを使うと、Rubyファイル内の`def`の直上にメソッド型を直接書けます。`rbs`と[rbs-inline](https://github.com/soutaro/rbs-inline)のインラインRBSコメント語彙を使います:
 
 ```rb
-# rbs_inline: enabled
-
 class AscDesc
   # @rbs asc_or_desc: :asc | :desc
   def ascdesc(asc_or_desc)
@@ -309,28 +305,30 @@ AscDesc.new.ascdesc(:bad)
 #    `ascdesc' on AscDesc: expected :asc | :desc, got :bad
 ```
 
-docスタイルの`# @rbs name: T`アノテーション、インラインメソッド型コメント`#: () -> T`、`# @rbs return: T`、属性`#:`キャスト、`# @rbs @ivar: T`、`# @rbs override`、`# @rbs!`生RBS埋め込みのいずれも動作します。上流rbs-inlineが受け入れるものはすべて、手書きの`.rbs`ファイルと同等の形でRigorのRBS環境に流れ込みます。
+docスタイルの`# @rbs name: T`アノテーション、インラインメソッド型コメント`#: () -> T`、`# @rbs return: T`、属性`#:`キャスト、`# @rbs @ivar: T`のいずれも動作し、手書きの`.rbs`ファイルと同等の形でRigorのRBS環境に流れ込みます。
 
-これは**RBS::Extendedではありません**。`# @rbs`コメントは上流rbs-inlineの文法であり、プラグインがenv構築時にそれらを通常のRBSにトランスクライブします。これに対しRBS::Extendedの`%a{rigor:v1:…}`ディレクティブはRigor固有のアノテーションであり`.rbs`ファイルに記述します（その他のディレクティブについてはこの章の残りを参照）。
-
-有効にするには、プラグインgemをbundleに追加し、以下のように設定します:
+Rigorはデフォルトで`rbs` 4.1以降に組み込まれたパーサでこれらを読み取ります。[rbs-inline](https://github.com/soutaro/rbs-inline) gemのみが読み取れるいくつかの構文 ── `# @rbs generic`、`# @rbs!`生RBS埋め込み、`# @rbs inherits`、`# @rbs override`、独立行の`# @rbs %a{…}` ── は代わりに`source-rbs-annotation-not-honoured`という注意を出してドロップされます。これらを読み取るにはgemをインストールしてプラグインのリーダーを設定してください:
 
 ```yaml
 # .rigor.yml
 plugins:
-  - rigor-rbs-inline
+  - gem: rigor-rbs-inline
+    config:
+      reader: rbs-inline
 ```
 
-ファイルごとに、先頭に上流の`# rbs_inline: enabled`マジックコメントを書いてオプトインします。それがないファイルは影響を受けません。
+これは**RBS::Extendedではありません**。`# @rbs`コメントは上流インラインRBSの文法であり、プラグインがenv構築時にそれらを通常のRBSにトランスクライブします。これに対しRBS::Extendedの`%a{rigor:v1:…}`ディレクティブはRigor固有のアノテーションであり`.rbs`ファイルに記述します（その他のディレクティブについてはこの章の残りを参照）。
+
+プラグインに設定は不要です: Rigorはリーダーが利用可能なときはいつでもこれを接続し、ファイルがアノテーションを持っているときにそのファイルを読み取ります ── `# rbs_inline: enabled`マジックコメントは不要で、`# rbs_inline: disabled`でファイルをオプトアウトできます。
 
 注意事項:
 
-- コアの`rigortype`アナライザーはゼロランタイム依存のまま（ADR-0）。`rbs-inline`上流ライブラリはコアのgemspecではなくプラグインgemの依存関係なので、オプトインしないプロジェクトは何も支払いません。
+- コアの`rigortype`アナライザーはゼロランタイム依存のまま（ADR-0）。デフォルトのリーダーはRigorがすでに依存している`rbs`の一部であり、`rbs-inline` gemが必要になるのは`reader: rbs-inline`を使う場合か、4.1より古い`rbs`上でのみです。
 - 裸のトップレベル`def`は上流rbs-inlineを通じてRBS出力を生成しません。アノテーションを有効にするには、メソッド定義をクラスまたはモジュールでラップしてください。
 - rbs-inlineのパース失敗は`source-rbs-synthesis-failed` `:info`診断として表面化し、そのファイルはインラインRBSの貢献なしにフォールバックして解析が続行されます。
 - メソッドが`sig/`とインラインアノテーションの**両方**で宣言されている場合、Rigorは2つを比較照合し、どちらか一方がバインドします。一方がもう一方をリファインしている場合 ── `sig/`では`Symbol`、インラインでは`:asc | :desc` ── より精密な方がバインドし、何も報告されません; `untyped`と`void`はあらゆるものと整合的です。それらが矛盾する場合 ── `String`パラメータに対して`Integer`パラメータなど ── `.rbs`がバインドし、実行は`sig/`の行でエラーである`rbs.contradicting-signature`を報告します（通常は古い生成済みシグネチャです）。Rigorが判別できない場合、`.rbs`がバインドし、ドロップされたインラインシグネチャは両方のファイル名を指定する`source-rbs-annotation-not-honoured` `:info`として報告されます。重複するメンバーのみが影響を受けます;ファイル内の他のすべてのアノテーションは依然としてバインドされ、クラスはそのメソッドサーフェスを維持します。rbsとSteepは2つのソースを順位付けせずにマージするため、衝突したままにしておくとクラスの定義構築が失敗し、そのクラスに対するすべての呼び出し ── 実際のメソッドもタイポも同様に ── が`Dynamic[top]`と読まれてしまいます。
 
-完全なプラグインドキュメント、設定オプション（ブラウザプレイグラウンドが使用する`require_magic_comment: false`ホストコンテキストオーバーライドを含む）、キャッシュの契約については[`plugins/rigor-rbs-inline/README.md`](../../manual/plugins/rigor-rbs-inline/)を参照してください。
+完全なプラグインドキュメント、設定オプション（リーダーとデフォルトリーダーがドロップするもの、および`require_magic_comment`）、キャッシュの契約については[`docs/manual/plugins/rigor-rbs-inline.md`](../../manual/plugins/rigor-rbs-inline/)を参照してください。
 
 ## `untyped`へのフォールバック
 

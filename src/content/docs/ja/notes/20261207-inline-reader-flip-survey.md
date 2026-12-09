@@ -3,8 +3,8 @@ title: "インラインRBSリーダーの切り替え: ADR-141 WD7前の調査"
 description: "rigortype/rigor docs/notes/20261207-inline-reader-flip-survey.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/notes/20261207-inline-reader-flip-survey.md"
 sourcePath: "docs/notes/20261207-inline-reader-flip-survey.md"
-sourceSha: "6143b9d92a719ef9630359a293e27870cfc8f9094072f49c20147df00bb3779e"
-sourceCommit: "9925882bd9fa4292d50f45a0f856856c81db98b2"
+sourceSha: "95661f5e72a7fd4783de5864c62eaf52cf765c6dcd349d6ad2f545577e662996"
+sourceCommit: "fd06f38be0d3753f2d564401769ccc1805a45b3e"
 translationStatus: "translated"
 sidebar:
   order: 20267207
@@ -17,7 +17,7 @@ sidebar:
 
 ## WD7の事前条件に対する判定
 
-**充足**。 ADR-93 WD4が挙げるアノテーションなしコーパス（mail、kramdown、haml、liquid）、およびfaraday、concurrent-ruby、mangrove、gitlabの`app/models`は、`stats.wall_seconds`と`stats.peak_rss_bytes`を除き、現在のデフォルトとシミュレートされた切り替え（`default → flip`）の下でバイト単位で同一の`rigor check` JSONを出力します。gitlab `app/models`を除くすべてにおいて、gemが解決しない場合（`nogem → nogem-flip`: 切り替えによりプラグインが新たに自動配線されるWD5の拡大母集団）でも同様です; gitlabは`default → flip`のみ実行しました。リーダーファクト比較ツールは、gitlab `app/models`を含むいずれのプロジェクトでも、どちらのリーダーからの寄与も検出しませんでした。
+**充足**。ADR-93 WD4が挙げるアノテーションなしコーパス（mail、kramdown、haml、liquid）、およびfaraday、concurrent-ruby、mangrove、gitlabの`app/models`は、`stats.wall_seconds`と`stats.peak_rss_bytes`を除き、現在のデフォルトとシミュレートされた切り替え（`default → flip`）の下でバイト単位で同一の`rigor check` JSONを出力します。gitlab `app/models`を除くすべてにおいて、gemが解決しない場合（`nogem → nogem-flip`: 切り替えによりプラグインが新たに自動配線されるWD5の拡大母集団）でも同様です; gitlabは`default → flip`のみ実行しました。リーダーファクト比較ツールは、gitlab `app/models`を含むいずれのプロジェクトでも、どちらのリーダーからの寄与も検出しませんでした。
 
 一方、ADR-141の想定どおり、アノテーション付きの3プロジェクトでは切り替えにより変化が生じます: 通知（notice）、および全体をカバーする`sig/`のないプロジェクトでのクラス構築失敗です（後述の「残余の発見」を参照）。
 
@@ -57,8 +57,8 @@ at_exit { warn "[flip] implicit reader: #{Rigor::InlineRbsReader.resolve(nil).re
 | mail, kramdown, liquid, haml, faraday, concurrent-ruby, mangrove | 196, 63, 150, 100, 83, 345, 31 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | gitlab `app/models` | 1,267 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 
-- **組み込み側の新規ファクトはすべてgem側の欠陥**。 24件すべてが、`private_class_method :name`または`private_class_method def self.x`によってprivateにされた特異メソッド（gem側はpublicとして宣言）と、`class << self`内の`attr_writer` 1件（herbの`CSSInliner.inliner=`、gem側はインスタンス上に宣言）です。すべてソースと照合して確認しました。組み込み側に誤ったファクトはありません。
-- **gemのみが寄与するファイル**。 16件は`@rbs!`、`@rbs! include`/`extend`、または`@rbs inherits`によりファイル全体で見送られ（stand down）、それぞれに通知が出ます。残りの6件（herb 5、conference-app 1）はローカル変数アサーション（`x = [] #: Array[String]`）のみを含みます: gemの存在ゲートはそのようなファイルをオプトインし、すべての`def`の推論シグネチャ骨格とリテラル型付けされた定数をレンダリングしますが、組み込み側は何も寄与しません。そこに書かれたものは何もドロップされないため通知は出ません;失われるのは定数型に対するgemの推測のみです。
+- **組み込み側の新規ファクトはすべてgem側の欠陥**。24件すべてが、`private_class_method :name`または`private_class_method def self.x`によってprivateにされた特異メソッド（gem側はpublicとして宣言）と、`class << self`内の`attr_writer` 1件（herbの`CSSInliner.inliner=`、gem側はインスタンス上に宣言）です。すべてソースと照合して確認しました。組み込み側に誤ったファクトはありません。
+- **gemのみが寄与するファイル**。16件は`@rbs!`、`@rbs! include`/`extend`、または`@rbs inherits`によりファイル全体で見送られ（stand down）、それぞれに通知が出ます。残りの6件（herb 5、conference-app 1）はローカル変数アサーション（`x = [] #: Array[String]`）のみを含みます: gemの存在ゲートはそのようなファイルをオプトインし、すべての`def`の推論シグネチャ骨格とリテラル型付けされた定数をレンダリングしますが、組み込み側は何も寄与しません。そこに書かれたものは何もドロップされないため通知は出ません;失われるのは定数型に対するgemの推測のみです。
 - **gemのみのファクト**は、主に組み込み側が合成しない`X = Data.define(…)` / `Struct.new(…)`クラス（ADR-141で文書化された通知）、見送られたファイル、gem側のみが読む位置に書かれたインスタンス変数、および上記の可視性（visibility）修正に対応するpublic側の双対です。
 - **種別ごとの通知**（ツール集計、チェックアウト全体）: herb: `Data.define`/`Struct.new`未宣言38、構文エラー7、ファイル見送り4、未使用アノテーション2。sponsor-app: 構文エラー24（うち13件は`attr_*`行の上にある前置`#: T`であり、確認したケースではgem側も黙って型なしのままにしている）、未使用アノテーション10（リーダーが紐付けない`def`の上のアノテーション;確認したケースは`Data.define`ブロック内にある）、`Data.define`未宣言9。conference-app: クラス本体外の`# @rbs @ivar` 33、ファイル見送り12、コロンなしの`module-self` 6、`Data.define`未宣言3。
 
@@ -101,6 +101,31 @@ Catalog.new.size.upcase
 ```
 
 `reader: rbs-inline`の下では最終行が`undefined method 'upcase' for Integer`を報告します。`reader: builtin`の下では`Item = Data.define(…)`の通知と`1 RBS class definition(s) failed to build: Catalog. First failure: RBS::NoTypeFoundError on 'Item'`の横で`… for 0`を報告します: 宣言された`Integer`が消え、代わりに本体推論が答えており、本体から推論できないメソッドは`Dynamic[top]`と読まれることになります。`Item = Data.define(…)`の通知は現在「The file's other annotations are unaffected（ファイル内の他のアノテーションは影響を受けません）」で終わっていますが、ここで起きていることはその逆です;この発見を修正するレーンではその文言も対象に含めます。gem経路は`Item`を合成するため、この問題に遭遇することはありません。コーディネーター向けの修正候補: ドロップされた定数に対して不透明な`class Item < Data end`（または`< Struct[untyped]`）を宣言する（精度は落ちるが真である）、あるいは欠損型スタブ化を仮想バッファーにも適用する。ここではどちらも試していません。[#3810](https://github.com/rigortype/rigor/pull/3810)により置き換えられました: 組み込みリーダーはgemが合成するクラス（`DataLike`）と、見送られたファイルのメンバーなし骨格を宣言するようになりました。不正確な`Data.define` / `Struct.new`（`Data.define(*FIELDS)`）、見送られたファイルのジェネリッククラスまたはタグなしスーパークラスのクラス、および`@rbs!`内部でのみ宣言された名前は依然として未宣言のままであり、それらを名指すクラスを失敗させます。
+
+## 追記2026-12-07: 切り替え済みビルド（WD7）での再実行
+
+`origin/master` bc4bf1099にWD7ブランチ（`@builtin_default = true`、実行レベルの警告とinfo行、`@rbs use`の退避、キャッシュキー内のリーダー）を加えたエンジン; rbs 4.2.0、rbs-inline 0.14.0。上記と同じクローンと手法、各4条件: `preflip`（プリロードが`@builtin_default`をfalseに戻す）、`flip`（コミットされた状態のビルド）、および`nogem-preflip` / `nogem-flip`（`InlineRbsReader.gem_available?`をfalseにスタブした同じ構成）。各実行の`at_exit`行が条件を確認した: `preflip`は`:gem`に解決され、`flip`と`nogem-flip`は`:builtin`、`nogem-preflip`は`reader_available?`がfalseでなし。
+
+**事前条件は引き続き成立する**。mail、kramdown、haml、liquid、faraday、concurrent-ruby、mangrove、およびgitlabの`app/models`は、`preflip → flip`および`nogem-preflip → nogem-flip`でバイト単位で同一の正規化JSONを出力し、4つの条件すべてが互いに同一である（診断数31、7、4、45、3、21、2、655;通知なし）。gitlabの`app/models`もgem利用不可ペアを持つようになった。`tool/inline_reader_diff.rb`はこれら8件のいずれでも両リーダーからの寄与を見出さなかった。
+
+| プロジェクト | 非通知、`preflip → flip` | ファイル通知 | info行 | クラス構築失敗 | `nogem-flip` = `flip` |
+| --- | --- | --- | --- | --- | --- |
+| herb（`sig/`あり） | 10 → 10、同一 | 9 → 13 | 1: 4ファイル、`@rbs!` 3、`@rbs inherits` 1 | なし → なし | はい |
+| conference-app | 786 → 786、同一 | 0 → 51 | 1: 25ファイル、本体外の`@ivar` 33（11ファイル）、`@rbs!` 12、`module-self` 6 | なし → なし | はい |
+| sponsor-app | 728 → 728、同一 | 6 → 30 | なし（gem専用文法なし） | 16 → 16 | はい |
+
+- 切り替えは上記の4行と2件のクラス構築をsponsor-appにもはや犠牲にしない: #3810が`Data.define`クラスと退避したスケルトンを宣言する。`sig/`なしのherbは再実行していない。sponsor-appの通知はすべて構文エラーおよび未使用アノテーションの通知であり、info行はこれらを計上しない。
+- `nogem-preflip → nogem-flip`は引き続き「プラグインなし」対「組み込みリーダー」である: herb 11 → 10、conference-app 787 → 786、sponsor-app 620 → 728非通知行、失敗構築23 → 16。
+- info行は`nogem-flip`でも出力される: その条件は自動配線ゲートのみをスタブしており、プラグインは依然としてバンドルからgemをロードしていたためであり、それがこの行の確認する条件である。
+- リーダーファクト: herbは145 gem / 140組み込み寄与ファイル、13組み込み新規ファクト（4ファイル）; conference-appは106 / 102、11（6ファイル）; sponsor-appは105 / 105、なし。組み込み新規の件数は上の表と等しく、`private_class_method`と`class << self`ライターのgem欠陥である;組み込み側に誤ったファクトはない。
+
+## 追記2026-12-07: レビュー修正後の再実行
+
+同じ条件とクローン、#3813のレビュー後のブランチ（退避した名前を宣言し、ジェネリックなものはタグのパラメータ付きで、残りは名前のみ; `sig-gen`はリーダーが破棄したものをスキップ;事前パースゲート）に加え、前の追記で再実行しなかった`sig/`を除去したherb（`herb-nosig`）。
+
+- 8個のアノテーションなしコーパス: 4条件すべてが互いに、かつ前回の`flip`出力とバイト単位で同一。そのバイト同一性はこれらのコーパスの性質であり保証ではない: 散文で`#:`から始まる末尾コメント（`def go(x) #: the go method`）はgemには無視され、組み込みリーダーからは通知を受ける。
+- herb、conference-app、sponsor-app: 非通知行は`preflip → flip`で同一（10、786、728）、クラス構築失敗は不変（なし、なし、16）、`nogem-flip`は`flip`と等しく、info行は以前どおり。前回の`flip`に対しては、退避通知のテキストのみが変化した（herb 4ファイル、conference-app 12ファイル）; sponsor-appは同一。
+- `sig/`なしのherb: `preflip`と`flip`の別なく、gemをロードしたすべての条件で30件のクラス構築が失敗し、すべて`sig/`のみが宣言する`Herb::Errors::Error`によるものであり、新規のものはない。非通知行13 → 12: 失われた1件は`guarded_locals`（`template_dependencies.rb:134`）上の`def.return-type-mismatch`であり、`@rbs!`により退避したファイル内のアノテーションであるため組み込みリーダーはこれを読まず、退避通知がその旨を伝えている。`nogem-flip`は`flip`と等しい。
 
 ## 未測定の範囲
 

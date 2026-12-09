@@ -3,8 +3,8 @@ title: "RBS::Extendedアノテーション"
 description: "rigortype/rigor docs/manual/16-rbs-extended-annotations.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/manual/16-rbs-extended-annotations.md"
 sourcePath: "docs/manual/16-rbs-extended-annotations.md"
-sourceSha: "9783bab7e5c340592021e9a52965d32db3c212924e6512f2c7394224faa2957d"
-sourceCommit: "9925882bd9fa4292d50f45a0f856856c81db98b2"
+sourceSha: "f1ccd4738a5310151bb13baed85a68beff6e0c2a00aab81ca5166708a221b4a3"
+sourceCommit: "fd06f38be0d3753f2d564401769ccc1805a45b3e"
 sourceDate: "2026-12-07T11:44:40+09:00"
 translationStatus: "translated"
 sidebar:
@@ -22,11 +22,9 @@ def read_name: () -> String
 
 素の`() -> String`は互換性のための契約のままです;アノテーションは、戻り値が空でない文字列だとRigorに伝えます。
 
-これらはどれも、インラインRBSコメントとして**`.rb`ファイル内に**書くこともできます —— `%a{}`はRBS自身の注釈文法であり、アノテーションは生成されるシグネチャと同じ経路でRigorに届きます。Rigorは3つの表記を読み取ります:
+これらはどれも、インラインRBSコメントとして**`.rb`ファイル内に**書くこともできます —— `%a{}`はRBS自身の注釈文法であり、アノテーションは生成されるシグネチャと同じ経路でRigorに届きます。Rigorは3つの表記を読み取りますが、最初のものは`rbs-inline` gemのリーダー（`reader: rbs-inline`;後述）でのみ読み取ります:
 
 ```rb
-# rbs_inline: enabled
-
 class Reader
   # 単独行: アノテーション、続いて専用タグ上の型。
   # @rbs %a{rigor:v1:return: non-empty-string}
@@ -50,9 +48,9 @@ end
 | 単独行 | 構文エラー（`expected a token pARROW`）、アノテーション喪失 | アノテーション保持 |
 | 同一行 | アノテーションおよびメソッド型を保持 | アノテーション保持、メソッド型は**脱落** |
 
-Rigorはすべての行の両方の半分を保持します。Steepもインラインモードで実行する場合は、同一行の表記を使用してください。測定結果は[ADR-111](../../adr/111-inline-refinement-carrier/)にあります。同一行アノテーションの後のメソッド型がパースできない場合、メソッドは型付けされないままとなり、Rigorはそれを[`plugin.rbs-inline.source-rbs-annotation-not-honoured`](../plugins/rigor-rbs-inline/#同一行アノテーション)として報告します。
+Rigorのデフォルトリーダーは組み込みパーサであるため、同一行表記を読み取り、単独行表記は[`plugin.rbs-inline.source-rbs-annotation-not-honoured`](../plugins/rigor-rbs-inline/#設定)通知とともに破棄します;`reader: rbs-inline`の下では、Rigorはすべての行の両方の半分を保持します。同一行表記を使用してください。測定結果は[ADR-111](../../adr/111-inline-refinement-carrier/)にあります。同一行アノテーションの後のメソッド型がパースできない場合、メソッドは型付けされないままとなり、Rigorはそれを[`plugin.rbs-inline.source-rbs-annotation-not-honoured`](../plugins/rigor-rbs-inline/#同一行アノテーション)として報告します。
 
-これには`rbs-inline`ライブラリのインストールが必要です;インストールされていれば、Rigorはインラインアノテーションをデフォルトで取り込みます（[ADR-93](../../adr/93-default-rbs-inline-ingestion/)）。`# rigor:`コメントは引き続き抑制専用です。
+Rigorはデフォルトで、`rbs` 4.1以降に組み込まれているパーサ、または古い`rbs`上で`rbs-inline` gemがインストールされている場合はそのgemを用いて、インラインアノテーションを取り込みます（[ADR-93](../../adr/93-default-rbs-inline-ingestion/)、[ADR-141](../../adr/141-builtin-inline-rbs-reader-default/)）。`# rigor:`コメントは引き続き抑制専用です。
 
 ### `@extrbs`コメント: RBSで表現できないものを1度だけ書く
 
@@ -169,22 +167,19 @@ class UserRepository
 end
 ```
 
-同じ2つは、`.rb`ファイル内のrbs-inlineコメントとしても、上に示した3つの表記のいずれでも機能します —— ここでは単独行のものです:
+同じ2つは、`.rb`ファイル内のインラインRBSコメントとしても、上に示した表記で機能します —— ここではデフォルトリーダーが読み取る同一行のものです:
 
 ```rb
-# rbs_inline: enabled
-
 class UserRepository
-  # @rbs %a{rigor:v1:effect io.db}
-  # @rbs id: Integer
-  # @rbs return: User
+  #: %a{rigor:v1:effect io.db} (Integer id) -> User
   def find(id) = User.find(id)
 
-  # @rbs %a{pure}
-  # @rbs return: String
+  #: %a{pure} (String s) -> String
   def slug(s) = s.strip.downcase
 end
 ```
+
+`class`または`module`行自体へのアノテーション（`class UserRepository`の上の`# @rbs %a{pure}`）はgemの表記であり、`reader: rbs-inline`の下でのみ読み取られます。
 
 エフェクト収集がオンの間（v0.5.0以降はデフォルトでオンです。`.rigor.yml`に`effects: false`と書くと両方オフになり、アノテーションはドキュメントとしてのみ残ります）、次の2つのことが導かれます:
 

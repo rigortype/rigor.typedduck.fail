@@ -3,9 +3,9 @@ title: "制御フロー解析"
 description: "rigortype/rigor docs/type-specification/control-flow-analysis.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/type-specification/control-flow-analysis.md"
 sourcePath: "docs/type-specification/control-flow-analysis.md"
-sourceSha: "78191a6f50abbbd3960af80f0b0537fa064cd452ad4121bf75e3cbde7234c5b7"
-sourceCommit: "9925882bd9fa4292d50f45a0f856856c81db98b2"
-sourceDate: "2026-12-07T20:33:42+09:00"
+sourceSha: "a9da28f16df6f5c6132060fc534b632513c90aaa42277fdeb5122bf0e928b75a"
+sourceCommit: "fd06f38be0d3753f2d564401769ccc1805a45b3e"
+sourceDate: "2026-12-09T07:53:49+09:00"
 translationStatus: "translated"
 sidebar:
   order: 2050
@@ -512,9 +512,9 @@ Rigorは等価ファクトを信頼レベルで分類すべきです（SHOULD）
 - 遅延またはエスケープするブロックストレージ;
 - 未知のブロック挙動。
 
-`Enumerator::Lazy`のチェイニングメソッド（`map`、`collect`、`flat_map`、`collect_concat`、`select`、`filter`、`find_all`、`reject`、`filter_map`、`take_while`、`drop_while`）に渡されるブロックは*遅延*（deferred）です: 呼び出しが返す遅延エニュメレータがブロックを保持し、そのエニュメレータが強制（force）されたときに実行するため、呼び出しが戻った時点で実行済みと読み取ってはなりません（MUST NOT、[#3752](https://github.com/rigortype/rigor/issues/3752)）。遅延エニュメレータの先行評価メソッド（`each`、`find`、`inject`、`count`、`each_with_index`、`zip`、…）は呼び出しの内部でブロックを実行し、即時です。
+`Enumerator::Lazy`のチェイニングメソッド（`map`、`collect`、`flat_map`、`collect_concat`、`select`、`filter`、`find_all`、`reject`、`filter_map`、`take_while`、`drop_while`）に渡されるブロックは*遅延*（deferred）です: 呼び出しが返す遅延エニュメレータがブロックを保持し、そのエニュメレータが強制（force）されたときに実行するため、呼び出しが戻った時点で実行済みと読み取ってはなりません（MUST NOT、[#3752](https://github.com/rigortype/rigor/issues/3752)）。遅延エニュメレータの先行評価メソッド（`each`、`find`、`inject`、`count`、`each_with_index`、`zip`、…）は呼び出しの内部でブロックを実行し、即時です。`with_index`はそれらの1つではありません: ブロックが渡されると、そのブロックを保持する遅延エニュメレータを返します。
 
-解析が即時の非エスケープ呼び出しとして読み取るすべての`(class, method)`は、CRubyタイミングオラクル（[ADR-138](../../adr/138-run-points-and-deferred-entry/) G3）を生き残らなければなりません（MUST）: インタープリタの下で呼び出されたとき、ブロックは呼び出しが戻った後に実行されてはならず（MUST NOT）、呼び出しの結果とレシーバーはもはやそれに到達できてはなりません（MUST NOT）。1つの逸脱が明記されています: プレーンな`Enumerator`として型付けされているが実際には遅延エニュメレータである値（`lazy.each_slice(2)`）は、そのチェイニングメソッドを即時として読み取ります（[#3800](https://github.com/rigortype/rigor/issues/3800)）。
+解析が即時の非エスケープ呼び出しとして読み取るすべての`(class, method)`は、CRubyタイミングオラクル（[ADR-138](../../adr/138-run-points-and-deferred-entry/) G3）を生き残らなければなりません（MUST）: インタープリタの下で呼び出されたとき、ブロックは呼び出しが戻った後に実行されてはならず（MUST NOT）、呼び出しの結果とレシーバーはもはやそれに到達できてはなりません（MUST NOT）。1つの逸脱が明記されています: プレーンな`Enumerator`として型付けされているが実際には遅延エニュメレータである値（例えば`Enumerator`と宣言されたパラメータに遅延エニュメレータが渡された場合）は、そのチェイニングメソッドを即時として読み取ります。`Enumerator::Lazy`として型付けされたレシーバー上の呼び出しであって、そのコアシグネチャが`Enumerator`を返すと宣言しているもの（`lazy.each_slice(2)`、`lazy.each_with_index`、`lazy.to_enum`）およびブロックなしの`lazy.zip(other)`は、`Enumerator::Lazy`として型付けされなければならず（MUST）、その結果に対して呼ばれるチェイニングメソッドのブロックは遅延になります（[#3800](https://github.com/rigortype/rigor/issues/3800)）。`lazy + other`および`lazy.chain(other)`は`Enumerator::Chain`として宣言されており、このルールの対象外です。
 
 `tap`、`then`、`yield_self`、`each_with_object`のような既知のRubyメソッドは最終的にブロックタイミング、戻り値挙動、レシーバーまたは引数ミューテーションのサマリーを受け取るべきです（SHOULD）。そのようなサマリーなしでは、Rigorはオブジェクトコンテンツファクトに対して保守的である場合がありますが（MAY）、それでも無関係なローカルバインディングファクトを保持すべきです（SHOULD）。
 

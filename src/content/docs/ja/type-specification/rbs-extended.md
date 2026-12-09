@@ -3,9 +3,9 @@ title: "RBS::Extendedアノテーション"
 description: "rigortype/rigor docs/type-specification/rbs-extended.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/type-specification/rbs-extended.md"
 sourcePath: "docs/type-specification/rbs-extended.md"
-sourceSha: "124e4d2c7b4fe3a9a0a3297bd2e6c7c9627afba95e0420fcc2194d30b7e62360"
-sourceCommit: "9925882bd9fa4292d50f45a0f856856c81db98b2"
-sourceDate: "2026-12-07T13:36:41+09:00"
+sourceSha: "8966d5fa24d9f4f659609079d0f34572d93bdd4a59b6a1a139f0d88e274af98d"
+sourceCommit: "fd06f38be0d3753f2d564401769ccc1805a45b3e"
+sourceDate: "2026-12-07T22:40:12+09:00"
 translationStatus: "translated"
 sidebar:
   order: 2050
@@ -98,6 +98,8 @@ def valid_string?: (untyped value) -> bool
 | `rigor:v1:effect <label-list>` | **エフェクトエンベロープ**——メソッドのコードが行ってよいエフェクトラベルの上界——を宣言します。`class` / `module`宣言上でも有効で、そこでは分配されます（§「エフェクトエンベロープ」）。 |
 | `rigor:v1:inferred-return` | 宣言はメンバーの存在とそのパラメータを述べるのみで、何を返すかについては**何も**述べません; Rigorは実装から戻り値型を推論します（§「戻り値型を述べない宣言」）。 |
 | `rigor:v1:inferred-signature` | 宣言はその名前と形状を持つメンバーが存在することのみを述べます;その上の**すべての**型 —— すべてのパラメータおよび戻り値の双方がプレースホルダーであり、その契約について何も主張されませんでした（§「作者の型が一切存在しない宣言」）。 |
+| `rigor:v1:opaque` | `class` / `module`宣言上: 宣言はその名前（および型パラメータ）が存在することのみを述べ、スーパークラスやメンバーは述べません。Rigorはその名前を合成スタブと同様に読み取ります: その値の型に対する呼び出しは型なし（untyped）となり、その名前はオーバーロード重複テストに参加しません。組み込みのインラインRBSリーダーは、正確に記述できない名前に対してこれを書き出します（ADR-141、WD3ガード5）。 |
+| `rigor:v1:annotation-not-read` | メンバー上、または`class` / `module`宣言上（したがってその中のすべてのメンバー上）: インラインリーダーが、著者がそこに書いたアノテーションを通知付きでドロップしました。`rigor sig-gen`はそれに対してシグネチャを書き出しません（`sig.skipped.inline-not-read`）。 |
 
 真ブランチのみの述語はPythonの`TypeGuard`的な挙動に十分です。両ブランチを記述する述語ペアはPythonの`TypeIs`的な挙動に十分です。偽ブランチはより明確な場合は明示的な負の型として書く場合があります（MAY）:
 

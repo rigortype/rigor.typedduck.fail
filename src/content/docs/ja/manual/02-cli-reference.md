@@ -3,8 +3,8 @@ title: "CLIコマンドリファレンス"
 description: "rigortype/rigor docs/manual/02-cli-reference.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/manual/02-cli-reference.md"
 sourcePath: "docs/manual/02-cli-reference.md"
-sourceSha: "c554e38e444889de7e89bcd6e8eaf575a39e2b5b6414ba16bb3af1433d6586de"
-sourceCommit: "386dbefb78394afe8be1bc8af033dce7b64106ba"
+sourceSha: "411b0785af702f3ac2f04756f068b1e60e37d9234c09e93d2029f5b6da0641ea"
+sourceCommit: "fd06f38be0d3753f2d564401769ccc1805a45b3e"
 sourceDate: "2026-10-26T02:45:29+09:00"
 translationStatus: "translated"
 sidebar:
@@ -903,6 +903,7 @@ rigor doctor [--config PATH] [--format text|json]
 - **Gemfileへのインストール** — Rigor自身がプロジェクトの依存関係の1つとして解決されるかどうか。これは[Rigorのインストール](../01-installation/)がしないよう指示していることです。**GEM**リモートから解決された`rigortype`だけがカウントされます。`PATH`や`GIT`ソースは意図的にRigorを開発またはベンダリングしていることを意味し、Rigor自身のリポジトリはまさにそのように見えます。
 - **プラグインインストールのずれ** — Rigorがバンドルするプラグインが、エンジンとは別の`rigortype`インストールからロードされていないかどうかを、両方のパスを示して報告します。エンジンとそのバンドル済みプラグインはまとめてバージョン管理されているため、別のインストールからのコピーはエンジンを不一致のプラグインで動かしかねません。失敗ではなく警告です;自分自身のバンドルに含まれるサードパーティプラグインが対象になることはありません。
 - **バンドル配置** — カレントディレクトリの`Gemfile.lock`がインストールされたbundleをRigorが特定できるかどうか。特定できない場合（典型的にはアクティブなRubyのデフォルトgem homeにあるgem）、gem提供の`sig/`探索は行われません。Rigorはプロジェクトがbundleを記録している場所でのみそれを見つけます。`.rigor.yml`内の`bundler.bundle_path:`は単独で使用され、存在していなければなりません。これがない場合（かつ`bundler.auto_detect: false`でない場合）、Rigorは`.bundle/config`の`BUNDLE_PATH`、次にツリー内の`vendor/bundle`、そしてグローバルのBundler設定を順に読み取ります。失敗ではなく警告です: デフォルトの配置は正常であり、ほとんどのgemは`sig/`を出荷していません。
+- **サーフェス書き込み** — 解析対象ファイル内で、どのメソッドに呼び出しが到達するかを変えうる箇所（ファイル内の何も束縛しないレシーバー上で、かつリテラルが書き込み内容を固定しない箇所）につき1つの`[PASS]`行を出力します: 計算された名前でメソッドが定義・削除・エイリアス・private化される箇所（`def install(t, n) = t.define_method(n) { }`）、定数でないモジュールがミックスインされる箇所（`t.include(n)`）、または文字列や渡されたブロックからコードが評価される箇所（`t.class_eval(src)`、`t.class_exec(&blk)`）です。各行はその箇所の`path:line`を示します（id `unbounded_surface_write`、[ADR-137](../../adr/137-surface-writes/) WD6）。`test_paths:`配下のファイルは除外され、除外された箇所の件数を示す独自のidを持つ1行（`unbounded_surface_write_in_tests`）が出力されます。これは情報提供用であり、現時点ではこのような箇所に対して何も行わず、実行を失敗させることはなく、該当箇所がないプロジェクトでは行を出力しません。
 
 テキスト出力はチェックごとに`[PASS]`・`[FAIL]`・`[WARN]`と、振り分けられたヒント（例:「`rigor baseline regenerate`を実行してください」）を表示します。JSON出力は安定した契約です:
 

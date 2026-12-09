@@ -3,9 +3,9 @@ title: "概要"
 description: "rigortype/rigor docs/type-specification/overview.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/type-specification/overview.md"
 sourcePath: "docs/type-specification/overview.md"
-sourceSha: "1c0d5a06beddd8d4c30a80d2d0ea5535b1d8da9ddd7c06d909bb34453ce19db6"
-sourceCommit: "9925882bd9fa4292d50f45a0f856856c81db98b2"
-sourceDate: "2026-12-07T04:22:04+09:00"
+sourceSha: "83ccf622331c8f5c599f298caf1111ac9bddc7e04a60cb013357e5d450be4ce3"
+sourceCommit: "fd06f38be0d3753f2d564401769ccc1805a45b3e"
+sourceDate: "2026-12-07T19:57:19+09:00"
 translationStatus: "translated"
 sidebar:
   order: 2050
@@ -78,8 +78,7 @@ RigorはPHPStan、TypeScript、Pythonのtyping仕様からアイデアを借り�
 
 3者が異なるとき、Rigorは[README.md](../)に記載された解決順序に従います。
 
-> **ステータス —— `rbs-inline`ライブラリが存在する場所ではどこでも準拠。スタンドアロンインストールに残る残余が1点**。[ADR-93](../../adr/93-default-rbs-inline-ingestion/)が以前の乖離を解消しました。バンドルされた`rigor-rbs-inline`プラグインは、いまや注釈でゲートされたマジックコメント不要のモードをデフォルトとします（WD1: ファイルが実際に注釈を持つときは常にそれをパースし、`# rbs_inline: disabled`をファイルごとのオプトアウトとする —— upstreamはこれを無条件に尊重します）。そして`Configuration.load`は、upstreamの`rbs-inline`ライブラリがプロジェクトのバンドルまたはRigor自身の環境で解決可能なときは常にそのプラグインを自動配線します（WD2）。そのため`plugins:`エントリーは不要です。唯一の残余（WD3）は、`rbs-inline`ライブラリがどこにもないスタンドアロンの`gem install rigortype`です: 「存在すれば常にパースされる」がそのとき満たせなくなり、そして —— コアをゼロ依存に保つため（[ADR-0](../../adr/0-concept/)）—— Rigorはライブラリをバンドルせず、シンセサイザーが利用できない状態で注釈形のコメントを見たときに`rbs.coverage.inline-annotations-unsynthesized` `:info`のルーティングヒントを表面化させます。[ADR-92](../../adr/92-normative-status-fidelity/)が、なぜこの残余を黙って保持するのではなく明示するのかを記録しています。
-> `rbs` 4.1以降では、プラグインは代わりに`rbs`内部のパーサでアノテーションを読み取ることができ（`reader: builtin`、[ADR-141](../../adr/141-builtin-inline-rbs-reader-default/)）、正しく配置できないものは通知付きでドロップします。まだ自動配線されていないため、プラグインをリストしないスタンドアロンインストールではこの残余が残ります。
+> **ステータス —— インラインRBSリーダーが利用可能な場所ではどこでも準拠。gemのない古い`rbs`に対する残余が1点**。[ADR-93](../../adr/93-default-rbs-inline-ingestion/)が以前の乖離を解消しました。バンドルされた`rigor-rbs-inline`プラグインは注釈でゲートされたマジックコメント不要のモードをデフォルトとします（WD1: ファイルが実際に注釈を持つときは常にそれをパースし、`# rbs_inline: disabled`をファイルごとのオプトアウトとする —— upstreamはこれを無条件に尊重します）。そして`Configuration.load`は、リーダーが利用可能なときは常にそのプラグインを自動配線します（WD2、[ADR-141](../../adr/141-builtin-inline-rbs-reader-default/) WD5によって拡張）。そのため`plugins:`エントリーは不要です。デフォルトのリーダーは`rbs` 4.1以降の内部パーサ（ADR-141 WD1）であり、正しく配置できないものは`rbs-inline` gemのみが読む文法も含めて通知付きでドロップします;`reader: rbs-inline`は代わりにgemを選択します。より古い`rbs`では、プラグインは解決可能な場所でgemを使って読み取ります。唯一の残余（ADR-93 WD3）は、`rbs-inline`ライブラリがどこにもない4.1より古い`rbs`です: 「存在すれば常にパースされる」がそのとき満たせなくなり、Rigorはリーダーが利用できない状態で注釈形のコメントを見たときに`rbs.coverage.inline-annotations-unsynthesized` `:info`のルーティングヒントを表面化させます。[ADR-92](../../adr/92-normative-status-fidelity/)が、なぜこの残余を黙って保持するのではなく明示するのかを記録しています。
 
 インライン注釈の取り扱い: RigorはRBSとrbs-inlineの構文に対して100% 互換でなければならず、インライン注釈の解釈と優先順位についてはSteep 2.0の挙動に従うべきです。既存のrbs-inlineおよびSteep互換の注釈は型のソースとして公式に扱います。Rigorはそれらを書き換えてはならず、複雑であることだけを理由に警告してはならず、解析を始めるために`# rbs_inline: enabled`を要求してはなりません。`# rbs_inline: enabled`や`# rbs_inline: disabled`のようなrbs-inline設定ディレクティブのみが解釈されます。rbs-inlineの注釈コメント自体（`#: String`、`# @rbs`、パラメータ注釈など）は、存在すれば常にパースされ利用されます。
 

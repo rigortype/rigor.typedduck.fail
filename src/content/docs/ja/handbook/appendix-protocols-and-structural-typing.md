@@ -3,8 +3,8 @@ title: "付録: プロトコル、インターフェース、構造的型付け"
 description: "rigortype/rigor docs/handbook/appendix-protocols-and-structural-typing.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/handbook/appendix-protocols-and-structural-typing.md"
 sourcePath: "docs/handbook/appendix-protocols-and-structural-typing.md"
-sourceSha: "51b648c78f5a4f22968939012e0c39355a95d00d3b2baaed68a237a5a4d87c94"
-sourceCommit: "2d0ffe6f38d01cfd850527c57987b27487b414d4"
+sourceSha: "a5422ace88311f5104318ceb7c538757f782997e131c8b78a692961a10831fbe"
+sourceCommit: "fd06f38be0d3753f2d564401769ccc1805a45b3e"
 translationStatus: "translated"
 sidebar:
   order: 1050
@@ -26,12 +26,12 @@ Pythonから来た読者にとって、「protocol」は一つの特定の意味
 この二つは異なる軸であり、一つのものの二つの味付けではありません。そしてこのページの残りの大部分は、この二つを区別し続けることについて述べます。一行で言える判別基準は次のとおりです。
 
 - **interface**はシグネチャ内で名前を挙げる*型*です。検査は*インターフェースが言及される場所*で起こります（`def f: (_Closable)
-  -> void`は`f`の引数を検査します）。
+  -> void`は`f`の引数が`close`メソッドを持つことを検査します）。
 - **protocol contract**は*適合するクラスやどのシグネチャからも一切言及されません*。プラグインが「このディレクトリ配下のクラスはこの契約を担う」と述べ、エンジンが暗黙的にそれらを供給・検査します。
 
 ## 構造的型付け：RBSのインターフェース
 
-これはPythonの`Protocol`の直接の対応物です。RBSは最初のリリースから構造的な`interface _Foo`を持っています。Rigorはそれらを`sig/`から読み込み、適合性を構造的に検査します。
+これはPythonの`Protocol`の直接の対応物です。RBSは最初のリリースから構造的な`interface _Foo`を持っています。Rigorはそれらを`sig/`から読み込み、インターフェースパラメータに渡された引数を、それが持つメソッドによって構造的に検査します。
 
 ```python
 # Python (PEP 544)
@@ -49,6 +49,14 @@ end
 互換性のあるシグネチャで`close`を定義したクラスは、**`include`もスーパークラスも実行時マーカーもなしに**そのインターフェースを満たします。マッチは構造的です。規範的仕様（[`structural-interfaces-and-object-shapes.md`](../../type-specification/structural-interfaces-and-object-shapes/)）より：
 
 > RBSのインターフェース型…は*名前付きの構造的契約*である。名前的型（nominal type）またはオブジェクトシェイプは、必要なメンバーすべてを互換性のある型で提供することをRigorが証明できるとき、インターフェースに代入可能である。
+
+Rigorが現在検査しているのは、この文の前半、つまりメンバーが存在することです。`def shut: (_SupportsClose x) -> void`に対して`shut(1)`は、`Integer`に`close`がないため`call.argument-type-mismatch`を報告します。同じ仕様の「インターフェースパラメータに渡される引数（An argument passed to an interface parameter）」節に基づく制限は次のとおりです:
+
+- シグネチャではなくメソッド名が比較されます。異なるアリティ（arity）や戻り値型を持つ`close`であってもインターフェースを満たします。
+- 引数のクラスはRBSで宣言されていなければなりません。Rubyソースのみで定義されたクラスのインスタンスは検査されません。`rigor sig-gen --write`でクラスに宣言を与えられます。
+- Rigorは、引数に対してそのメソッドを直接呼んだときにも報告する場合（`call.undefined-method`）にのみ報告します。`method_missing`を持つクラス、またはソースがRBSにない形でそのメソッドを定義しているクラスは報告されません。
+- ユニオン引数、`untyped`の引数、およびクラスオブジェクトは検査されません。
+- インターフェースは自身の`sig/`（またはインラインRBS）が宣言するものでなければなりません。コア、stdlib、またはgemのインターフェースは、複数のオーバーロードを持つメソッドでのみ検査されます。
 
 Rigorはどこで構造的マッチングを適用するのでしょうか。意図的に**境界**で適用し、デフォルトではクラス対クラスでは適用しません。
 
@@ -97,7 +105,7 @@ RBSインターフェースは*名前付き*の構造的型です。Rigorは値�
 
 - **Swift／Objective-Cから：**「protocol」は適合を*宣言する*型を意味します（`struct Resource: Closable`）。Rigorの`interface`はそのような宣言を必要とせず、ただ`close`を定義するだけです。（Objective-Cの`respondsToSelector:`と非形式プロトコルが実行時のダックタイピングの抜け道です。Swiftは拡張を通じた*遡及的*な適合を許しますが、採用は依然として明示的です。）そしてRigorで*言葉*を再利用する唯一のサーフェス ── 後述の**プロトコル契約**（protocol contract） ── もまた、Swiftのプロトコルではありません。それは採用句ではなくファイルパスによってクラスを束縛します。
 - **Java／PHPから：**「interface」はクラスが名前で`implement`しなければならない契約を意味します。Rigorは*言葉*を再利用しますが規則は再利用しません。RubyのクラスはRBSの`interface`を構造的に満たすのであって、`implements`句によって満たすのでは決してありません（Rubyには`implements`句がありません）。
-- **PythonまたはGoから：**あなたはすでにわが家にいます。RBSの`interface`はあなたの`Protocol`／`interface`です ── 構造的、暗黙的、名前が挙げられた場所で検査される。
+- **PythonまたはGoから：**あなたはすでにわが家にいます。RBSの`interface`はあなたの`Protocol`／`interface`です ── 構造的、暗黙的、名前が挙げられた場所で検査される。Rigorの検査はメソッド名によるもので、[これらの制限](#構造的型付けrbsのインターフェース)の範囲内で行われます。
 
 そしてSmalltalkの意味 ── 「適合する型が提供しなければならない、名前付きのメッセージの集合」 ── こそ、Rigorが次のセクションで**プロトコル契約**の名のもとに復活させるものにほかなりません。ふさわしいことに、それがRigorが*実際に*「protocol」と綴る唯一のものです。
 
@@ -142,10 +150,10 @@ protocol_contracts: [
 | **言語をまたいだ対応物** | Pythonの`Protocol`、Goの`interface` | Smalltalkの「必要なメッセージ集合」の意味 ── ただし**ファイルパス**によって束縛される。これは主流の`protocol`／`interface`のいずれも持たない仕組み |
 | **クラスがどうオプトインするか** | 構造的に ── ただメソッドを持てばよい | 暗黙的に ── パスglobの配下に定義されればよい |
 | **どこで参照されるか** | シグネチャ内で名指される（`(_Closable) -> void`） | *どこでも*名指されない。ファイルパスによって束縛される |
-| **検査がどこで発火するか** | インターフェースを名指す使用箇所で | 契約された`def`で（供給）＋クラスごとに（検査） |
+| **検査がどこで発火するか** | インターフェースを名指すパラメータに引数を渡す呼び出し箇所で | 契約された`def`で（供給）＋クラスごとに（検査） |
 | **誰が宣言するか** | `.rbs`を書く者 | フレームワークプラグインのマニフェスト |
 | **引数型を供給するか？** | しない（型であり、名指された場所で使われる） | **する** ── 注釈のない`def`へ |
-| **診断** | 使用箇所でのコア型エラー | `missing-protocol-method`、`protocol-return-mismatch`（プラグイン） |
+| **診断** | 引数位置での`call.argument-type-mismatch` | `missing-protocol-method`、`protocol-return-mismatch`（プラグイン） |
 
 この命名の重複は歴史的なものです（上記の[言語をまたいだ寄り道](#言葉と意味論言語をまたいで)を参照）。Smalltalkの「必要なメッセージの集合」の意味は*プロトコル契約*の中に生き残り、一方でPythonの`typing.Protocol`は、Ruby／RBSが`interface`と綴る*構造的型*の考えのためにこの言葉を再利用しました。よってRigorでは、「protocol」が構造的型を意味することは決してありません。
 
