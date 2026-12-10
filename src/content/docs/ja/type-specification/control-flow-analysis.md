@@ -3,8 +3,8 @@ title: "制御フロー解析"
 description: "rigortype/rigor docs/type-specification/control-flow-analysis.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/type-specification/control-flow-analysis.md"
 sourcePath: "docs/type-specification/control-flow-analysis.md"
-sourceSha: "a9da28f16df6f5c6132060fc534b632513c90aaa42277fdeb5122bf0e928b75a"
-sourceCommit: "fd06f38be0d3753f2d564401769ccc1805a45b3e"
+sourceSha: "6f38f410029fe766ad0bbeefa703feea1b0ae9c91fb995d9af3e7735a7fb40a7"
+sourceCommit: "093cd73e92101b3c6a1ade861ff46ef45dacbe1c"
 sourceDate: "2026-12-09T07:53:49+09:00"
 translationStatus: "translated"
 sidebar:
@@ -500,7 +500,23 @@ Rigorは等価ファクトを信頼レベルで分類すべきです（SHOULD）
 
 クロージャにキャプチャされたローカルには明示的な処理が必要です。ブロック、proc、またはラムダが外側のローカルに書き込む場合、Rigorはキャプチャされたローカルへの書き込み効果を記録しなければなりません（MUST）。クロージャがすぐに呼び出されてその本体が利用可能な場合、Rigorは呼び出しエッジで書き込みを適用します。クロージャがエスケープするか後で呼び出される可能性がある場合、それが書き込める可能性のあるローカルに関するファクトは、エスケープポイント以降およびそのクロージャの未知の呼び出しの前に不安定になります。
 
-フロールール`flow.always-truthy-condition`と`flow.unreachable-clause`は、`while`、`until`、`for`、ブロック、または`->`ラムダ本体の内部の条件文を報告しません: 本体は繰り返し実行され、キャプチャされたローカル変数は実行間でミューテーションを保持するため、キャプチャ時のファクトから畳み込まれた評定は誤りになりうるからです（[#3751](https://github.com/rigortype/rigor/issues/3751)）。ラムダの外側の条件文はその評定を保ちます。実行時に成立するファクトからラムダ本体を型付けすることは別の問題です（[#3759](https://github.com/rigortype/rigor/issues/3759)）。
+フロールール`flow.always-truthy-condition`と`flow.unreachable-clause`は、`while`、`until`、`for`、ブロック、または`->`ラムダ本体の内部の条件文を報告しません: 本体は繰り返し実行され、キャプチャされたローカル変数は実行間でミューテーションを保持するため、キャプチャ時のファクトから畳み込まれた評定は誤りになりうるからです（[#3751](https://github.com/rigortype/rigor/issues/3751)）。ラムダの外側の条件文はその評定を保ちます。
+
+後から実行されうるクロージャは、生成時点ではなく実行時点の状態でキャプチャされたローカル変数を読み取ります（[#3759](https://github.com/rigortype/rigor/issues/3759)）。`->`ラムダの本体、およびそれを保持しうる呼び出しのブロック（`proc`、`lambda`、`define_method`、ならびに`tap`・`then`・`yield_self`および呼び出しが戻る前にブロックを実行すると分類されたカタログ済みイテレータ以外の任意の呼び出し。したがって`lazy.map`やRigorから見えないレシーバー上のイテレータ名も含まれる）は、それが読み取る各キャプチャされたローカル変数のうち、囲むメソッド・クラス・ファイル本体がクロージャの終了時点以降にクロージャの外側で書き込むものを、`Dynamic[top]`として読み取らなければなりません（MUST）。ネストした`def`・クラス・モジュール本体内の書き込みは別フレームのローカル変数でありカウントされません。そのような書き込みを持たないローカル変数は生成時の束縛を保持し、そのようなイテレータのブロックが読み取るすべてのローカル変数も同様です:
+
+```ruby
+cb = nil
+run = proc { cb.call }      # cb: Dynamic[top] in the body — no report
+cb = -> { :ok }
+
+cb = nil
+proc { cb.call }.call       # cb: nil — reported
+h = nil
+[1].map { h.upcase }        # h: nil — the block runs before the write below
+h = "x"
+```
+
+対象外: テキスト上はクロージャに先行するがループの次のパスでその後に実行される書き込み、および別のクロージャの呼び出しまたは`binding`を通じた再束縛（[#1282](https://github.com/rigortype/rigor/issues/1282)）。
 
 ### ブロック呼び出しタイミング
 
@@ -577,7 +593,7 @@ def drain(e) = loop { e.next }  # untyped を返す (bot ではない)
 プラグイン前の純粋性ポリシーは、メソッド呼び出し結果が再呼び出しを越えて記憶されるか忘れられるかを制御します:
 
 - メソッドはデフォルトで**不純**として扱われます。レシーバーで不純なメソッドを呼び出すと、レシーバーのオブジェクトコンテンツバケットが無効化され、同じレシーバーへの以前の呼び出しで記憶された値ファクトが破棄されます。ローカル変数のコンテンツファクトについて、このデフォルトはレシーバーのコアクラスがその呼び出しに応答しないか、プロジェクトがそれを再定義している箇所で満たされます（[呼び出しサイトが綴らないミューテーション](#呼び出しサイトが綴らないミューテーション)）。執筆時点でコアミソッドはミューテータリストとリーダーリストを通じて読み取られるため、レシーバーをミューテートするがどのリストも名指ししないものはコンテンツファクトをそのまま残します（[#3559](https://github.com/rigortype/rigor/issues/3559)）が、これはこのデフォルトからの逸脱です。
-- 純粋性は権威あるソースがそれを宣言した場合にのみ有効になります: Rigorと共に配布されるコアRubyとstdlibのRBS、受け付けられた通常のRBSファイル、または`RBS::Extended`の明示的な`%a{pure}`アノテーション。生成されたシグネチャとプラグインの貢献はそのティア内で純粋性をナローイングする場合があります（MAY）。純粋性アノテーションは`%a{pure}`——エコシステムの既存の綴りであり、`mutate.local`を許容する空のエフェクトエンベロープとして読まれる（[effect-labels.md](../effect-labels/)）。`rigor:v1:pure`はこの節が元々名指していた綴りだ;それは実装されることなく、`%a{pure}`を優先して廃止された（[ADR-103](../../adr/103-effect-labels/) WD14）。
+- 純粋性は権威あるソースがそれを宣言した場合にのみ有効になります: Rigorと共に配布されるコアRubyとstdlibのRBS、受け付けられた通常のRBSファイル、または`RBS::Extended`の明示的な`%a{pure}`アノテーション。生成されたシグネチャとプラグインの貢献はそのティア内で純粋性をナローイングする場合があります（MAY）。純粋性アノテーションは`%a{pure}`——エコシステムの既存の綴りであり、空のエフェクトエンベロープとして読まれる（[effect-labels.md](../effect-labels/)）。`rigor:v1:pure`はこの節が元々名指していた綴りだ;それは実装されることなく、`%a{pure}`を優先して廃止された（[ADR-103](../../adr/103-effect-labels/) WD14）。
 - 設定スイッチにより、デフォルトがより「値を返すことは不純として宣言されない限り純粋」というPHPStanのポリシーに似た挙動になり、繰り返し呼び出しを越えてより強いナローイングを望むプロジェクトに対応します。スイッチはデフォルトを切り替えますが、明示的な`pure`またはミューテーション宣言をオーバーライドすることはありません。
 - `pure`とレシーバーミューテーション、引数ミューテーション、またはファクト無効化効果を組み合わせることは契約（contract）の競合であり、[rbs-extended.md](../rbs-extended/)で指定されています。
 

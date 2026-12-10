@@ -3,8 +3,8 @@ title: "Rigorのインストール"
 description: "rigortype/rigor docs/manual/01-installation.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/manual/01-installation.md"
 sourcePath: "docs/manual/01-installation.md"
-sourceSha: "17c3706a950a17b7c9336f065b49e1667323bae45fcc6fbde13820f16fa54475"
-sourceCommit: "386dbefb78394afe8be1bc8af033dce7b64106ba"
+sourceSha: "9aec260aaed810beb9cd837395d0aebaf31d2f177fc2d57913e8cdc14bb02b0d"
+sourceCommit: "093cd73e92101b3c6a1ade861ff46ef45dacbe1c"
 sourceDate: "2026-11-07T17:28:44+09:00"
 translationStatus: "translated"
 sidebar:
@@ -223,7 +223,7 @@ https://raw.githubusercontent.com/rigortype/rigor/refs/heads/master/docs/install
 
 ```sh
 mise install ruby@4.0
-MISE_RUBY_VERSION=4.0 mise x ruby@4.0 gem:rigortype@0.4.9 -- rigor check
+MISE_RUBY_VERSION=4.0 mise x ruby@4.0 gem:rigortype@0.5.0 -- rigor check
 ```
 
 どちらのコマンドもプロジェクトのRubyやmise設定ファイルを変更しません。`rigor check`は`.rigor/`配下にキャッシュを作成します。`mise install ruby@4.0`はRuby 4.0をmise自身のストアに置きます: すでにmiseにRuby 4.0がある場合はスキップしてください（何も入っていないと2つ目のコマンドが`requires configured install dependency 'ruby@4.0'`で失敗することがあります）。初回の実行では`MISE_RUBY_VERSION=4.0`が重要です: これがないとmiseはプロジェクト自身のRubyでgemをインストールしようとし、RigorのRuby要件で失敗します。miseを使わない場合は[Nix](#nix)または[コンテナイメージ](../11-ci/#コンテナイメージ)を使用してください。
@@ -325,7 +325,7 @@ ASDF_RUBY_VERSION=<that version> BUNDLE_GEMFILE=.github/rigor/Gemfile bundle exe
 # .github/rigor/Gemfile
 source "https://rubygems.org"
 ruby ">= 4.0.0", "< 4.1"
-gem "rigortype", "~> 0.4"
+gem "rigortype", "~> 0.5"
 ```
 
 各コマンドは通常プロジェクトのRubyとは異なるRuby 4.0下で実行する必要があるため、コマンドラインでそれを選択します:
@@ -371,7 +371,7 @@ BUNDLE_GEMFILE=.github/rigor/Gemfile BUNDLE_FROZEN=true mise exec ruby@4.0 -- bu
 CIジョブやコンテナなど、すでにRuby 4.0が動作している使い捨て環境では、バージョンを指定してgemをインストールします:
 
 ```sh
-gem install rigortype -v 0.4.9
+gem install rigortype -v 0.5.0
 ```
 
 gemの名前は`rigortype`です（`rigor`はすでにRubyGemsで取得済みです）。インストールされる実行ファイルは`rigor`です。開発マシンでは上記のセットアップのいずれかを優先してください: これはプロジェクト単位で何も記録しないため、ローカルの実行とCIがずれることがあります。
@@ -384,10 +384,10 @@ Nixを使用している場合、RigorのflakeはRuby 4.0をクロージャに�
 
 ```sh
 # インストールせずに実行:
-nix run github:rigortype/rigor/v0.4.9#rigor -- check
+nix run github:rigortype/rigor/v0.5.0#rigor -- check
 
 # またはプロファイルにインストール:
-nix profile install github:rigortype/rigor/v0.4.9
+nix profile install github:rigortype/rigor/v0.5.0
 ```
 
 ## コンテナ内での開発

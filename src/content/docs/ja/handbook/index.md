@@ -3,8 +3,8 @@ title: "Rigorハンドブック"
 description: "rigortype/rigor docs/handbook/README.mdからインポートされたドキュメントの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/handbook/README.md"
 sourcePath: "docs/handbook/README.md"
-sourceSha: "3d80772624ddff25a9d902a0a7c680ec81c522bbccdc471e7107c2057830b824"
-sourceCommit: "d19c9306f46b59d84bde8ac1a5a43f54be23c023"
+sourceSha: "d70502c56131bb748a72b163d4f8357e9e2105085313fccd8092a49deec23d6e"
+sourceCommit: "093cd73e92101b3c6a1ade861ff46ef45dacbe1c"
 sourceDate: "2026-09-08T23:15:10+09:00"
 translationStatus: "translated"
 sidebar:
@@ -94,7 +94,7 @@ Rigorの語彙と、プログラミング言語の教科書や別の型チェッ
   分散、リファインメント / 述語サブタイピング、occurrence typing、
   漸進的型付け、エフェクトシステム、健全性（soundness）vs完全性の
   トレードオフ、そしてRigorが意図的にモデル化していない機能の
-  短いリスト（HKT、higher-rank、完全な依存型……）。それぞれに
+  短いリスト（無制限のHKT推論、higher-rank、完全な依存型……）。それぞれに
   対応するRigorの表面と仕様コーパスへのポインタを添える。
 - [**リスコフの置換原則**](appendix-liskov/):
   なぜLSPは、静的にチェックされる言語に対してよりもRubyに対して

@@ -3,8 +3,8 @@ title: "プラグインリファレンス"
 description: "rigortype/rigor docs/manual/plugins/README.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/manual/plugins/README.md"
 sourcePath: "docs/manual/plugins/README.md"
-sourceSha: "2f25883f1cbd83a117182a6a6747f3e70ef42d900698fdb27e90d60e5c21e014"
-sourceCommit: "e4685d12ad7454982fdfed674e1cd0cd6f168fd8"
+sourceSha: "4e19f11469f320bf9bbc1832c3eccf98b6d11cd53a1265922cd74512277f6afc"
+sourceCommit: "093cd73e92101b3c6a1ade861ff46ef45dacbe1c"
 sourceDate: "2026-10-10T06:16:23+09:00"
 translationStatus: "translated"
 sidebar:
@@ -54,4 +54,4 @@ sidebar:
 
 ブラウザ**プレイグラウンド**（`rigor playground`）はチェッカープラグインではなくインフラです。ここにページはありません;[CLIリファレンス](../02-cli-reference/)と[ADR-29](../../adr/29-browser-playground/)を参照してください。
 
-_バンドルされたすべてのチェッカープラグインは上記のページを持ちます;各プラグインのツリー内[`README.md`](https://github.com/rigortype/rigor/blob/master/plugins/README.md)は今やその内部資料（レイアウト、アーキテクチャ、行使する契約サーフェス）を扱い、ここの自身のページへリンクアップします。_
+_ほとんどのバンドル済みチェッカープラグインは上記のページを持ちます（`rigor-ac-library-rb`、`rigor-dry-monads`、`rigor-ethon`、`rigor-ffi`、`rigor-ffi-rzmq`、`rigor-railties`、`rigor-rbnacl`、および`rigor-sassc`にはまだ専用ページがありません）;各プラグインのツリー内[`README.md`](https://github.com/rigortype/rigor/blob/master/plugins/README.md)はその内部資料（レイアウト、アーキテクチャ、行使する契約サーフェス）を扱い、ページが存在する場合はここの自身のページへリンクアップします。_

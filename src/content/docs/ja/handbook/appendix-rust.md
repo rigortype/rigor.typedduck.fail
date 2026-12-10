@@ -3,8 +3,8 @@ title: "付録: Rustから来た場合"
 description: "rigortype/rigor docs/handbook/appendix-rust.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/handbook/appendix-rust.md"
 sourcePath: "docs/handbook/appendix-rust.md"
-sourceSha: "6db8badf14310f13b663f210caea67ba717166c355431cc95255ce819a0a5e6e"
-sourceCommit: "04668e5f0d6205fdd5c8f44662041add7ab33ca3"
+sourceSha: "e78c5765194a0b0d362a7eb8e008ac8640af48252d2ba44c27eeca9734107b26"
+sourceCommit: "093cd73e92101b3c6a1ade861ff46ef45dacbe1c"
 sourceDate: "2026-09-08T23:15:10+09:00"
 translationStatus: "translated"
 sidebar:
@@ -174,7 +174,7 @@ q = p.with(x: 9)                   # Data#with ↔ Rust's ..p update
 - **メンバー値がfoldされる**。`Point.new(1, 2).x`は単なる`Integer`ではなく`1`だ。Rustは構築時にリテラルを消去するが、Rigorは（foldingバジェットの範囲内で）それを保持する。
 - **`with`がファーストクラス**。`Data#with`はRustの`..p`関数的更新構文に対応するもので、Rigorはオーバーライドされたメンバーをfoldし込んだ結果を型付けする。
 
-Rubyのミュータブルな`Struct`は意図的にまだ同じ方法ではfoldされない。そのミュータビリティが値foldingの健全性の話を壊すからだ。[第6章](../06-classes/)を参照。
+Rubyのミュータブルな`Struct`も、fold安全な場合はメンバー読み取りをfoldし、エイリアシングや直線的でないミューテーションを超えるとwideningする。[第6章](../06-classes/)を参照。
 
 ## トレイト ↔ RBSインターフェース
 

@@ -3,8 +3,8 @@ title: "付録: Goから来た場合"
 description: "rigortype/rigor docs/handbook/appendix-go.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/handbook/appendix-go.md"
 sourcePath: "docs/handbook/appendix-go.md"
-sourceSha: "8996f80bbd46a788b91291cde72b57d3d59115a9f128e1a6228de632018e437e"
-sourceCommit: "04668e5f0d6205fdd5c8f44662041add7ab33ca3"
+sourceSha: "93d49f829fa25472580488ea1df9cf81b4dc00e65f6bcfd6cd36c45ebc144ba9"
+sourceCommit: "093cd73e92101b3c6a1ade861ff46ef45dacbe1c"
 sourceDate: "2026-09-08T23:15:10+09:00"
 translationStatus: "translated"
 sidebar:
@@ -145,7 +145,7 @@ q = p.with(x: 9)                  # immutable update — returns a new Point
 Go読者への注意がふたつ:
 
 - **メンバー値はfoldされる**。`Point.new(1, 2).x`は`1`であり、単なる`Integer`ではない。Goはリテラルを消すが、Rigorはそれを保持する（foldの予算の範囲内で）。
-- **`Data`はイミュータブル**。Goの`struct`と違い、`Data.define`はfrozenな値を生む。新しいものは`Data#with`で得る。Goのミュータブルな構造体が必要なら、Rubyの`Struct`のほうが近い。ただしRigorはまだ`Struct`を値foldしない。そのミュータビリティが健全性のストーリーを壊すからだ（[第6章](../06-classes/)参照）。
+- **`Data`はイミュータブル**。Goの`struct`と違い、`Data.define`はfrozenな値を生む。新しいものは`Data#with`で得る。Goのミュータブルな構造体が必要なら、Rubyの`Struct`のほうが近い。Rigorはfold安全な場合に`Struct`メンバーの読み取りをfoldし、エイリアシングや非直線的なミューテーションを越えると広げる（[第6章](../06-classes/)参照）。
 
 ## Goにない直和型
 

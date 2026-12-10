@@ -3,8 +3,8 @@ title: "付録: PHPStanから来た場合"
 description: "rigortype/rigor docs/handbook/appendix-phpstan.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/handbook/appendix-phpstan.md"
 sourcePath: "docs/handbook/appendix-phpstan.md"
-sourceSha: "29ba04e008529cf40568aa308672799cee15eae8a53168df91ba9212bde5b33e"
-sourceCommit: "5edeb7a2ad6fdb82472b076b90bb3dad9024706e"
+sourceSha: "af9ae5dc2e6f8a2cb1ea113115a44b4f39acee7fb79e27429919dcd88c275a2b"
+sourceCommit: "093cd73e92101b3c6a1ade861ff46ef45dacbe1c"
 sourceDate: "2026-10-30T13:13:55+09:00"
 translationStatus: "translated"
 sidebar:
@@ -111,7 +111,7 @@ PHPStanの`phpstan.neon`とRigorの`.rigor.yml`/`.rigor.dist.yml`は同じ形状
 | `phpstan.neon.dist` | `.rigor.dist.yml` |
 | `paths:` | `paths:` |
 | `level:` | `severity_profile:` |
-| `excludePaths:` | （現時点で対応なし。パスは明示的にリストする） |
+| `excludePaths:` | `exclude:` |
 | `ignoreErrors:`（正規表現/パターン） | `disable:`（ルール識別子またはワイルドカード） |
 | `parameters: ignoreErrors:`パスごと | ファイルヘッドの`# rigor:disable-file <rule>` |
 | `includes:` | `includes:` |
@@ -146,7 +146,7 @@ PHPStanのレベルは数値のはしご（0 = 「形状のみ」、10 = 「最�
 | --- | --- | --- |
 | 0 – 2 | `lenient` | ほとんどのルール → `:warning`。不確かなルールは`:info`に下げる。 |
 | 3 – 6 | `balanced`（デフォルト） | ほとんどのルール → `:error`。 |
-| 7 – 10 | `strict` | すべて → `:error`。`balanced`での`:warning`ルールも含む。 |
+| 7 – 10 | `strict` | ほぼすべてのルール → `:error`（オプトインのルールは`:off`のまま、`flow.unreachable-clause` / `suppression.*` / `effect.unknown-label`は`:warning`、廃止された`effect.annotations-unchecked`は`:info`）。 |
 
 マッピングは近似（ルールセットが1:1ではない）だが実践的なアドバイスは同じ: デフォルトから始めて時間をかけて締め付けていく。第8章の「有用なワークフロー」はPHPStanのオンボーディングパターンと合致する。
 

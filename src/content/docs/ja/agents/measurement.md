@@ -3,9 +3,9 @@ title: "Rigorの測定"
 description: "rigortype/rigor docs/agents/measurement.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/agents/measurement.md"
 sourcePath: "docs/agents/measurement.md"
-sourceSha: "e7cabaf2216dae0680e87972436d16536638f9a449c3361f104a0b92ca2f26ca"
-sourceCommit: "9925882bd9fa4292d50f45a0f856856c81db98b2"
-sourceDate: "2026-11-14T04:00:31+09:00"
+sourceSha: "01aa56aeb3c8d3494373787ff7c2566e28ccacca23fce5054ba0350341f4c626"
+sourceCommit: "093cd73e92101b3c6a1ade861ff46ef45dacbe1c"
+sourceDate: "2026-12-10T18:03:41+09:00"
 translationStatus: "translated"
 sidebar:
   order: 9050
@@ -29,6 +29,14 @@ nix develop --command bash -c '
 
 worktreeから実行する場合は、その`vendor/bundle`が存在するようになった後、3箇所すべてをworktreeに置き換えます。
 
+**ターゲットの選び方**。自前のRBSを出荷しているターゲットは少数であるため（2026-10-15の計測時点で53件中9件に`sig/`があった）、プロジェクトが宣言したRBSでゲートされる変更はデフォルトのスイープではほとんど検証されません;意図的に選んでください。
+
+- `dependabot-core`、`mangrove`、および`strap`は実際のSorbet/Tapiocaアプリであり、`rigor-sorbet`の偽陽性に対する最良の検証場です。特殊なイディオムの前に主流のイディオム（sigil、`T::*`ジェネリクス、`attr_*` sig、生成されたDSLモジュール）を固めてください。`dependabot-core`は13 MBのRBIを運ぶため、`rbi_paths: []`でサブセットを解析してください。
+- `textbringer`は52個の手書きRBSファイルを出荷しています。プロジェクト自身の型が型付けされると、そのカバレッジ上限はRBSの完全性になります: それを超えて押し込むと精度ではなくRBSギャップの偽陽性が表面化します。
+- `redmine`はプライベートプラグインのために`RUBYOPT=-I<dir>/rigor-ext`を必要とします。`mastodon`は`db/schema.rb`を出荷しているため、`redmine`が到達したActiveRecord文字列保持の崖には一度も達していません。
+- シリアライザのターゲット（`alba`、`typelizer`、`protobufable`、およびalba使用アプリ`conference-app`、`pages`、`swapmyvote`、`sponsor-app`、`spree`）は`.rigor.yml`を出荷していません: `--config`とスクラッチの`cache.path`を用いてスクラッチディレクトリから設定を渡してください。
+- `gitlab`はblobless部分クローンです。リモートが中断したpullは、`HEAD`が動かないまま追跡ファイルが削除された状態を残すことがあります;それらのパスに対する`git restore --worktree --source=HEAD`で修復でき、毎回のpull後の`git status`でそれが起きたかが分かります。
+
 **測定対象のターゲットは排他的な状態です**。その`.rigor.yml`、`.rigor/cache`、および`.rigor-effects.yml`はターゲットのディレクトリに存在し、`rigor effects update`はcwdに書き込みます。1つのターゲット上で2つのエージェントが動作すると、互いにサイレントに破壊し合います：2026年8月、マニュアルの章を執筆していたエージェントが実際のCLI出力を得るために同じチェックアウトを使用し、独自の`.rigor.yml`を書き込んで実行途中で`.rigor/cache`を削除したため、交互に実行されていたA/Bバッチ全体が両アームともコールドで実行され、無効になりました。測定中であるか否かを問わず、ターゲット内でRigorを実行するすべてのエージェントには専用のターゲットを与えるか、まずプライベートなコピーを`rsync`させ、その旨をすべてのブリーフに明記してください：エージェントは互いの存在を知りません。衝突が後から発覚した場合は、その結果を信頼せずバッチを再実行してください。
 
 ## コーパスの前後差分（before/after diff）
@@ -37,13 +45,13 @@ worktreeから実行する場合は、その`vendor/bundle`が存在するよう
 
 差分のそれぞれをブランチ全体ではなくサブ変更に帰属させます。自身のworktreeで変更をコミットした状態で、`base=$(git merge-base HEAD origin/master)`を設定し、`git checkout "$base" -- <files the sub-change modified>`および`rm <files it added>`を実行して、`git diff --stat HEAD`がそのサブ変更のみを列挙していることを確認したうえで、影響を受けるターゲットのみを再実行し、同じ`trap … EXIT`の下で`git checkout HEAD -- <files>`により復元します。この目的で`git stash`を決して使用しないでください：スタッシュスタックはすべてのworktreeが共有する`.git`内に存在するため、popによって別セッションの作業を取り込んでしまう可能性があります。各サブ変更が独立したコミットになっている場合、[`tool/engine_diag_diff.rb`](#コミット間の診断差分) `--base <parent> --head <commit>`はトグルを一切必要としません。精度向上変更の下での新規のalways-falseyまたはalways-truthyクラスタは、通常変更自体の欠陥ではなく**上流の古いフォールドファミリー**を意味します ── レバーを疑う前にそのファミリーを見つけるか起票してください。
 
-**スイープが何を検証しないかを把握する**。`signature_paths`はデフォルトで`nil`であり、これは自動検出を意味します：ターゲットの`sig/`は設定がそれを名指しているかどうかに関わらずロードされるため、`signature_paths: [sig]`を追加しても何も変わりません。そもそも`sig/`を出荷しているサーベイターゲットはほんの一握りであるため、**プロジェクトが宣言した**祖先にゲートされた変更に対して「コーパス全体で新規診断ゼロ」は無意味に等しいと言えます。そのような変更には、その条件を強制する的を絞ったフィクスチャが必要です。
+**スイープが何を検証しないかを把握する**。`signature_paths`はデフォルトで`nil`であり、これは自動検出を意味します：ターゲットの`sig/`は設定がそれを名指しているかどうかに関わらずロードされるため、`signature_paths: [sig]`を追加しても何も変わりません。2026-12-06のコンサルテーションが実行した34個のチェックアウト（下記の「サーフェス書き込みセンサス」に列挙）のうち、33個はこのマシン上に`sig/`を持っていますが（2026-12-09再計測; kaminariにはない）、上流で追跡しているのは4個のみ（alba、conference-app、herb、textbringer）です。他の29個は以前の`rigor sig-gen --write`が生成した未追跡の`sig/`を保持しているため、それらに対するスイープはRigor自身の過去の提案を読み取ることになります: sig-genの変更は、プライベートなコピー上で両方のエンジンによって`sig/`が再生成された後にのみそれらの診断を動かします。生成された`sig/`がたまたま宣言していない**プロジェクトが宣言した**祖先にゲートされた変更に対しては、「コーパス全体で新規診断ゼロ」は依然として無意味に等しいと言えます。そのような変更には、その条件を強制する的を絞ったフィクスチャが必要です。
 
 コーパスのフォールドを再現できないスペックはピン留めであり、リグレッションキャッチャーではありません ── 一部のフォールドはターゲットの完全なクラスコンテキストを必要とします。その旨を明記し、失敗し得ないフィクスチャで識別性を偽装するのではなく、正確なコマンドと件数を伴うコーパスの実行をエビデンスとしてください。
 
 ## コミット間の診断差分
 
-`tool/engine_diag_diff.rb --base REV --head REV [--corpus REV | --corpus-dir DIR] [--target PATH] [--rule RULE] [--require-rows-in PATH:N] [--adjudication FILE]`（`--target`は反復可能；指定しない場合はコーパス設定の`paths:`が使われ、何も指定されていない場合のみ`lib`にフォールバックし、実行の1行目にどちらが使われたかが出力されます）は、各エンジン全体（`lib data plugins`）をアーカイブし、各々を1つのコーパスにわたって新規プロセスで実行し、headが削除および追加した診断行をpath、line、column、rule、およびmessageをキーとして出力します。`--rule`の削除または追加された行がadjudicationファイル（`{base, path, line, column, message, verdict, reason}`のYAMLリストであり、`base`は実行が出力するmerge-base sha：削除された行に対しては`fp-silenced`または`tp-lost`、追加された行に対しては`named-mechanism`、ADR-119 WD2が変更が名指す機構に対してのみ新たな発火を認めるため）に存在しない場合、現在のbaseに対するエントリーがいずれの行にも一致しない場合（別のbaseに対するエントリーは無視されるため、着地した変更のものは休眠状態になります）、エントリーがフロア付きパスの下にある場合、あるいはフロア（`--require-base-rows N`、`--require-rows-in PATH:N`、baseとheadで維持）が満たされない場合に、ゼロ以外の終了コードで終了します。両エンジンはこのチェックアウトの`Gemfile.lock`とコーパスの設定の下で実行されるため、headにおける依存関係や設定の変更により、比較するのではなくbaseの実行を派手に失敗させることができます。フラグや古いルールのツリー内コピーではなく本ツールを、「新たな発火なし、すべての削除を判定済み」とするあらゆる主張に対して使用してください：凍結されたコピーは依然として変更が移動するライブのスコープやテーブルを読み取るため、構造上変更と一致してしまいます。マージベースを`--base`として渡してください；サーベイチェックアウトは`--corpus-dir`として渡します。CIの`Arity differential`ジョブは、コードを変更するすべてのPRにおいて`call.wrong-arity`ルール（ADR-119 WD2、`SourceArity`の決定ポイント）に対して`spec/integration/fixtures/arity_differential/`および`spec/integration/fixtures/declaration_witness/`上でこれを実行し、フロアは`survivors/`の形状によって維持されます；lane-2のコーパス実行はサーベイチェックアウトを用いた同一のコマンドです。
+`tool/engine_diag_diff.rb --base REV --head REV [--corpus REV | --corpus-dir DIR] [--target PATH] [--rule RULE] [--require-rows-in PATH:N] [--adjudication FILE]`（`--target`は反復可能；指定しない場合はコーパス設定の`paths:`が使われ、何も指定されていない場合のみ`lib`にフォールバックし、実行の1行目にどちらが使われたかが出力されます）は、各エンジン全体（`lib data plugins`）をアーカイブし、各々を1つのコーパスにわたって新規プロセスで実行し、headが削除および追加した診断行をpath、line、column、rule、およびmessageをキーとして出力します。`--rule`の削除または追加された行がadjudicationファイル（`{base, path, line, column, message, verdict, reason}`のYAMLリストであり、`base`は実行が出力するmerge-base sha：削除された行に対しては`fp-silenced`または`tp-lost`、追加された行に対しては`named-mechanism`、ADR-119 WD2が変更が名指す機構に対してのみ新たな発火を認めるため）に存在しない場合、現在のbaseに対するエントリーがいずれの行にも一致しない場合（別のbaseに対するエントリーは無視されるため、着地した変更のものは休眠状態になります）、エントリーがフロア付きパスの下にある場合、あるいはフロア（`--require-base-rows N`、`--require-rows-in PATH:N`、baseとheadで維持）が満たされない場合に、ゼロ以外の終了コードで終了します。両エンジンはこのチェックアウトの`Gemfile.lock`とコーパスの設定の下で実行されるため、headにおける依存関係や設定の変更により、比較するのではなくbaseの実行を派手に失敗させることができます。フラグや古いルールのツリー内コピーではなく本ツールを、「新たな発火なし、すべての削除を判定済み」とするあらゆる主張に対して使用してください：凍結されたコピーは依然として変更が移動するライブのスコープやテーブルを読み取るため、構造上変更と一致してしまいます。マージベースを`--base`として渡してください；サーベイチェックアウトは`--corpus-dir`として渡します。両アームとも`--no-baseline`を使用します: さもなければコーパスベースラインが比較対象の行を隠してしまうためです;`--rule`を指定すると、サマリーはそのフィルタ前の各アームの到達範囲も報告し、いずれかのアームに診断行がない場合は警告します。CIの`Arity differential`ジョブは、コードを変更するすべてのPRにおいて`call.wrong-arity`ルール（ADR-119 WD2、`SourceArity`の決定ポイント）に対して`spec/integration/fixtures/arity_differential/`および`spec/integration/fixtures/declaration_witness/`上でこれを実行し、フロアは`survivors/`の形状によって維持されます；lane-2のコーパス実行はサーベイチェックアウトを用いた同一のコマンドです。
 
 ## コミット間の型付けセンサス
 

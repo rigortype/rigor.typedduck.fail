@@ -3,9 +3,9 @@ title: "Rigorのインストール — AIエージェント向け手順"
 description: "rigortype/rigor docs/install.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/install.md"
 sourcePath: "docs/install.md"
-sourceSha: "cf2dc9a1b0ae058573cacdd6c64391ac73b609d46c9566e52b2eea377e77020e"
-sourceCommit: "386dbefb78394afe8be1bc8af033dce7b64106ba"
-sourceDate: "2026-12-05T17:38:32+09:00"
+sourceSha: "fb5ce207eabd2895d5332eb0165648334a4a1a7a81125d73ba7f542849ffd63d"
+sourceCommit: "093cd73e92101b3c6a1ade861ff46ef45dacbe1c"
+sourceDate: "2026-12-10T16:35:30+09:00"
 translationStatus: "translated"
 sidebar:
   order: 9050
@@ -91,7 +91,7 @@ cd -
 ```ruby
 source "https://rubygems.org"
 ruby ">= 4.0.0", "< 4.1"
-gem "rigortype", "~> 0.4"
+gem "rigortype", "~> 0.5"
 ```
 
 コマンドラインでRuby 4.0を選択してインストールします:

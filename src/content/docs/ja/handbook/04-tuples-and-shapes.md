@@ -3,8 +3,8 @@ title: "タプルとハッシュシェイプ"
 description: "rigortype/rigor docs/handbook/04-tuples-and-shapes.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/handbook/04-tuples-and-shapes.md"
 sourcePath: "docs/handbook/04-tuples-and-shapes.md"
-sourceSha: "f84436662dc278cd2c658e3a37411207c3b1b3c56c064316742681ad561c906e"
-sourceCommit: "543cb31f361057b3e6021301e40b3d9dc7eb2f63"
+sourceSha: "fa608c531698a2587040bedf7021358c827b1728c322abae9962e68f3a86a18c"
+sourceCommit: "093cd73e92101b3c6a1ade861ff46ef45dacbe1c"
 sourceDate: "2026-09-22T06:34:33+09:00"
 translationStatus: "translated"
 sidebar:
@@ -218,15 +218,17 @@ arr = [1, ARGV.first]
 
 ```rbs
 class UserView
-  # ランタイムはユーザーハッシュ全体を返すが、ビューは呼び出し元へ
-  # :nameと:emailだけを公開する。ディレクティブは戻り値側の
-  # HashShapeをその2エントリーに絞り込む。
   %a{rigor:v1:return: pick_of[UserHash, :name | :email]}
   def public_attrs: () -> ::Hash[::Symbol, ::String]
 end
 ```
 
-解析対象のファイル内では、呼び出しサイトの結果型は、基底のRBSシグが宣伝する素の`Hash[Symbol, String]`ではなく、射影された`HashShape`になります。
+第1引数は`HashShape`キャリアを指名する必要がありますが、v0.5.0では`sig/`宣言からそれを指名する方法がありません:
+
+- `sig/`内のレコード型エイリアス（`type UserHash = { id: Integer, … }`）はディレクティブのペイロード内で解決されません。ディレクティブは`dynamic.rbs-extended.unresolved`を報告し、呼び出しサイトは宣言された`Hash[Symbol, String]`のままになります。レコードエイリアスの解決は[#3865](https://github.com/rigortype/rigor/issues/3865)で追跡されています。
+- インラインのレコードリテラルはパースされません: ペイロード内のカンマが`%a{…}`アノテーションを終了させてしまいます。
+
+そのため、v0.5.0では`pick_of`ペイロードは呼び出しサイトの型を変更しません。その位置にクラス名を書いた場合は代わりに縮退します（後述の「損失のある射影」を参照）。
 
 ### オプトインのTypeScriptユーティリティ型プラグイン経由で
 
@@ -242,7 +244,7 @@ plugins:
 %a{rigor:v1:return: Pick[UserHash, "name" | "email"]}
 ```
 
-プラグインチェインは解析器が見る前に`Pick[…]`を`pick_of[…]`に解決します。推論結果は直接`pick_of`と書いたときと同じです。プラグインは純粋に命名上の利便性のためのものです。
+プラグインチェインは解析器が見る前に`Pick[…]`を`pick_of[…]`に解決するため、どちらの綴りでも同じ結果になります。プラグインは純粋に命名上の利便性のためのものです。前述のレコードエイリアスの制限はどちらにも当てはまります: `sig/`で`UserHash`を宣言していても、このペイロードはv0.5.0では同様に`dynamic.rbs-extended.unresolved`を報告します。
 
 ### 損失のある射影
 

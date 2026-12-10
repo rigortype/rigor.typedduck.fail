@@ -3,8 +3,8 @@ title: "CIセットアップテンプレート"
 description: "rigortype/rigor docs/manual/ci-templates/README.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/manual/ci-templates/README.md"
 sourcePath: "docs/manual/ci-templates/README.md"
-sourceSha: "96a357116ba3c37541b30ecf0277db6ee1ad3771ab7a3360f08c66245e9b4e19"
-sourceCommit: "386dbefb78394afe8be1bc8af033dce7b64106ba"
+sourceSha: "e2f215800532b001a705e3256f3db7b18444b0ddb4a873a967eef2e31303bd0c"
+sourceCommit: "093cd73e92101b3c6a1ade861ff46ef45dacbe1c"
 translationStatus: "translated"
 sidebar:
   order: 9000
@@ -24,7 +24,7 @@ sidebar:
 
 GitHubテンプレートは**1つ**だけ選ぶ。**デフォルトはアノテーション**。セットアップ不要であらゆるリポジトリで動く唯一の選択肢だ。code scanningが利用でき（公開リポジトリ、またはGitHub Advanced Securityを備えた非公開リポジトリ）セキュリティタブが欲しい場合はSARIFを、スレッド化されたレビューコメントが欲しい場合はreviewdogを使う（reviewdogはGitLab、Gerrit、Bitbucket、Giteaに対しても同じように動く。[`rigor-ci-setup`](https://github.com/rigortype/rigor/blob/master/skills/rigor-ci-setup/SKILL.md)スキルを参照）。いずれもRigorの実行方法は同じで、出力フォーマットと公開手順だけが異なる。
 
-どのテンプレートも**コメントアウトされた`rigor effects check`ステップ**で終わる。プロジェクトに`effects:`ブロックとコミット済みの`.rigor-effects.yml`が揃ったらコメントを外せば、ブランチがコードの*すること*を変えたとき —— ネットワークと話し始めたジョブ、クエリし始めたプレゼンター —— にCIが失敗するようになる。コメントアウトされたまま出荷されるのは、`effects check`がスナップショットファイルの不在時に`1`で終了するからだ。それはスナップショットを持つプロジェクトではまさに望みどおりの挙動で、持たないプロジェクトでは純粋なノイズになる。これを取り巻くワークフローは[第19章「エフェクトラベル」](../19-effect-labels/)にある。
+どのテンプレートも**コメントアウトされた`rigor effects check`ステップ**で終わる。プロジェクトにコミット済みの`.rigor-effects.yml`が揃ったら（エフェクト収集は`effects: false`でない限り既定で有効）、コメントを外せば、ブランチがコードの*すること*を変えたとき —— ネットワークと話し始めたジョブ、クエリし始めたプレゼンター —— にCIが失敗するようになる。コメントアウトされたまま出荷されるのは、`effects check`がスナップショットファイルの不在時に`1`で終了するからだ。それはスナップショットを持つプロジェクトではまさに望みどおりの挙動で、持たないプロジェクトでは純粋なノイズになる。これを取り巻くワークフローは[第19章「エフェクトラベル」](../19-effect-labels/)にある。
 
 ## ほかのランナー（汎用レシピ）
 
@@ -33,7 +33,7 @@ GitHubテンプレートは**1つ**だけ選ぶ。**デフォルトはアノテ�
 ```sh
 # 1. Ruby 4.0 must be the active Ruby (rbenv/asdf/mise/container image).
 # 2. Install Rigor — kept out of your project's Gemfile (see ADR-27).
-gem install rigortype -v 0.4.9
+gem install rigortype -v 0.5.0
 # 3. Run it. Pick the format your platform renders, or plain text for logs.
 rigor check                           # human-readable, exit 1 on errors
 rigor check --format sarif      > rigor.sarif      # SARIF 2.1.0

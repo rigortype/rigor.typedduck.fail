@@ -3,8 +3,8 @@ title: "エフェクトラベル — コードが何を「する」か"
 description: "rigortype/rigor docs/manual/19-effect-labels.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/manual/19-effect-labels.md"
 sourcePath: "docs/manual/19-effect-labels.md"
-sourceSha: "d9ce1ab7054d59c8a8a1dc49ac67fdba544afb7d6dc0d29903a5b52c6434db47"
-sourceCommit: "fd06f38be0d3753f2d564401769ccc1805a45b3e"
+sourceSha: "33a812e1b1bc3becd9c70fb9c5e76e7f30a6f129c6d5ced8738caaef8f01662e"
+sourceCommit: "093cd73e92101b3c6a1ade861ff46ef45dacbe1c"
 sourceDate: "2026-10-26T02:45:29+09:00"
 translationStatus: "translated"
 sidebar:
@@ -33,23 +33,26 @@ Rigorはエフェクトを実行ごとに一度収集し、それを3つの方�
 
 | ポリシーが…なら | 書き方 | 理由 |
 | --- | --- | --- |
-| 「このメソッドは計算以外何もしない」 | 宣言された境界 | `mutate.*`・`io.fs.*`・`nondet.*`・`global.*`・`exit`はあなた自身のコードから証明されるので、それらへの境界は発火する |
+| 「このメソッドは計算以外何もしない」 | 宣言された境界 | `writes-*`・`reads-global`・`io.files.*`・`nondeterministic.*`・`exit`はあなた自身のコードから証明されるので、それらへの境界は発火する |
 | 「この層はデータベース／キャッシュ／メーラー／キューに触れてはならない」 | コミットされたスナップショット＋`rigor effects check` | それらのラベルは、Rigorが読まなかったフレームワークをモデル化するプラグインから来るので、どんな境界もそれらに対して発火できない——[境界に見えるものと見えないもの](#境界に見えるものと見えないもの)を参照 |
 
 この順序で採用してください。それぞれは、次がなくても有用です。
 
 ## ラベルの語彙
 
-ラベルは小文字のセグメントのドットパスです: `io`・`io.net.http`・`nondet.time`。あるラベルを名指す境界は、その**下**にあるすべてを認め、その上は何も認めません——`io`は`io.db.read`をカバーし、`io.db.read`は`io.db`をカバーしません。マッチングはセグメント全体の上で行われるので、`io`が`iota`をカバーすることは決してありません。
+ラベルは小文字のセグメントのドットパスで、ハイフンを含むこともあります: `io`・`io.network.http`・`writes-this.memo`。あるラベルを名指す境界は、その**下**にあるすべてを認め、その上は何も認めません——`io`は`io.db.read`をカバーし、`io.db.read`は`io.db`をカバーしません。マッチングはセグメント全体の上で行われるので、`io`が`iota`をカバーすることは決してありません。
 
-これが出荷される語彙の全体です:
+これが出荷される語彙の全体です。これはPHPStan 2.4のもので、[Steins](https://github.com/rigortype/steins)と共有されており、さらに細かい子ラベルとRigor独自のルートが加わっています。語彙1の綴り（`mutate.*`、`nondet.*`、`global.*`、`io.fs.*`、`io.net.*`）は引退しています: 境界内のものは不明なラベルとして読まれ、`effect.unknown-label`がその代替を名指します。新旧の対照表は[`effect-labels.md` § Vocabulary evolution](../../type-specification/effect-labels/#vocabulary-evolution)にあります。
 
 | ルート | ラベル | 意味 |
 | --- | --- | --- |
-| `io` | `io`, `io.db`, `io.db.read`, `io.db.write`, `io.db.transaction`, `io.fs`, `io.fs.read`, `io.fs.write`, `io.net`, `io.net.http`, `io.input`, `io.output`, `io.output.stdout`, `io.output.stderr`, `io.output.buffer`, `io.output.header`, `io.ipc`, `io.process`, `io.signal` | プロセスの外にある何か——ファイル、ソケット、データベース、ターミナル、サブプロセス——と話す |
-| `mutate` | `mutate`, `mutate.local`, `mutate.self`, `mutate.self.memo`, `mutate.instance`, `mutate.static` | 状態をその場で変更する: フレームが確保したオブジェクト（`local`）、レシーバー自身の状態（`self`）、レシーバーのivarの1つをメモ化で埋める操作（`self.memo`、`@x \|\|= …`）、他のオブジェクト（`instance`）、またはクラスレベルの状態（`static`） |
-| `nondet` | `nondet`, `nondet.random`, `nondet.time` | 同一の2回の実行の間で異なるものを読む |
-| `global` | `global.read`, `global.write` | プロセス全体の状態——`ENV`・`$stdout`・クラス変数 |
+| `io` | `io`, `io.db`, `io.db.read`, `io.db.write`, `io.db.transaction`, `io.files`, `io.files.read`, `io.files.write`, `io.network`, `io.network.http`, `io.input`, `io.output`, `io.output.stdout`, `io.output.stderr`, `io.output.buffer`, `io.process.ipc`, `io.process`, `io.process.signal` | プロセスの外にある何か——ファイル、ソケット、データベース、ターミナル、サブプロセス——と話す |
+| `writes-this` | `writes-this`, `writes-this.memo` | レシーバー自身の状態（`self`のivar、`self`の属性ライター）を変更する。`.memo`はそのivarの1つをメモ化で埋める操作（`@x \|\|= …`） |
+| `writes-args` | `writes-args` | メソッドに引数として渡されたオブジェクトを変更する |
+| `writes-global` | `writes-global`, `writes-global.headers`, `writes-global.cwd`, `writes-global.encoding`, `writes-global.env`, `writes-global.locale`, `writes-global.session`, `writes-global.timezone` | クラスレベル、プロセス全体、またはリクエストスコープの状態——クラス変数、`ENV`（`.env`）、作業ディレクトリ（`.cwd`）、`I18n.locale`（`.locale`）、`Time.zone`（`.timezone`）、セッション（`.session`）、レスポンスヘッダー（`.headers`）——を変更する |
+| `reads-global` | `reads-global`, `reads-global.cwd`, `reads-global.encoding`, `reads-global.env`, `reads-global.locale`, `reads-global.session`, `reads-global.timezone` | その状態——`ENV`、作業ディレクトリ、クラス変数——を読む |
+| `nondeterministic` | `nondeterministic`, `nondeterministic.random`, `nondeterministic.time` | 同一の2回の実行の間で異なるものを読む |
+| `sleep` | `sleep` | スレッドを一時停止する（`Kernel#sleep`） |
 | `exit` | `exit` | プロセスを終了させうる（`exit`・`abort`） |
 | `ffi` | `ffi` | 外部関数インターフェースを通じて外へ呼び出す |
 | 意味 | `telemetry`, `email.send`, `job.enqueue`, `cache.read`, `cache.write` | トランスポートではなくアプリケーションレベルの意味——ポリシーが実際に名指すもの |
@@ -57,8 +60,8 @@ Rigorはエフェクトを実行ごとに一度収集し、それを3つの方�
 
 いま内面化しておくべきことが2つあります。以下のすべてがそれに依存するからです:
 
-- **`mutate.local`は無償です**。メソッド自身が確保し決して外に出さなかったオブジェクトを変更することは、誰も境界を設けるエフェクトではなく、あらゆるエフェクトエンベロープ（effect envelope）がそれを許容します。唯一のラベルが`mutate.local`であるメソッドは純粋メソッドです。`Foo.new`が構築したばかりのオブジェクトも同様です: その`#initialize`が`@x`を設定する操作は呼び出し元に`mutate.local`として到達します。コンストラクタが他のオブジェクトに対して行うこと（渡された親に自身を追加するなど）は、そのまま呼び出し元に到達します。
-- **メモ化リーダーはエンベロープの下で純粋のまま保たれます**。`@x ||= expr`（および`@x = expr unless @x`、あるいは`@x = expr`の前にある`return @x if @x`）は`mutate.self.memo`であり、`%a{pure}`を含むあらゆるエンベロープがこれを許容します——メソッドがそのivarを他の方法で書き換えず、かつメモ化されたオブジェクト自体を引き続き変更しない限り（`(@x ||= []) << item`は引き続き報告されます）。`@closed ||= true`のようなフラグはキャッシュではなく状態であり、引き続き報告されます。`expr`が行うことは依然として数えられます: メモ化されたファイル読み込みは引き続き`io.fs.read`です。
+- **フレーム所有の書き込みはラベルを持ちません**。メソッド自身が確保し決して外に出さなかったオブジェクトを変更することは、誰も境界を設けるエフェクトではないため、ラベルを一切持ちません。ラベルを1つも証明しないメソッドは純粋メソッドです。`Foo.new`が構築したばかりのオブジェクトも同様です: その`#initialize`が`@x`を設定する操作は呼び出し元に何も到達させません。コンストラクタが他のオブジェクトに対して行うこと（渡された親に自身を追加するなど）は、そのまま呼び出し元に到達します。
+- **メモ化リーダーはエンベロープの下で純粋のまま保たれます**。`@x ||= expr`（および`@x = expr unless @x`、あるいは`@x = expr`の前にある`return @x if @x`）は`writes-this.memo`であり、`%a{pure}`を含むあらゆるエンベロープがこれを許容します——メソッドがそのivarを他の方法で書き換えず、かつメモ化されたオブジェクト自体を引き続き変更しない限り（`(@x ||= []) << item`は引き続き報告されます）。`@closed ||= true`のようなフラグはキャッシュではなく状態であり、引き続き報告されます。`expr`が行うことは依然として数えられます: メモ化されたファイル読み込みは引き続き`io.files.read`です。
 - **プラグインはルートを追加します**。`rails.i18n.translate`・`rails.session.write`・`rails.flash.write`をはじめ`rails.*`の残りはRailsプラグインから来るのであって、出荷されるファイルからではありません。あなた自身のプロジェクトは[`effects.labels:`](../03-configuration/#effect-labels)で好きなルートを開けます。
 
 インストール済みのRigorは、プラグインとあなた自身の`effects.labels:`が開いたものも含めて、この全部を出力できます:
@@ -122,13 +125,13 @@ rigor effects
 ### 行の読み方
 
 ```
-IssuesController#create: [global.read, io, mutate.instance, mutate.local, mutate.self, mutate.static] ≤ [email.send, job.enqueue, mutate, rails.flash.write, rails.i18n.translate, rails.response.write] …? (21 reasons, --why)
+IssuesController#create: [io, reads-global, writes-args, writes-global, writes-this] ≤ [email.send, io.output.buffer, job.enqueue, rails.flash.write, rails.i18n.translate, rails.response.write, reads-global.locale, writes-global.headers, writes-global.session] …? (21 reasons, --why)
 ```
 
 4つのフィールドがあり、4つの異なる問いに答えます:
 
 1. **キー**——`Owner#instance_method`または`Owner.singleton_method`。行はこれでソートされます。
-2. **証明リスト**——Rigorが呼び出しグラフを推移的に辿って*確立した*もの。`IssuesController#create`はその下のどこかでクラス変数を読み、ivarを書き、クラスレベルの状態を書き、自身のオブジェクトを変更します。診断が読むのは、これからもずっとこのレーンだけです。
+2. **証明リスト**——Rigorが呼び出しグラフを推移的に辿って*確立した*もの。`IssuesController#create`はその下のどこかでクラス変数を読み、ivarを書き、クラスレベルの状態を書き、渡されたオブジェクトを変更します。診断が読むのは、これからもずっとこのレーンだけです。
 3. **`≤`の宣言レーン**——Rigorが信頼するが読まなかったソースが*主張する*もの。それは主張であって決して証明ではなく、まさにその理由で証明ラベルとは分けて出力されます。フレームワークアプリケーションではこれは圧倒的に**プラグイン**の発言です: 上の`rails.flash.write`と`rails.i18n.translate`はAction Packとrails-i18nの行であって、あなたが書いた何かではありません。あなた自身の[`effects.attribution:`](../03-configuration/#effect-labels)の帰属（attribution）表も同じレーンに着地し、ほとんどのプロジェクトではプラグインよりはるかに少ない寄与です。宣言ラベルは証明ラベルと同様に呼び出しエッジを辿るので、帰属されたgem呼び出しの2ホップ上のコントローラーは、肩をすくめる代わりに主張を運びます。あなた自身が書いた行は、呼び出しを名指す`plugin-attribution (Owner.method)`の理由行を残します;バンドル済みプラグインが寄与した行は残しません。信頼された行は自身の汚染を解消するからです。
 4. **` …?`**——「これらのエフェクト、そして**おそらくそれ以上**」。何かの呼び出しが解決できず、数字はそれが何種類あったかを述べます。`--why`は行の下にそれらを、各宣言ラベルの背後のプラグイン行とともに展開します:
 
@@ -136,14 +139,14 @@ IssuesController#create: [global.read, io, mutate.instance, mutate.local, mutate
    IssuesController#create: … …?
        dynamic-receiver (inferred_return_untyped)
        template-not-analysed (ActionController::Base#render)
-       plugin:ActionController::Base#redirect_to → [mutate.self, rails.response.write]
+       plugin:ActionController::Base#redirect_to → [writes-global.headers, rails.response.write]
    ```
 
    これらが既定で折りたたまれているのは、Redmineではフルレポートが出力する34,680行のうち30,000行を占めるからであり、多くの行を読んだ*後で*1つの行について問う問いに答えるものだからです。
 
 2種類の行が既定で**省略**されます:
 
-- `mutate.local`を超えて何も証明せず、何も主張しないメソッド——`%a{pure}`の読み;
+- ラベルを何も証明せず、何も主張しないメソッド——`%a{pure}`の読み;
 - どちらのレーンにもラベルがなく、その下の何かが未解決だったと記録するためだけに存在するメソッド。Redmineではこれが1,953行で、フッターがそれを数えています。
 
 `--full`は両方を出力します。しかし最初のグループは名指しで求める価値があります:
@@ -154,22 +157,22 @@ rigor effects --pure
 
 Redmineで436メソッド。それらがあなたの`%a{pure}`候補——この章の最後の節への入り口です。
 
-これらをすべて手作業で書き出す必要はありません。`effects:`ブロックが設定されていれば、`rigor sig-gen`はシグネチャを提案している本集合のメソッドに対して自動で注釈を付けます: 網羅的で、未ディスチャージであり、残存する`≤`ラベルがなく、ユーザーが書いた独自の境界をまだ持たず、アナライザーが記述を持たないものを何も呼び出していないすべてのメソッドの上に`%a{pure}`を付与します;そして`--effect-envelopes`のもとでは、フットプリントを持つメソッドに対してラベル付きの表記を付与します。`effects.tolerated:`がそう述べているからという理由だけでクリーンであるメソッドは、意図的に素のまま残されます —— アノテーションは、あなたのtoleratedリストを共有していない読者へ届いてしまうからです。[ハンドブック第11章](../../handbook/11-sig-gen/#エフェクトアノテーションの出力)を参照してください。
+これらをすべて手作業で書き出す必要はありません。`.rigor.yml`に明示的に`effects:`ブロックが書かれていれば、`rigor sig-gen`はシグネチャを提案している本集合のメソッドに対して自動で注釈を付けます: 網羅的で、未ディスチャージであり、残存する`≤`ラベルがなく、ユーザーが書いた独自の境界をまだ持たず、アナライザーが記述を持たないものを何も呼び出していないすべてのメソッドの上に`%a{pure}`を付与します;そして`--effect-envelopes`のもとでは、フットプリントを持つメソッドに対してラベル付きの表記を付与します。`effects.tolerated:`がそう述べているからという理由だけでクリーンであるメソッドは、意図的に素のまま残されます —— アノテーションは、あなたのtoleratedリストを共有していない読者へ届いてしまうからです。[ハンドブック第11章](../../handbook/11-sig-gen/#エフェクトアノテーションの出力)を参照してください。
 
 ### 問いを投げる
 
 **ラベルで**。この章の冒頭の問いを1コマンドで:
 
 ```sh
-$ rigor effects --label io.net
-Redmine::IMAP.check: [exit, global.read, io, io.fs.read, io.fs.write, io.net, …] ≤ [email.send, job.enqueue, …] …? (121 reasons, --why)
+$ rigor effects --label io.network
+Redmine::IMAP.check: [exit, reads-global, io, io.files.read, io.files.write, io.network, …] ≤ [email.send, job.enqueue, …] …? (121 reasons, --why)
 Redmine::POP3.check: …
 WebhookEndpointValidator#validate_each: …
 ──
 5 of 4683 units printed; 4678 not selected
 ```
 
-`--label`はラベルとその下のすべてにマッチし——`--label io`は上の`io.net`の行も`io.fs.read`の行も選択します——そして**両方の**レーンを見ます。「何がネットワークと話すか」はあなたのコードについての問いであって、どちらのレーンがそれをたまたま知っているかについての問いではないからです。行自身の描画が2つを分けたまま保ちます。
+`--label`はラベルとその下のすべてにマッチし——`--label io`は上の`io.network`の行も`io.files.read`の行も選択します——そして**両方の**レーンを見ます。「何がネットワークと話すか」はあなたのコードについての問いであって、どちらのレーンがそれをたまたま知っているかについての問いではないからです。行自身の描画が2つを分けたまま保ちます。
 
 **パスで**。
 
@@ -178,7 +181,7 @@ $ rigor effects app/controllers/issues_controller.rb
 rigor: showing 20 of 4683 units, selected by app/controllers/issues_controller.rb;
        a path narrows the printing and not the analysis, so every label is the one
        the whole-project run reports
-IssuesController#create: [global.read, io, mutate.instance, mutate.local, mutate.self, mutate.static] ≤ [email.send, job.enqueue, …] …?
+IssuesController#create: [io, reads-global, writes-args, writes-global, writes-this] ≤ [email.send, job.enqueue, …] …?
 ```
 
 これは**ビュー**であり、スコープではありません。Rigorは依然として設定された`paths:`を解析するので、出力される20行はプロジェクト全体の実行が出力するのと同じ20行です。それにはフル解析のコストがかかります——stderrの注記は、何を支払い何を得たかを知らせるためにあります——そしてそれが唯一の正直なやり方です: エフェクトサマリー（effect summary）は推移的なので、より少なく解析することはこのレポートをフィルタするのではなく、その中のすべての答えを下げてしまいます。メソッドを1つも名指さないパスは、空のレポートを出力する代わりにそう述べます。
@@ -195,13 +198,13 @@ IssuesController#create: [global.read, io, mutate.instance, mutate.local, mutate
 methods:
   "IssuesController#create":
     effects: []
-    declared: ["mutate", "mutate.self", "rails.flash.write", "rails.response.write"]
+    declared: ["io.output.buffer", "rails.flash.write", "rails.response.write", "writes-global.headers", "writes-global.session"]
     exhaustive: false
 
 reach:
   "IssuesController#create":
-    effects: ["global.read", "mutate.local", "mutate.self", "mutate.static"]
-    declared: ["mutate", "rails.flash.write", "rails.i18n.translate", "rails.response.write"]
+    effects: ["reads-global", "writes-global", "writes-this"]
+    declared: ["io.output.buffer", "rails.flash.write", "rails.i18n.translate", "rails.response.write", "reads-global.locale", "writes-global.headers", "writes-global.session"]
     exhaustive: false
 ```
 
@@ -229,11 +232,11 @@ rigor: note — `effects.snapshot.reach:` is empty, so the snapshot records `met
 # .rigor-effects.yml — generated by `rigor effects update`. Commit it; review its diff.
 schema: 2
 rigor: "0.3.5"
-vocabulary: 1
+vocabulary: 2
 config_digest: "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
 methods:
   "Change#init_path":
-    effects: ["mutate.self"]
+    effects: ["writes-this"]
 ```
 
 ファイルを読むうえでの注意が2つ:
@@ -292,8 +295,8 @@ CIが`rigor effects check`を走らせ、終了コード1で失敗します:
 Effect drift against .rigor-effects.yml:
 
 methods:
-  Change#init_path  + io.fs.write  (app/models/change.rb:41)
-  Change#init_path  + nondet.time  (app/models/change.rb:41)
+  Change#init_path  + io.files.write  (app/models/change.rb:41)
+  Change#init_path  + nondeterministic.time  (app/models/change.rb:41)
   Change#init_path  exhaustive → not  (app/models/change.rb:41)
 
 Run `rigor effects explain` to see what caused this, and `rigor effects update` to accept it.
@@ -311,8 +314,8 @@ rigor effects explain
 
 ```
 methods:
-  Change#init_path [io.fs.write] ← catalogue:File#puts
-  Change#init_path [nondet.time] ← catalogue:Time.now
+  Change#init_path [io.files.write] ← catalogue:File#puts
+  Change#init_path [nondeterministic.time] ← catalogue:Time.now
 ```
 
 `--symbol KEY`は変更されたものの代わりに1つの単位を説明し、そのリーチ経路も出力します:
@@ -320,13 +323,13 @@ methods:
 ```
 $ rigor effects explain --symbol "Change#init_path"
 reach:
-  Change#init_path → File#puts [io.fs.write]
-  Change#init_path → receiver-mutation [mutate.self]
-  Change#init_path → Time.now [nondet.time]
+  Change#init_path → File#puts [io.files.write]
+  Change#init_path → receiver-mutation [writes-this]
+  Change#init_path → Time.now [nondeterministic.time]
 methods:
-  Change#init_path [io.fs.write] ← catalogue:File#puts
-  Change#init_path [mutate.self] ← construct:receiver-mutation
-  Change#init_path [nondet.time] ← catalogue:Time.now
+  Change#init_path [io.files.write] ← catalogue:File#puts
+  Change#init_path [writes-this] ← construct:receiver-mutation
+  Change#init_path [nondeterministic.time] ← catalogue:Time.now
 ```
 
 それから`rigor effects update`し、再生成されたファイルをコード変更と並べてコミットします。**意図はスナップショットをコミットすることで表現されます**。コードにアノテーションを付けることでではありません: レビュアーは、それを引き起こした変更の隣にある3行の差分を読み、頷くか押し返すかします。自身のコード差分を持たずにエフェクトを動かすバンドル更新もまったく同じゲートを通り、それこそ最も見る価値のあるケースです。
@@ -339,7 +342,7 @@ methods:
 
 ```yaml
 # .github/workflows/rigor.yml
-      - run: gem install rigortype -v 0.4.9
+      - run: gem install rigortype -v 0.5.0
       - run: rigor check
       - run: rigor effects check
 ```
@@ -386,25 +389,25 @@ effects:
 境界を超えたメソッドは（メソッド,ラベル）の組ごとに1つの診断を、その`def`で、経路を名指す形で受け取ります:
 
 ```
-app/helpers/application_helper.rb:59:1: warning: Method ApplicationHelper#link_to_principal performs io.fs.read (Dir.glob via IconsHelper#principal_icon → IconsHelper#sprite_icon → IconsHelper#sprite_source → Redmine::Themes::Helper#current_theme → Redmine::Themes.theme → Redmine::Themes.themes → Redmine::Themes.scan_themes), but is declared effect: [] at .rigor.yml effects.envelopes[0], so io.fs.read exceeds the envelope. [effect.envelope-exceeded]
+app/helpers/application_helper.rb:59:1: warning: Method ApplicationHelper#link_to_principal performs io.files.read (Dir.glob via IconsHelper#principal_icon → IconsHelper#sprite_icon → IconsHelper#sprite_source → Redmine::Themes::Helper#current_theme → Redmine::Themes.theme → Redmine::Themes.themes → Redmine::Themes.scan_themes), but is declared effect: [] at .rigor.yml effects.envelopes[0], so io.files.read exceeds the envelope. [effect.envelope-exceeded]
 ```
 
-**最初の大きな数字を予算に入れておいてください**。あの1つのスタンザは、Redmineでは**18ファイルにわたる343の警告**です——91の`mutate.self`、86の`mutate.static`、83の`io.fs.read`、38の`mutate.instance`、16の`global.read`、13の`io.output.stderr`、13の`exit`、3の`nondet.time`。
+**最初の大きな数字を予算に入れておいてください**。あの1つのスタンザは、Redmineでは**18ファイルにわたる343の警告**です——91の`writes-this`、86の`writes-global`、83の`io.files.read`、38の`writes-args`、16の`reads-global`、13の`io.output.stderr`、13の`exit`、3の`nondeterministic.time`。
 
 それはスタンザの失敗ではありません——層が本当は何をするかを自ら語っているのであり、8ホップ下のテーマスキャナに到達するヘルパーは本物の発見です。しかし343は作業リストではありません。この順序で削りましょう:
 
 1. **束縛する前に読む**。`rigor effects app/helpers`（またはフィルタしたレポート全体）は、同じファクトを診断なしで見せます。願望のスタンザではなく、本気で意図するスタンザを書いてください。
-2. **`tolerated:`でカテゴリーごと解消する**。`tolerated: [mutate.self]`を足すと343は**252**になります——起点がレシーバー変更だったすべての警告であり、それ以外は何も減りません。
+2. **`tolerated:`でカテゴリーごと解消する**。`tolerated: [writes-this]`を足すと343は**252**になります——起点がレシーバー変更だったすべての警告であり、それ以外は何も減りません。
 3. **スタンザを狭める**か、その1つのメソッドにより狭いエンベロープを付けて意図的な例外を切り出す。`except:`は存在せず、必要ありません: 最近接が勝ちます。
 
-解消はラベルごとではなく**起点**（origin）ごとに働きます。`Logger#info`は`io`と`telemetry`を1つのバンドルで運ぶので、`tolerated: [telemetry]`はロギングとともに来た`io`を解放し、2行下の`File.read`由来の`io.fs.read`をそのままの場所に残します。追加されたラベルが解消されるのは、それを導入したすべての起点が解消されたときだけです。
+解消はラベルごとではなく**起点**（origin）ごとに働きます。`Logger#info`は`io`と`telemetry`を1つのバンドルで運ぶので、`tolerated: [telemetry]`はロギングとともに来た`io`を解放し、2行下の`File.read`由来の`io.files.read`をそのままの場所に残します。追加されたラベルが解消されるのは、それを導入したすべての起点が解消されたときだけです。
 
 ### 1つのメソッドへのアノテーション
 
 スタンザが粗すぎる場所では、1つのメソッドを束縛します。2つのアノテーションがそれを行います——rbs自身の純粋性アノテーションで「まったく何もしない」と読まれる`%a{pure}`と、メソッドが超えてはならない素のラベルのカンマ区切りリストである`%a{rigor:v1:effect <labels>}`です。どちらもメソッドに、または`class` / `module`に付き、後者の場合はそのクラス自身のメソッドへ分配されます。完全な構文は[RBS::Extendedアノテーション](../16-rbs-extended-annotations/)の§*エフェクトエンベロープ*にあります;人を驚かせる2つのことは、代わりにここに属します:
 
 - **`.rbs`で1つのメソッドにエンベロープを掛けると、そのシグネチャ全体を要求されます**。RBSにはメソッドを宣言せずにアノテーションを付ける方法がないので、アノテーションを運ぶためだけに`def init_path: () -> untyped`と書くはめになります。`.rb`ファイル内のインラインRBS形式（`def`の上に`#: %a{pure} () -> untyped`、または`reader: rbs-inline`の下で独立した行に`# @rbs %a{pure}`）にはその問題がなく、境界だけが欲しいときはそちらが良いレーンです。
-- **宣言ラベルが診断を発火させることは決してありません**。レポートの行が`[] ≤ [global.read, rails.i18n.translate]`と読めるメソッドは`%a{pure}`を沈黙のうちにパスします。`≤`レーンは主張であり、主張は決して発見を製造してはならないからです。正しく、そして使う場面では徹底的に直観に反します——メソッドにアノテーションを付けて何も起きなかったら、そのラベルがどちらのレーンにあるかを確かめてください。
+- **宣言ラベルが診断を発火させることは決してありません**。レポートの行が`[] ≤ [reads-global, rails.i18n.translate]`と読めるメソッドは`%a{pure}`を沈黙のうちにパスします。`≤`レーンは主張であり、主張は決して発見を製造してはならないからです。正しく、そして使う場面では徹底的に直観に反します——メソッドにアノテーションを付けて何も起きなかったら、そのラベルがどちらのレーンにあるかを確かめてください。
 
 綴りを間違えたラベルは**アノテーション全体**を無制限として読ませるので、タイポも決して発見を製造できません。綴りが明らかにラベルを意図している場合には、Rigorがそう述べます:
 
@@ -417,7 +420,7 @@ sig/slug.rbs:2:1: info: Effect envelope on Slug#load names io.bd.read, which is 
 ```yaml
 effects:
   attribution:
-    "Acme::Http.get": [io.net.http]
+    "Acme::Http.get": [io.network.http]
     "Acme::Metrics.count": [telemetry]
 ```
 
@@ -433,9 +436,9 @@ effects:
 
 ```
 app/serializers/rest/v1/instance_serializer.rb:89:1: warning: Method
-  REST::V1::InstanceSerializer#invites_enabled performs mutate.self
+  REST::V1::InstanceSerializer#invites_enabled performs writes-this
   (receiver-mutation via UserRole.everyone → UserRole.create! → UserRole#set_position),
-  but is declared effect: [] at .rigor.yml effects.envelopes[0], so mutate.self
+  but is declared effect: [] at .rigor.yml effects.envelopes[0], so writes-this
   exceeds the envelope. [effect.envelope-exceeded]
 ```
 
@@ -443,14 +446,14 @@ Rigorはデータベース書き込みを*通り抜けて*歩き、その先のi
 
 つまりRailsアプリケーションでは:
 
-- **`mutate.*`・`io.fs.*`・`io.net`・`nondet.*`・`global.*`・`exit`**はあなた自身のコードから証明されます。これらへの境界は発火します。
+- **`writes-*`・`reads-global`・`io.files.*`・`io.network`・`nondeterministic.*`・`exit`**はあなた自身のコードから証明されます。これらへの境界は発火します。
 - **`io.db.*`・`cache.*`・`telemetry`・`email.send`・`job.enqueue`・すべての`rails.*`**、そして`effects.attribution:`に書くすべては宣言です。それらを名指す境界は空虚に満たされます。
 
 **2番目のグループの強制経路はスナップショットです**。`rigor effects check`は両方のレーンを差分し、宣言レーンの追加を`≤+`で印づけます:
 
 ```
 reach:
-  IssuesController#index  + io.net
+  IssuesController#index  + io.network
   IssuesController#index  ≤+ io.db.write
 ```
 

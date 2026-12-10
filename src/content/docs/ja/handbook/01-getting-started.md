@@ -3,8 +3,8 @@ title: "はじめに"
 description: "rigortype/rigor docs/handbook/01-getting-started.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/handbook/01-getting-started.md"
 sourcePath: "docs/handbook/01-getting-started.md"
-sourceSha: "ae3f4d8b2fe58ebac7455c23029d26eebd78c909de0f7ccc228ea9938f29119d"
-sourceCommit: "386dbefb78394afe8be1bc8af033dce7b64106ba"
+sourceSha: "01969c597fae62c152ce2856eac5c9cbd4bd870ad6f6ed8b48d44e9095642d1f"
+sourceCommit: "093cd73e92101b3c6a1ade861ff46ef45dacbe1c"
 sourceDate: "2026-11-07T17:28:44+09:00"
 translationStatus: "translated"
 sidebar:
@@ -44,7 +44,7 @@ https://raw.githubusercontent.com/rigortype/rigor/refs/heads/master/docs/install
 
 ```sh
 mise install ruby@4.0
-MISE_RUBY_VERSION=4.0 mise x ruby@4.0 gem:rigortype@0.4.9 -- rigor check
+MISE_RUBY_VERSION=4.0 mise x ruby@4.0 gem:rigortype@0.5.0 -- rigor check
 ```
 
 すでにRuby 4.0で動作しているプロジェクトにそのまま残すには次のようにします:

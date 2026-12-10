@@ -3,9 +3,9 @@ title: "ADR-103 — エフェクトラベル: オプトインの、スナップ�
 description: "rigortype/rigor docs/adr/103-effect-labels.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/adr/103-effect-labels.md"
 sourcePath: "docs/adr/103-effect-labels.md"
-sourceSha: "fd8fc8b9abda34b169ee25ff353e2ac03becae824d1f1787c2217062ef4e1fda"
-sourceCommit: "386dbefb78394afe8be1bc8af033dce7b64106ba"
-sourceDate: "2026-11-10T22:04:43+09:00"
+sourceSha: "04202dfc78ecfd069fa4a909be224d22b0d70de0f2b001f6bd463da5e8ea8f32"
+sourceCommit: "093cd73e92101b3c6a1ade861ff46ef45dacbe1c"
+sourceDate: "2026-12-10T12:23:51+09:00"
 translationStatus: "translated"
 sidebar:
   order: 4103
@@ -19,7 +19,7 @@ sidebar:
 
 ## サマリー
 
-[`docs/design/20260816-effect-labels.md`](../../design/20260816-effect-labels/)（設計ノート;その§13が選択肢を列挙し、このADRがそれらを作業上の決定として固定する。`rigor check`との共存であるWD13は同日に追加;実装前の決定であるWD14と、v0.4.0の既定オン化の裁定とその前提条件であるWD15はどちらも2026-08-17に追加;その6つの前提条件のうち5つを解決するWD16は2026-08-22に追加——6つ目はリリース時に書かれるリリースノートの移行注記なので、反転より前に既定について何も変わらない;宣言レーンは決して判定されないと裁定し、それを強制するものとしてスナップショットゲートを名指すWD17は2026-08-24に追加;反転をv0.4.0からv0.5.0へ移すWD18は2026-10-26に追加; WD13のコスト境界を文書化されたコストに置き換えCIジョブを回帰バンドにするWD19は2026-12-04に追加;すべてのエンベロープがレシーバー自身の状態へのメモ化書き込みを許容するようにするWD20は2026-12-05に追加）でエフェクトシステムを設計する際に到達した決定を記録する。実装はアンブレラ[#376](https://github.com/rigortype/rigor/issues/376)配下のGitHub issueとしてスライスされている（18本のトレーサーバレットスライス、#377〜#394;トラッカーの慣習: [ADR-98](../98-development-flow-document-roles/)）。
+[`docs/design/20260816-effect-labels.md`](../../design/20260816-effect-labels/)（設計ノート;その§13が選択肢を列挙し、このADRがそれらを作業上の決定として固定する。`rigor check`との共存であるWD13は同日に追加;実装前の決定であるWD14と、v0.4.0の既定オン化の裁定とその前提条件であるWD15はどちらも2026-08-17に追加;その6つの前提条件のうち5つを解決するWD16は2026-08-22に追加——6つ目はリリース時に書かれるリリースノートの移行注記なので、反転より前に既定について何も変わらない;宣言レーンは決して判定されないと裁定し、それを強制するものとしてスナップショットゲートを名指すWD17は2026-08-24に追加;反転をv0.4.0からv0.5.0へ移すWD18は2026-10-26に追加; WD13のコスト境界を文書化されたコストに置き換えCIジョブを回帰バンドにするWD19は2026-12-04に追加;すべてのエンベロープがレシーバー自身の状態へのメモ化書き込みを許容するようにするWD20は2026-12-05に追加;すべてのラベルをPHPStan 2.4と同じ綴りにするWD21は2026-12-10に追加;グローバル状態セルを命名しRailsのリクエスト状態にPHPのラベルを与えるWD22は2026-12-10に追加）でエフェクトシステムを設計する際に到達した決定を記録する。実装はアンブレラ[#376](https://github.com/rigortype/rigor/issues/376)配下のGitHub issueとしてスライスされている（18本のトレーサーバレットスライス、#377〜#394;トラッカーの慣習: [ADR-98](../98-development-flow-document-roles/)）。
 
 ## コンテキスト
 
@@ -210,6 +210,38 @@ WD15は反転を**v0.4.0**に固定していた。この裁定の時点でリポ
 **`Const.new`が割り当てるオブジェクト（同一PR）**。`Const.new`エッジは、呼び出し元が割り当てて所有したばかりのオブジェクト上で`Const#initialize`を実行する。そのエッジに沿ってのみ、かつコンストラクタのクロージャが運ぶすべての`mutate.self`が自身の本体、暗黙のselfヘルパー、または`super`による素のivar代入（`@x = …`）である場合にのみ、コンストラクタは`mutate.local`（`Effects::Propagator.localize`）として呼び出し元に到達する。あらゆるレシーバーミューテーション（`@x << …`、`@x[k] = …`、`@x.add(…)`）はivarが何を保持していても対象外となり、別のレシーバー上の呼び出しに沿ってコンストラクタに到達したあらゆる`mutate.self`（`parent.add(self)`）は呼び出し元に対してコンストラクタ全体を`mutate.self`のままにする;プロパゲーターはそれを`foreign_self`ビットとして追跡する。したがって、構築したばかりの部品をミューテートする複合コンストラクタ（`@parts = Parts.new; @parts.add(1)`）は報告され続ける: #409コーディネーターの決定（2026-12-05）による保守的な答えであり、ADR-135 S7がこれを所有する。これはコンストラクタについて、ADR-135 WD1のうち「新しい割り当てはフレーム自身の所有である」という部分を、すべてのレシーバーについて分類器からそれを読み取るADR-135 S7に先駆けて着地させるものである。
 
 **却下された案**。*兄弟ラベル`mutate.memo`*。`mutate.self`と書かれた境界が以前許容していたメモ書き込みを許容しなくなり、葉が回避する破壊的変更になってしまう。*メソッドが先に読み取りもするivarへのすべての書き込みを許容すること*。それはエンベロープが捕捉するために存在する状態変更である`@count = @count + 1`を許容してしまう。
+
+## 改訂2026-12-10 — WD21: ラベルはPHPStan 2.4と同じ綴りにする
+
+オーナー裁定、2026-12-10: Rigor 0.5.0のエフェクト語彙は、同日の上流の副作用モデル調査（[20261210-phpstan-2.4.x-side-effects-status.md](https://github.com/zonuexe/phpstan-notes/blob/master/generated-report/20261210-phpstan-2.4.x-side-effects-status.md)）が推奨するとおりPHPStan 2.4.xに従う。Steinsも同日に同様の裁定を下したため（[ADR-0107](https://github.com/rigortype/steins/blob/master/docs/adr/0107-effect-labels-are-spelled-as-phpstan-spells-them.md)）、2つのアナライザー間で1つの語彙を共有するというWD2の前提は維持される;変わったのは誰の綴りに合わせるかである。
+
+**理由**。phpstan-src#7120（2026-11-25マージ）が`PHPStan\Reflection\SideEffects`の名前付き語彙（`writes-this`、`writes-args`、`writes-global`、`reads-global`、`nondeterministic.*`、`io.*`、`sleep`、`exit`、`warns`、および2つのグローバルルート配下の名前付きグローバル状態パート）を確定した。1つのエフェクトを2つのツールが2通りに綴ることはWD2が避けようとしたコストであり、v0.5.0での既定オン化（WD18）は、リネームによってコミット済みの既定オンスナップショットが動かない最後のタイミングである。
+
+**決定**。
+
+1. **すべてのラベルは上流の名前、その子、または文書化されたRigor拡張ルートである**。対応表は[`effect-labels.md`](../../type-specification/effect-labels/) § 語彙の進化（Vocabulary evolution）にある;これはSteins ADR-0107 § 3の表をRigorが保持していた綴りに限定したものである。上流より細かい子（`io.files.read`、`io.network.http`、`io.process.signal`、`io.db.read`、`writes-this.memo`）は上流の名前の配下に留まる。拡張ルートは`ffi`、`failure`（WD16）、およびアプリケーション意味集合（WD16）である。
+2. **書き込みはターゲットによって配置される**。`mutate.self` → `writes-this`、`mutate.instance`（パラメータ、WD14） → `writes-args`、`mutate.static` → `writes-global`。素の`mutate`と`global`には後継がない: 3つの書き込みルートすべて、あるいは両方のグローバルルートの接頭辞となる上流名は存在せず、上流より上にRigorルートを置くことは本改訂が取り除く乖離そのものになる。素の`mutate`を書いていたプラグイン行は、状態が呼び出し元の`self`にぶら下がる場合は`writes-this`（rigor-actionpackのセッション、Cookie、フラッシュ）、行がターゲットを特定できない場合は書き込みラベルなし（rigor-activerecordの関連ライター、これは`io.db.*`を保持する）とする。
+3. **`mutate.local`はリネームではなく削除される**。PHPStanが純粋コードに自身のローカルへの書き込みを許容しているのと同様に（`ef77f80d10`）、フレームが割り当てて決してエスケープさせなかったオブジェクトへの書き込みはラベルを運ばない。WD4の所有権ルールは変わらない ── 分類器は引き続きフレーム所有（ラベルなし）と未知（汚染）を分離する ── そしてすべてのエンベロープはすでにそのラベルを許容していたため、どの判定も動かない;レポート、スナップショット、および`--pure`から何も語らないラベルが消える。
+4. **`sleep`はルートである**。`Kernel#sleep`は`io`（WD14）から上流の`sleep`へ移る。`io`を名指す境界はもはやそれを許容しない。`Thread#join`、`Queue#pop`、および`ConditionVariable#wait`は`io`に留まる: これらは時間の経過ではなく世界のスケジューリングを待機するためである。
+5. **文法はセグメント内のハイフンを許容し**、パラメータリストは許容しない。Steinsの相互運用文法そのままに、`writes-args($a)`はラベルではなく、その綴りは予約されたままとなる。
+6. **語彙2、そのためにWD14が構築した機構を通じて**。移動されたすべての綴りは、その置換先を名指す`retired:`行となる（`mutate.local`は置換先を名指さない）。引退した綴りは未知として読み取られる: `effect.unknown-label`が置換先を名指し、境界はフェイルオープンに縮退する（WD1）。ここがRigorとSteinsで異なる点である ── Steinsは宣言内の引退ラベルをフェイルクローズにし、設定内のものを終了コード2にする。Rigorは、古い境界が未指定として読み取られても発見が減るだけであるため、WD1の方向を維持する。引退した綴りは予約されたままとなる: どのプラグインもプロジェクトもその位置またはその配下にラベルを追加してはならない。
+7. **未採用:** `warns`および名前付きパート（`stat-cache`、`mbstring`、`session`、`random`、`error.*`）。Rubyにはそれらを生成するカタログ行がまだ存在しない;生成する行ができたときにそれぞれ葉の追加として入る。
+
+**帰結**。コミット済みのすべての`.rigor-effects.yml`は一度だけ`vocabulary: 1 → 2`の再生成を示す。語彙1の綴りで書かれた`.rigor.yml`またはRBS境界は書き換えるまで何も制約せず、その旨を報告する。これには0.4.xの下で`rigor sig-gen --effect-envelopes`が書き出したエンベロープも含まれ、`sig-gen`はそれらをそのまま残す。上記のWD2およびWD14の語彙テキストは書かれたまま残る;本セクションはその綴りを置き換える。
+
+## 改訂2026-12-10 — WD22: 名前付きグローバル状態セル、およびPHPと同じくRailsのリクエスト状態
+
+WD21が実装者に委ねたRuby固有の配置と、WD21が採用しなかった名前付きパートに関するオーナー裁定（2026-12-10）。これはWD21 § 2のrigor-actionpack行の配置と§ 7の`session`除外を置き換える。
+
+**理由**。WD21は綴りの語彙を1つにした。RubyがPHPと同じ状態を持つ箇所では同じラベルも運ぶべきであり、そうでなければ`writes-global`を監視するスナップショットゲートがPHPサービスのセッション書き込みにフラグを立て、Railsアプリでは立てないことになる。PHPはリクエスト間で何も共有しないためそのリクエスト状態は「グローバル」である; Railsコントローラーはリクエストあたり1インスタンスであるため、そのリクエスト状態は`$_SESSION`と同様にコントローラー自身のものではない。
+
+**決定**。
+
+1. **リクエスト状態はPHPと同じにする**。rigor-actionpackのレスポンスステータスとヘッダ（`redirect_to`、`head`、および`render`が設定するステータス）ならびにCookie書き込みは、`header()`、`setcookie()`、`http_response_code()`と同様に`writes-global.headers`とする。セッションとそこに格納されるフラッシュは、`$_SESSION`と同様に`writes-global.session`、セッション読み取りは`reads-global.session`とする。レスポンスボディ（`render`、`send_data`、`send_file`）は送信前にレスポンス上にバッファリングされるため、出力バッファリング下の`echo`と同様に、その最初のプロデューサーである`io.output.buffer`とする。これらの行はいずれも`writes-this`を保持しない。
+2. **名前付きグローバル状態セル**。`reads-global.X` / `writes-global.X`として、`env`（`ENV`、および`Time#localtime`と`Time.local`が読むプロセスゾーン`ENV['TZ']`）、`timezone`（ActiveSupportの`Time.zone`）、`encoding`（`Encoding.default_external` / `default_internal`）、`locale`（`I18n.locale`）、`session`（PHPStanのもの、phpstan-src#7180由来）、および`cwd`（Rigorのもの: `Dir.chdir`、`Dir.pwd`、およびCWDに対してパスを解決する呼び出し ── `File.expand_path`、`File.absolute_path`、`realpath`、`realdirpath`）。行からは引数が相対パスかどうかを見分けられないため、これら4つは絶対パスに対しても`cwd`を運ぶ: `io.files`のみを名指すエンベロープは`File.realpath(p)`を報告するようになる;引数のナローイングは#3908である。最初の4つは綴りどおりのSteinsのセルであり、`session`と`cwd`は[rigortype/steins#1281](https://github.com/rigortype/steins/issues/1281)でSteinsに提案中であり、Steinsが裁定するまでRigor登録の子として留まる。セルは葉である: ルートを名指す境界はすべてのセルを許容し、セルを名指す境界はそのセルのみを許容し、素の`writes-global`行（`require`、`define_method`、クラス変数）はどのセルも覆わないグローバル状態を名指すため、セル境界はそれを許容しない。相対パスのファイル操作は`cwd`ラベルを運ばず、IO読み取りも`encoding`ラベルを運ばない: どちらもほぼすべてのファイルシステム呼び出しを色付けしてしまうためである。
+3. **WD21の残りの選択は裁定どおり維持される:**ミューテートされたパラメータは`writes-args`、関連ライターは書き込みラベルなし、`mutate.local`は消滅、引退した綴りはフェイルオープン、そして`sleep`は`Kernel#sleep`および新たに`Mutex#sleep` ── `Thread#join`、`Queue#pop`、`ConditionVariable#wait`、および`IO.select`は`io`に留まる。`writes-global.random`、`warns`、および`.static`セルは未採用のままとなる; `.static`はSteinsのADR-0055 E2の綴りを待つ。
+
+**帰結**。actionpack行は解消プラグイン行であるため、そのラベルは宣言レーンに着地する: これらは`rigor effects`が出力する内容とコミットされたスナップショットの差分（`≤+`）を変えるが、エンベロープは証明レーンを判定するためどのエンベロープもこれらを読まない。コア行は証明済みであるため、`reads-global.env`に束縛されたエンベロープは`ENV.fetch`を許容して`Dir.pwd`を報告するようになり、`io.files`のみに束縛されたものは`realpath`を報告する。セルは既存ルート配下の葉であるため、語彙は2に留まる。まだセルによってナローイングするエンジンリーダーはない: WD9の無効化は現在どのグローバルラベルも消費しないため、セルが変えるのはレポートの表示内容と境界が名指せる対象であり、型が読む内容ではない。
 
 ## 却下・先送りされた代替案
 

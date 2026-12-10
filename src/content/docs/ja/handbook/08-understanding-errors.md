@@ -3,8 +3,8 @@ title: "エラーの読み方"
 description: "rigortype/rigor docs/handbook/08-understanding-errors.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/handbook/08-understanding-errors.md"
 sourcePath: "docs/handbook/08-understanding-errors.md"
-sourceSha: "d80f55b4ba9129ae359725216481a508d437b28c654acd76157a196f2b980181"
-sourceCommit: "e12ab45fa55707ed2acc0eae2e273b99a72dc077"
+sourceSha: "eda2b9a76c95805a23ea90bacd90e048c993f7e8f6ad0624bd6388a45c1b66da"
+sourceCommit: "093cd73e92101b3c6a1ade861ff46ef45dacbe1c"
 sourceDate: "2026-09-28T02:14:03+09:00"
 translationStatus: "translated"
 sidebar:
@@ -42,9 +42,9 @@ lib/user.rb:42:7: error: undefined method `upcas' for "alice" [call.undefined-me
 
 ルールごとのティアと、`--format json`でそれらに寄り添う`documentation_url`フィールドは[マニュアル: エビデンスティア](../../manual/04-diagnostics/#エビデンスティア)にあります。
 
-## 5つのファミリー
+## 診断ファミリー
 
-すべてのルールIDは`family.rule`と読め、ファミリーはどの種類の証明が失敗したかを教えます。カタログ ── すべてのルール、何に対して発火するか、そのエビデンスティア ── は[マニュアル: 診断](../../manual/04-diagnostics/#カタログ)にあります。以下は各ファミリーが*何についてのもの*かです。
+すべてのルールIDは`family.rule`と読め、ファミリーはどの種類の証明が失敗したかを教えます。カタログ ── すべてのルール、何に対して発火するか、そのエビデンスティア ── は[マニュアル: 診断](../../manual/04-diagnostics/#カタログ)にあります。以下は5つの主要ファミリーが*何についてのもの*かです（ほかに`global.*`、`suppression.*`、`static.*`、`effect.*`、`rbs.*`、`rbs_extended.*`、`pre-eval.*`、`plugin.*`があります）。
 
 **`call.*`: 呼び出し箇所の形状が間違っている**。未定義メソッド、どのシグネチャも受け入れないアリティ、パラメータ契約（contract）を証明可能に破る型の引数、`nil`かもしれないレシーバー。これらは実際のコードで最も量の多い診断であり、また最も洗練されています: それぞれが、静的に既知のレシーバーについて根底にある事実をRigorが証明できるときにのみ発火します。だからこそ`call.*`の発火はたいてい最初に読む価値があります。
 

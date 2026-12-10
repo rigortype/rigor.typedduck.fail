@@ -3,8 +3,8 @@ title: "rigor-typescript-utility-types"
 description: "rigortype/rigor docs/manual/plugins/rigor-typescript-utility-types.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/manual/plugins/rigor-typescript-utility-types.md"
 sourcePath: "docs/manual/plugins/rigor-typescript-utility-types.md"
-sourceSha: "6e1948c94545e5abbe51491622dd84ee4771aa5968f2d4e1ad16880ff8e98ce7"
-sourceCommit: "2d0ffe6f38d01cfd850527c57987b27487b414d4"
+sourceSha: "a42fb1db6fce94228557df25ddcc40dba8edc10cd4e97e830efe82019159ba09"
+sourceCommit: "093cd73e92101b3c6a1ade861ff46ef45dacbe1c"
 translationStatus: "translated"
 sidebar:
   order: 9050
@@ -39,7 +39,7 @@ class Address
 end
 ```
 
-プラグインが有効になると、`Pick[…]`のヘッドは完全な解決パス（組み込み → プラグインチェーン → RBS Nominalフォールバック）を通じて解決されるため、サブ引数にはRigorの既存の型語彙のいずれを使ってもかまいません。
+プラグインが有効になると、`Pick[…]`のヘッドは完全な解決パス（組み込み → プラグインチェーン → RBS Nominalフォールバック）を通じて解決されるため、サブ引数にはディレクティブペイロードが解決する型語彙を使用できます。`sig/`のレコード型エイリアスやメソッドの型変数はv0.5.0では解決されないため（[#3865](https://github.com/rigortype/rigor/issues/3865)を参照）、`Pick[Alias, …]`または`Pick[T, K]`は`dynamic.rbs-extended.unresolved`を報告します。
 
 ## 設定なし
 

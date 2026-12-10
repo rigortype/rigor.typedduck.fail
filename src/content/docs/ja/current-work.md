@@ -3,9 +3,9 @@ title: "現在の作業 — セッションハンドオフ"
 description: "rigortype/rigor docs/CURRENT_WORK.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/CURRENT_WORK.md"
 sourcePath: "docs/CURRENT_WORK.md"
-sourceSha: "199f4bf7a15be45e91f73de9e262dff6839023dbc1ec413cacc35f6638b4a534"
-sourceCommit: "fd06f38be0d3753f2d564401769ccc1805a45b3e"
-sourceDate: "2026-11-14T05:07:42+09:00"
+sourceSha: "03fdd9abd0c91c1e0930b3059bb9742e7e5f868c99bb6fc42accb0929c0a45f2"
+sourceCommit: "093cd73e92101b3c6a1ade861ff46ef45dacbe1c"
+sourceDate: "2026-12-10T18:07:45+09:00"
 translationStatus: "translated"
 sidebar:
   order: 9050
@@ -46,7 +46,7 @@ v0.4.9は2026-12-01に出荷済み; `changelog.d/`にはv0.5.0向けのフラグ
   - #3796: 合成がpost-requiredパラメータを落とすため、正しい呼び出しにアリティ報告が出る。
   - #3819および#3820: sig-genおよびリーダーのギャップ。
 - **未解決のv0.5.0エンジンバグ:** #3807、#3800、#3799、および#3794。クラス混合の精度項目#3761および#3763はキャンペーンとともにv0.5.xへ移動した。
-- **ゲート**。メモ監査は約15分で実行され、40分のタイムアウトを持つ（#3835）。未解決の問題:
+- **ゲート**。メモ監査は`lib/`の割り当て分に対してvCPUあたり1プロセスで実行され（`tool/memo_audit_split.rb`）、30分のタイムアウトを持つ。未解決の問題:
   - #3836: 17個の`--incremental`サンプルが監査下でKeyMismatchを送出する。
   - #3816: `engine_diag_diff`がターゲットのベースライン付きで実行されるため行を隠してしまう。
   - #3787: verify-changedが`contested_overloads.rb`に対してディスパッチャースペックを選択しない。

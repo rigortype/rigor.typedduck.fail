@@ -3,8 +3,8 @@ title: "RBS::Extendedアノテーション"
 description: "rigortype/rigor docs/manual/16-rbs-extended-annotations.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/manual/16-rbs-extended-annotations.md"
 sourcePath: "docs/manual/16-rbs-extended-annotations.md"
-sourceSha: "f1ccd4738a5310151bb13baed85a68beff6e0c2a00aab81ca5166708a221b4a3"
-sourceCommit: "fd06f38be0d3753f2d564401769ccc1805a45b3e"
+sourceSha: "beef53918ef861f1d05c5491cd67f18a5fab0ad9358b067da61ee9a09e86aaba"
+sourceCommit: "093cd73e92101b3c6a1ade861ff46ef45dacbe1c"
 sourceDate: "2026-12-07T11:44:40+09:00"
 translationStatus: "translated"
 sidebar:
@@ -159,7 +159,7 @@ end
 
 ```rbs
 class UserRepository
-  %a{rigor:v1:effect io.db, nondet.time}
+  %a{rigor:v1:effect io.db, nondeterministic.time}
   def find: (Integer) -> User
 
   %a{pure}

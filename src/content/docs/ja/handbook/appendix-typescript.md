@@ -3,8 +3,8 @@ title: "付録: TypeScriptから来た場合"
 description: "rigortype/rigor docs/handbook/appendix-typescript.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/handbook/appendix-typescript.md"
 sourcePath: "docs/handbook/appendix-typescript.md"
-sourceSha: "0c4217027d1cd1f2d71b8c919618b6bc76907b3c24201b79a6b0b6c6e47c4e11"
-sourceCommit: "543cb31f361057b3e6021301e40b3d9dc7eb2f63"
+sourceSha: "107d567fa1954869605ae7fe65a46c532d1c618a67db7e2e261a38730ac5e0dd"
+sourceCommit: "093cd73e92101b3c6a1ade861ff46ef45dacbe1c"
 sourceDate: "2026-09-08T23:15:10+09:00"
 translationStatus: "translated"
 sidebar:
@@ -226,15 +226,7 @@ end
 def pick: [K, V] (Hash[K, V] obj, Array[K] keys) -> Hash[K, V]
 ```
 
-RBSシグはジェネリックなままになる。`Pick<T, K>`の正確なキーセット追跡を取り戻したい場合は、[`rigor-typescript-utility-types`](../../manual/plugins/rigor-typescript-utility-types/)プラグインをオプトインし、戻り値型を`Pick`の綴りで注釈する:
-
-```rbs
-# sig/utils.rbs
-%a{rigor:v1:return: Pick[T, K]}
-def pick: [K, V] (Hash[K, V] obj, Array[K] keys) -> Hash[K, V]
-```
-
-プラグインの`TypeNodeResolver`が`Pick[T, K]`を正準の`pick_of[T, K]`射影に変換する。どちらの場合でも、本当に重要なところでは呼び出しサイトは精密なままだ。呼び出しサイトのHashリテラルはシグネチャによらず`HashShape`であり、キーごとの型は`obj.key?(k)`のナローイングを通じて保たれる。
+RBSシグはジェネリックなままになる。[`rigor-typescript-utility-types`](../../manual/plugins/rigor-typescript-utility-types/)プラグインの`Pick`の綴りで戻り値型を注釈しても、v0.5.0では`Pick<T, K>`のキーセット追跡は復元されない。メソッド型変数（`Pick[T, K]`）を持つペイロードは`dynamic.rbs-extended.unresolved`を報告し、シグの`Hash[K, V]`の結果が維持される。型変数やレコードエイリアス引数はまだ解決されない（[#3865](https://github.com/rigortype/rigor/issues/3865)で追跡中）。
 
 ## 次のステップ
 

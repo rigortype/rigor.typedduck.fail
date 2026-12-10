@@ -3,8 +3,8 @@ title: "プラグインの使用"
 description: "rigortype/rigor docs/manual/07-plugins.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/manual/07-plugins.md"
 sourcePath: "docs/manual/07-plugins.md"
-sourceSha: "4ec3da9f40bca40ac45308ff1312f12b3cb4ef858764596f027153a79f18cc8e"
-sourceCommit: "dd9a97915411c94081f504402ab2c9cf7820e9ae"
+sourceSha: "328ffe348fc07d44314e6d2d0d14dc41ce8b0c9031a51f445cfd1c6e9fe1ba3d"
+sourceCommit: "093cd73e92101b3c6a1ade861ff46ef45dacbe1c"
 sourceDate: "2026-10-19T01:35:46+09:00"
 translationStatus: "translated"
 sidebar:
@@ -38,11 +38,11 @@ plugins:
 
 Rigorは[`plugins/`](https://github.com/rigortype/rigor/blob/master/plugins/README.md)配下にプロダクションプラグインのカタログを同梱しています。リリース間でセットは増えます（現在のリストと各プラグインのオプションはそのディレクトリを参照してください）。現在のファミリーは以下のとおりです:
 
-- **Rails**: `rigor-activerecord`、`rigor-actionpack`、`rigor-rails-routes`、`rigor-rails-i18n`、`rigor-actionmailer`、`rigor-activejob`、`rigor-activestorage`、`rigor-actioncable`。使いたいものを`plugins:`の下に列挙してください。Railsセットをグループとしてまとめて有効化する包括的なエントリーはありません（[ADR-96](../../adr/96-plugin-target-gems/) WD3が1つ提案しています）。
+- **Rails**: `rigor-railties`、`rigor-activerecord`、`rigor-actionpack`、`rigor-rails-routes`、`rigor-rails-i18n`、`rigor-actionmailer`、`rigor-activejob`、`rigor-activestorage`、`rigor-actioncable`。使いたいものを`plugins:`の下に列挙してください — `rigor-rails`は`plugins:`が拒否する未配線の便宜上のメタgemであり、Railsセットをグループとしてまとめて有効化する包括的なエントリーではありません（[ADR-96](../../adr/96-plugin-target-gems/) WD3が1つ提案しています）。
 - **Testing**: `rigor-rspec`、`rigor-rspec-rails`、`rigor-minitest`、`rigor-shoulda-matchers`、`rigor-factorybot`。
-- **dry-rb**: `rigor-dry-types`、`rigor-dry-schema`、`rigor-dry-struct`、`rigor-dry-validation`。
+- **dry-rb**: `rigor-dry-types`、`rigor-dry-schema`、`rigor-dry-struct`、`rigor-dry-validation`、`rigor-dry-monads`。
 - **FFI**: `rigor-ffi`およびサブプラグイン（`rigor-ffi-rzmq`、`rigor-rbnacl`、`rigor-sassc`、`rigor-ethon`）。プラグイン作者向けには、`rigor-ffi`はカスタムバインディング定義を認識するための`ffi_binding_recognizer`クラスDSLを`Rigor::Plugin::Base`上に提供します。
-- **その他のエコシステム**: `rigor-sinatra`、`rigor-hanami`、`rigor-devise`、`rigor-pundit`、`rigor-alba`、`rigor-typelizer`、`rigor-sidekiq`、`rigor-graphql`、`rigor-statesman`、`rigor-sorbet`、`rigor-typescript-utility-types`、`rigor-activesupport-core-ext`。
+- **その他のエコシステム**: `rigor-sinatra`、`rigor-hanami`、`rigor-grape`、`rigor-devise`、`rigor-pundit`、`rigor-alba`、`rigor-active-model-serializers`、`rigor-typelizer`、`rigor-sidekiq`、`rigor-graphql`、`rigor-statesman`、`rigor-sorbet`、`rigor-mangrove`、`rigor-rbs-inline`、`rigor-typescript-utility-types`、`rigor-activesupport-core-ext`、`rigor-ac-library-rb`。
 
 ## `plugins/` vs `examples/`
 
@@ -60,6 +60,6 @@ Rigorは[`plugins/`](https://github.com/rigortype/rigor/blob/master/plugins/READ
 | --- | --- |
 | `process`（デフォルト） | 呼び出しをフォークされたクラッシュ隔離ワーカーで実行し、ターゲットライブラリのモンキーパッチやあらゆるクラッシュがRigorを汚染しないようにします。`fork`が利用できない環境（Windows / JRuby）では`none`にフォールバックします。 |
 | `none` | ライブラリをRigor自身のプロセスに読み込み、直接呼び出します。 |
-| `ruby_box` | 実験的な`Ruby::Box`サンドボックス内で実行します。これには`RUBY_BOX=1`起動フラグが必要なので、この戦略を選ぶと`rigor`ランチャーはそのフラグを設定して自身を再実行（re-exec）します。また、[Ruby Bug #22260](https://bugs.ruby-lang.org/issues/22260)を修正したRubyが必要ですが、4.0.7までのリリースには修正が含まれていません。ランチャーはまずこの修正の有無をチェックし、修正がない場合は警告を出力して設定済みのストラテジーを代わりに使用します。環境にすでに`RUBY_BOX=1`がある場合も同じチェックが実行されます: 修正がない場合、ランチャーは通知を出力して`RUBY_BOX`なしで自身を再起動するため、実行は完了しますがプラグインは隔離されません。チェック結果はRubyビルドごとに`$XDG_CACHE_HOME/rigor`（または`~/.cache/rigor`）配下にキャッシュされ、期限切れになることはありません。そのため、修正を適用してインプレースでRubyを再ビルドした場合は、`$XDG_CACHE_HOME/rigor/ruby-box-probe`（または`~/.cache/rigor/ruby-box-probe`）を削除してください。タイムアウトしたチェックはキャッシュされないため、毎回の実行で最大10秒のコストがかかります。**環境変数限定** ── 設定ファイルはRubyが起動したずっと後に読み取られるため、`plugins_isolation: ruby_box`は代わりに設定エラーとして報告されます。 |
+| `ruby_box` | 実験的な`Ruby::Box`サンドボックス内で実行します。これには`RUBY_BOX=1`起動フラグが必要なので、この戦略を選ぶと`rigor`ランチャーはそのフラグを設定して自身を再実行（re-exec）します。また、[Ruby Bug #22260](https://bugs.ruby-lang.org/issues/22260)を修正したRubyが必要です（Ruby 4.0.xにはバックポートされていません）。ランチャーはまずこの修正の有無をチェックし、修正がない場合は警告を出力して設定済みのストラテジーを代わりに使用します。環境にすでに`RUBY_BOX=1`がある場合も同じチェックが実行されます: 修正がない場合、ランチャーは通知を出力して`RUBY_BOX`なしで自身を再起動するため、実行は完了しますがプラグインは隔離されません。チェック結果はRubyビルドごとに`$XDG_CACHE_HOME/rigor`（または`~/.cache/rigor`）配下にキャッシュされ、期限切れになることはありません。そのため、修正を適用してインプレースでRubyを再ビルドした場合は、`$XDG_CACHE_HOME/rigor/ruby-box-probe`（または`~/.cache/rigor/ruby-box-probe`）を削除してください。タイムアウトしたチェックはキャッシュされないため、毎回の実行で最大10秒のコストがかかります。**環境変数限定** ── 設定ファイルはRubyが起動したずっと後に読み取られるため、`plugins_isolation: ruby_box`は代わりに設定エラーとして報告されます。 |
 
 環境変数は`plugins_isolation:`よりも優先されるため、コミットされたプロジェクトの選択を1回の呼び出しに対してオーバーライドできます。レガシーの`RIGOR_BOX`環境変数は、`RIGOR_PLUGIN_ISOLATION=ruby_box`への後方互換エイリアスです。デフォルト（`process`）はほぼすべての人にとって正しい選択です。この変数は、フォークが利用できない稀なプラットフォームや、より強い封じ込めが欲しい場合のために存在します。

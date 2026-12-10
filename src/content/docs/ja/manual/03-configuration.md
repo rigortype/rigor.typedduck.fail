@@ -3,8 +3,8 @@ title: "設定"
 description: "rigortype/rigor docs/manual/03-configuration.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/manual/03-configuration.md"
 sourcePath: "docs/manual/03-configuration.md"
-sourceSha: "119d06108734c6b0bc313f9ea9d2a2ab21e3f77dd0b19d45ce77eaae0cfa17eb"
-sourceCommit: "386dbefb78394afe8be1bc8af033dce7b64106ba"
+sourceSha: "45c394cf461bc28b87134c82413f9d0f3d8061bd0b29dc2e3d57e5c23f0a6b18"
+sourceCommit: "093cd73e92101b3c6a1ade861ff46ef45dacbe1c"
 sourceDate: "2026-11-10T22:04:43+09:00"
 translationStatus: "translated"
 sidebar:
@@ -69,7 +69,7 @@ cache:
 | `signature_paths` | Array | `nil` | `.rbs`ファイルの追加ディレクトリ。相対パスのエントリーは設定ファイルのディレクトリを基準に解決されます。 |
 | `core_root` | String | `nil` | `rbs` gem自身のcoreの**代わりに**読み込むcore `.rbs`ファイルのディレクトリ（古いCRuby向けに[rbs-shifter](https://github.com/rigortype/rbs-shifter)が生成したものなど）。相対パスは設定ファイルのディレクトリを基準に解決されます。`nil`はgemのcoreを読み込みます。[古いRuby向けの解析](#古いruby向けの解析)を参照してください。 |
 | `pre_eval` | Array | `[]` | ファイルごとの解析前に走査するファイル（またはglob）。プロジェクトのモンキーパッチを登録し、そのトップレベル定数をプロジェクト全体に公開するために使用。ウォーカーは`require` / `require_relative`をたどらないため、ファイルをロード順にリストしてください: 2つのファイルで宣言されたメソッドは最後にリストされたものが採用され、より後ろにリストされたファイルをrequireしているファイルもリスト順に読み込まれます。`type-of`、`type-scan`、`trace`、`annotate`、`sig-gen`もこれらのパッチを読み込むため、`rigor check`と同様にパッチ適用後のメソッドを型付けします。 |
-| `plugins` | Array | `[]` | 有効化するプラグイン。[プラグインの使い方](../07-plugins/)を参照。 |
+| `plugins` | Array | `[]` | 有効化するプラグイン。[プラグインの使い方](../07-plugins/)を参照。`rigor-rbs-inline`はインラインRBSリーダーが利用可能な場合（`rbs >= 4.1.0`では常に、または`rbs-inline` gem経由）、明示的に列挙されていない限り（例: `enabled: false`）、マジックコメント不要モードで自動配線されます。 |
 
 #### 古いRuby向けの解析
 
@@ -213,9 +213,9 @@ Rigorは、`rbs`と同様に、別のgemの`_test/`フィクスチャなど、�
 | `effects.snapshot.reach` | Array | `[]` | スナップショットが`reach:`の下に**推移的**フットプリントを記録するエントリポイント。デフォルトが空なのは**意図的**です: Rigorはあなたのプラグインリストから`[rails]`を推測することもできますが、スナップショットはあなたが同意し、そのdiffをレビューする記録であり、プラグインリストが動いたからといって中身が動くような記録はより悪い成果物でしょう。`rigor effects update`はあなたのプラグインが登録したプリセットを名指しし、書き出したファイルにも同じヒントを残します。各エントリーはプロジェクト相対のファイルglob（`unused --entry-point`のセマンティクス —— ディレクトリ境界をまたぐ唯一の方法は`**`）か、プラグインが登録したエントリポイント**プリセット**の名前。Railsアプリでは`reach: [rails]`が求めるものです —— 下記参照。何も登録していない名前は、スナップショットの構築時にエラーになります（設定のロード時ではありません。プリセットを名付けるプラグインはその設定*から*ロードされるためです）;このエラーはあなたのプラグインが実際に登録したプリセットを列挙するので、直し方をそのまま名指しします。 |
 | `effects.snapshot.gate` | String | `symmetric` | `rigor effects check`が何をドリフトとして扱うか。`symmetric`はあらゆる差異で失敗します —— エンキューを*やめた*ジョブもニュースです;`additions`は増加のみのラチェットです。 |
 | `effects.labels` | Array | `[]` | **あなたのプロジェクト**が登録するエフェクトラベル。Rigorが出荷するボキャブラリーの上に重ねられます。プロジェクトは任意のルート（`acme.cache`）を開けます —— ここにラベルを列挙することが保証の行為です。いったん登録されれば、そのラベルは下記の他のすべてのキーで使えるようになり、未知として報告されなくなります。不正な綴りはロードエラーです。 |
-| `effects.attribution` | Hash | `{}` | Rigorが見えないコードへの呼び出しが*何をするか*を、メソッドをキーにして記述: `{"Net::HTTP.get": [io.net.http], "Logger#info": [telemetry]}`。キーはメソッドキー —— `Owner#instance_method`または`Owner.singleton_method` —— で、それ以外はロードエラーです。ラベルは呼び出し元の**宣言**レーンに着地し、証明レーンには決して着地しないので、帰属によって診断が発火することはありえません;その呼び出しは引き続き未解決として数えられます。あなたがそのコードの振る舞いをRigorに教えただけで、Rigorが読んだわけではないからです。誰もプラグインを書いていないgemに使ってください。 |
+| `effects.attribution` | Hash | `{}` | Rigorが見えないコードへの呼び出しが*何をするか*を、メソッドをキーにして記述: `{"Net::HTTP.get": [io.network.http], "Logger#info": [telemetry]}`。キーはメソッドキー —— `Owner#instance_method`または`Owner.singleton_method` —— で、それ以外はロードエラーです。ラベルは呼び出し元の**宣言**レーンに着地し、証明レーンには決して着地しないので、帰属によって診断が発火することはありえません;その呼び出しは引き続き未解決として数えられます。あなたがそのコードの振る舞いをRigorに教えただけで、Rigorが読んだわけではないからです。誰もプラグインを書いていないgemに使ってください。 |
 | `effects.envelopes` | Array | `[]` | **規約による**エフェクトエンベロープ。アーキテクチャの層全体を、メソッドごとのアノテーションではなく1つのスタンザで制限します。各エントリーは`match:`（クラスが定義されているファイルに対するプロジェクト相対のパスglob）または`namespace:`（定数glob: `*`は1セグメント、`**`は1つ以上）のちょうど一方と、`effect:` —— 選択されたクラスが行ってよいラベル、純粋なら`[]` —— を指定します。最も近いものが勝ちます: メソッド単位のアノテーションはクラスレベルのものに勝ち、クラスレベルはスタンザに勝ちます;スタンザ同士では**最初**にマッチしたものが勝ちます。下記の例を参照。 |
-| `effects.tolerated` | Array | `[]` | プロジェクトが対処しないと決めたラベル。境界や差異が**裁定される**ときに適用され、記録が書かれるときには決して適用されず、しかも**起点ごと**に適用されます: `Logger#info`は`io`と`telemetry`を一緒に運ぶので、`tolerated: [telemetry]`はロギングに伴ってきた`io`を免除し、同じメソッド内の`File.read`に由来する`io.fs.read`はそのままの位置に残します。`rigor check --no-tolerated-effects`（および`rigor effects check`の同じフラグ）はリストが空であるかのように再裁定します —— このポリシーの監査スイッチです。 |
+| `effects.tolerated` | Array | `[]` | プロジェクトが対処しないと決めたラベル。境界や差異が**裁定される**ときに適用され、記録が書かれるときには決して適用されず、しかも**起点ごと**に適用されます: `Logger#info`は`io`と`telemetry`を一緒に運ぶので、`tolerated: [telemetry]`はロギングに伴ってきた`io`を免除し、同じメソッド内の`File.read`に由来する`io.files.read`はそのままの位置に残します。`rigor check --no-tolerated-effects`（および`rigor effects check`の同じフラグ）はリストが空であるかのように再裁定します —— このポリシーの監査スイッチです。 |
 
 v0.5.0より前は収集がオプトインであり、`effects-on-by-default`ブリーディングエッジ機能が現在のデフォルトをプレビューしていました。この機能は卒業しました（[ADR-103](../../adr/103-effect-labels/) § WD15、§ WD18により移動）: これを名指しする`bleeding_edge:`リストは引き続き読み込まれますが、何も変更しません。
 
@@ -248,7 +248,7 @@ effects:
     - match: "app/presenters/**/*.rb"   # presenters render; they do not query
       effect: []
     - namespace: "Policies::*"          # Policies::Edit, not Policies::Admin::Edit
-      effect: [mutate.local]
+      effect: [reads-global]
     - match: "app/jobs/**/*.rb"
       effect: [io]
   tolerated: [telemetry]
@@ -257,8 +257,8 @@ effects:
 スタンザは、選択したすべてのクラスのすべてのメソッドにその境界を付けます。クラスに書いたアノテーションとまったく同じです。それを超えるメソッドは、破ったスタンザを名指しする`effect.envelope-exceeded`を`def`の位置に1件受け取ります:
 
 ```
-app/presenters/user_presenter.rb:14:1: warning: Method Presenters::User#render performs io.fs.read
-  (File.read), but is declared effect: [] at .rigor.yml effects.envelopes[0], so io.fs.read exceeds
+app/presenters/user_presenter.rb:14:1: warning: Method Presenters::User#render performs io.files.read
+  (File.read), but is declared effect: [] at .rigor.yml effects.envelopes[0], so io.files.read exceeds
   the envelope. [effect.envelope-exceeded]
 ```
 

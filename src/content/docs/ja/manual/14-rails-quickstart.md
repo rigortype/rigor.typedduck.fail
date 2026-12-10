@@ -3,8 +3,8 @@ title: "Rails向けRigor: miseを使ったステップバイステップセッ�
 description: "rigortype/rigor docs/manual/14-rails-quickstart.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/manual/14-rails-quickstart.md"
 sourcePath: "docs/manual/14-rails-quickstart.md"
-sourceSha: "eea11d8068c7eec642704099f378149efff8ea266d0828d54deb8fc18d5c0d56"
-sourceCommit: "386dbefb78394afe8be1bc8af033dce7b64106ba"
+sourceSha: "e311000c41e2bb4a4a63990d30c8f55a502fb8a8988d06a32ed1a77cfc91a335"
+sourceCommit: "093cd73e92101b3c6a1ade861ff46ef45dacbe1c"
 sourceDate: "2026-11-07T17:28:44+09:00"
 translationStatus: "translated"
 sidebar:
@@ -51,7 +51,7 @@ sidebar:
 
 ```sh
 mise install ruby@4.0
-MISE_RUBY_VERSION=4.0 mise x ruby@4.0 gem:rigortype@0.4.9 -- rigor check
+MISE_RUBY_VERSION=4.0 mise x ruby@4.0 gem:rigortype@0.5.0 -- rigor check
 ```
 
 アプリケーションがすでにRuby 4.0で動作している場合は、**プロジェクトルート**でターミナルを開き、以下を実行します:

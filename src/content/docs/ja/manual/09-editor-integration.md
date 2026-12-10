@@ -3,8 +3,8 @@ title: "Rigor LSP: エディタ統合"
 description: "rigortype/rigor docs/manual/09-editor-integration.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/manual/09-editor-integration.md"
 sourcePath: "docs/manual/09-editor-integration.md"
-sourceSha: "cc55664e1ebb3e907556910b6c5386869986e23262480e7eb0165b949a77bcc4"
-sourceCommit: "386dbefb78394afe8be1bc8af033dce7b64106ba"
+sourceSha: "14dd7b8db2adf093c8da95cac529c59499f47e9617efc61a488cc5a0d008cf61"
+sourceCommit: "093cd73e92101b3c6a1ade861ff46ef45dacbe1c"
 sourceDate: "2026-11-04T06:59:57+09:00"
 translationStatus: "translated"
 sidebar:
@@ -255,7 +255,7 @@ Rigorはすべての候補に責任を持てない場合は何も応答しませ
 - 祖先をRigorが特定できないクラスへの呼び出し: 追跡できない呼び出しでミックスインされたモジュール（`[A, B].each { |k| k.include(M) }`、`obj.extend(M)`、またはプロジェクトの任意のファイルに書かれた`L = M`のような定数エイリアス経由で名指しされたモジュール）、式として書かれたスーパークラス（`class Sub < base`）、`remove_method`、そのメソッドを書く`class_eval`
 - メソッドを名指しするシンボル、文字列、コメント、およびテンプレートやその他のテキストファイル内の単語
 
-何かが除外されると、エディターはリストされた呼び出しの件数、除外された件数（およびそのうち未知の型の値に対する件数）、およびその名前に言及している他のファイルの件数を伝えるメッセージを1つ表示します。このメッセージはプロジェクトが変更されるまで1つのメソッドにつき1回表示されます。サーバーの出力ログには各項目とその理由が`lib/use.rb:2:17 call site.untyped-receiver`のように記録されます。問い合わせ元のファイル以外で、編集済みだが未保存のファイルはディスク上の状態として読まれるため、その呼び出しは理由`world.unsaved`で除外されます。リクエストは開始から約2秒後に他のファイルの型付けを停止します（問い合わせ元のファイルは常に型付けされます）;非常に多くのファイルに綴られている名前（`to_s`、`call`）では、到達しなかったファイル内の呼び出しが理由`world.incomplete`で除外され、メッセージにその旨が表示されます。Rigorがまったく答えを返さない場合、メッセージは代わりにその理由を名指しします。正確な規則は[言語サーバー仕様](../../internal-spec/language-server/#references)にあります。
+何かが除外されると、エディターはリストされた呼び出しの件数、除外された件数（およびそのうち未知の型の値に対する件数）、およびその名前に言及している他のファイルの件数を伝えるメッセージを1つ表示します。このメッセージはプロジェクトが変更されるまで1つのメソッドにつき1回表示されます。サーバーの出力ログには各項目とその理由が`lib/use.rb:2:17 call site.untyped-receiver`のように記録されます。問い合わせ元のファイル以外で、編集済みだが未保存のファイルはディスク上の状態として読まれるため、その呼び出しは理由`world.unsaved`で除外されます。リクエストは、コールドスタートの一回限りの作業（プロジェクトのシグネチャの読み込み、ファイルの走査、および型付けが最初に読み取る定義の構築）を除き、開始から約2秒後に他のファイルの型付けを停止します（問い合わせ元のファイルは常に型付けされます）;非常に多くのファイルに綴られている名前（`to_s`、`call`）では、到達しなかったファイル内の呼び出しが理由`world.incomplete`で除外され、メッセージにその旨が表示されます。Rigorがまったく答えを返さない場合、メッセージは代わりにその理由を名指しします。正確な規則は[言語サーバー仕様](../../internal-spec/language-server/#references)にあります。
 
 ## <a id="rename"></a>リネーム
 
@@ -330,6 +330,24 @@ LSP v1の設計ターゲット（ウォームセッション、5Kファイルプ
 
 ## ステータス + ロードマップ
 
-LSP v1 + v2はv0.1.6で着地し、`0.1.x`ラインで出荷されています。キュー待ちのフォローアップ（`textDocument/signatureHelp`、ハッシュキー補完、Ractorプールディスパッチ、メソッドリネーム / semanticTokens）は需要駆動です。現在のキューはオープンな[`area:editor`のissue](https://github.com/rigortype/rigor/issues?q=is%3Aissue+is%3Aopen+label%3Aarea%3Aeditor)です。
+v0.5.0時点で、`rigor lsp`は以下を提供します:
 
-キュー待ちの機能をリクエストするかLSPの問題を報告するには、次の情報を添えてGitHub issueを開いてください: エディタ + バージョン、Rigorバージョン（`rigor version`）、LSPログ（`--log=PATH`）、最小限の再現手順。
+- 診断、ホバー、補完（メソッド、定数パス、ハッシュキー）、シグネチャヘルプ、ドキュメントシンボル、折りたたみ範囲（folding ranges）、選択範囲（selection ranges）;
+- ローカル変数、ブロックパラメータ、戻り値型、およびパラメータ名の[インレイヒント](#インレイヒント)（各種類は[エディタ設定](#エディタ設定)または`.rigor.yml`の`lsp.inlay_hints`でオン・オフを切り替え可能）;
+- [定義へ移動](#定義へ移動)（`textDocument/definition`）;
+- メソッドの[参照を検索](#参照を検索)（`textDocument/references`）;
+- 開いているファイル内のローカル変数、パラメータ、またはブロックパラメータの[リネーム](#リネーム)（`textDocument/prepareRename`、`textDocument/rename`）;
+- [コードアクション](#コードアクション): 診断をその行またはファイル内で抑制する、ルールのドキュメントを開く、メソッドの推論シグネチャを`sig/`に書き出す;
+- UTF-16コード単位でカウントされる位置（`positionEncoding: "utf-16"`）;
+- キャンセル: サーバーが処理に到達する前にエディタがキャンセル（`$/cancelRequest`）したリクエストは実行されずに`RequestCancelled`を返し、編集によって古くなったリクエストは`ContentModified`を返します。すでに実行中のリクエストは完了まで続きます。
+
+未対応の項目:
+
+- メソッドリネーム、および参照コードレンズ（[#3568](https://github.com/rigortype/rigor/issues/3568)）;
+- ベースライン対応コードアクション（「ベースラインに追加」など、[#2728](https://github.com/rigortype/rigor/issues/2728)）;
+- 型対応セマンティックトークン（[#2729](https://github.com/rigortype/rigor/issues/2729)）;
+- エディタ内でのERBテンプレート（[#2731](https://github.com/rigortype/rigor/issues/2731)）。
+
+全キューはオープンな[`area:editor`のissue](https://github.com/rigortype/rigor/issues?q=is%3Aissue+is%3Aopen+label%3Aarea%3Aeditor)です。
+
+機能をリクエストするかLSPの問題を報告するには、次の情報を添えてGitHub issueを開いてください: エディタ + バージョン、Rigorバージョン（`rigor version`）、LSPログ（`--log=PATH`）、最小限の再現手順。

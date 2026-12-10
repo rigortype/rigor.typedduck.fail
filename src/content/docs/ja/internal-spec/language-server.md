@@ -3,8 +3,8 @@ title: "`rigor lsp`: 言語サーバー"
 description: "rigortype/rigor docs/internal-spec/language-server.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/internal-spec/language-server.md"
 sourcePath: "docs/internal-spec/language-server.md"
-sourceSha: "373e76c0602c10d3da39d210d50bc9543408fd2692d2d28d4e90251adb5296b9"
-sourceCommit: "386dbefb78394afe8be1bc8af033dce7b64106ba"
+sourceSha: "67c8d67f76ef924d625ed8bfe82f23e2524d0ff8be19f70e9d9293b28caf3c10"
+sourceCommit: "093cd73e92101b3c6a1ade861ff46ef45dacbe1c"
 translationStatus: "translated"
 sidebar:
   order: 3050
@@ -422,7 +422,11 @@ sidebar:
 - **フォールド**はリクエストのフォールドビュー（`ProjectContext#fold_view_for`）です: 設定済みファイルについて、リクエストのバッファをそのファイルの代わりに用います。フォールドが読み取らなかったコーパスのRubyファイルはそれに対して型付けされます。
 - **バッファ**。リクエスト自身のドキュメントはそのバッファとして読み取られます。その他の開いているドキュメントはディスクから読み取られます;バッファがファイルのバイト列と異なるものはリクエストの入力ではなく（ADR-124 WD2）、その開いている行は`world.unsaved`となります。
 - 場所は、その行の由来となったバイト列上の行インデックスを用いて変換されなければなりません（MUST）。
-- **型付けデッドライン**。リクエストの開始から2秒が経過した後は、カーソルのファイル以外のファイルを型付けしません（`ReferencesProvider::TYPING_DEADLINE`）;カーソルのファイルは常に型付けされ、その他はパス順に処理されます。未型付けのまま残されたファイルの呼び出し行は`world.incomplete`となります。そのようなファイルのその他の行は通常どおり判定されます。この場合、回答はマシンの速度に依存し、メッセージはデッドラインによって打ち切られたことを伝えます。
+- **型付けデッドライン**。リクエストの開始から2秒が経過した後は、カーソルのファイル以外のファイルを型付けしません（`ReferencesProvider::TYPING_DEADLINE`）;カーソルのファイルは常に型付けされ、その他はパス順に処理されます。コールドまたはリセットされたワールドの一度限りのコストはカウントされないため、最初のリクエストはそのバジェットをそれらに奪われてはなりません（MUST NOT、#3723）:
+  - リクエストのコンテキスト構築の計測時間: そのフォールドビュー（コールドなワールドではRBS環境を構築し、ディスカバリのためにすべてのプロジェクトファイルを走査する）およびすべてのRubyファイルのミックスインスキャン（コールドなメモは1回だけ実行される）;
+  - 型付けが初めて構築するRBS定義（およびその先祖）の計測時間。`RbsLoader`のキャッシュミスビルダーを囲む`Environment::DefinitionBuildClock`によってローダーごとに計測されます。
+
+  ウォームなリクエストはコンテキストを数百分の一秒で構築し、定義も構築しないため、デッドラインは実質的に維持されます。未型付けのまま残されたファイルの呼び出し行は`world.incomplete`となります。そのようなファイルのその他の行は通常どおり判定されます。この場合、回答はマシンの速度に依存し、メッセージはデッドラインによって打ち切られたことを伝えます。
 
 ### 台帳のtier 2
 

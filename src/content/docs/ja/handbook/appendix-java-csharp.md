@@ -3,8 +3,8 @@ title: "付録: Java / C#から来た場合"
 description: "rigortype/rigor docs/handbook/appendix-java-csharp.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/handbook/appendix-java-csharp.md"
 sourcePath: "docs/handbook/appendix-java-csharp.md"
-sourceSha: "c9fab12ee2258dfedd7d463a38860fcb128353f18f515c6f7d5e1f7303adda4b"
-sourceCommit: "386dbefb78394afe8be1bc8af033dce7b64106ba"
+sourceSha: "bb197f6d4f8ae1d35d8752e99a7ff99af56b12cafc40a03e2182b869b76cd814"
+sourceCommit: "093cd73e92101b3c6a1ade861ff46ef45dacbe1c"
 sourceDate: "2026-09-08T23:15:10+09:00"
 translationStatus: "translated"
 sidebar:
@@ -138,7 +138,7 @@ q = p.with(x: 9)                  # Data#with ↔ C#'s `with` expression
 - **メンバー値がfoldされる**。`Point.new(1, 2).x`は単なる`Integer`ではなく`1`だ。JavaとC#は構築時にリテラルを消去する。Rigorはそれを保持する（通常のfolding予算に従う）。
 - **`with`がファーストクラス**。Rubyの`Data#with`はC#の`with`式の直接対応物であり、Rigorはオーバーライドされたメンバーをfold込んで結果に型を付ける。（Javaには組み込みのwitherがない。）
 
-`Struct`（Rubyの*ミュータブル*な兄弟）は意図的にまだ同じようにfoldされない。そのミュータビリティが値foldingの健全性のストーリーを壊すからだ。[第6章](../06-classes/)を参照。
+`Struct`（Rubyの*ミュータブル*な兄弟）も、fold安全な場合はメンバー読み取りをfoldし、エイリアシングや直線的でないミューテーションを超えるとwideningする。[第6章](../06-classes/)を参照。
 
 ## ヌル許容性
 

@@ -3,8 +3,8 @@ title: "プラグインの登録と読み込み"
 description: "rigortype/rigor docs/internal-spec/plugin.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/internal-spec/plugin.md"
 sourcePath: "docs/internal-spec/plugin.md"
-sourceSha: "0ad55b67b291bf6f6e4dde318c0877ec5195b745dcd87109f5145d545205640b"
-sourceCommit: "fd06f38be0d3753f2d564401769ccc1805a45b3e"
+sourceSha: "57172e08389807e63bbd5cf0fc12d141129f2602914fd2cb08a7b25793259382"
+sourceCommit: "093cd73e92101b3c6a1ade861ff46ef45dacbe1c"
 sourceDate: "2026-11-15T09:50:10+09:00"
 translationStatus: "translated"
 sidebar:
@@ -17,7 +17,7 @@ sidebar:
 
 ## パブリックネームスペース（ドリフト固定済み）
 
-以下のすべてのネームスペースは[`spec/rigor/public_api_drift_spec.rb`](https://github.com/rigortype/rigor/blob/master/spec/rigor/public_api_drift_spec.rb)によってロックされています。シグネチャの変更は同じコミットで対応する`PublicApiDriftSnapshots::*`定数を更新します。
+以下のパブリックネームスペースのうち、`Rigor::Plugin`、`Rigor::Plugin::Base`、`Rigor::Plugin::Manifest`、`Rigor::Plugin::TypeNodeResolver`、`Rigor::Plugin::Services`、および`Rigor::Plugin::Registry`は[`spec/rigor/public_api_drift_spec.rb`](https://github.com/rigortype/rigor/blob/master/spec/rigor/public_api_drift_spec.rb)によってロックされています。固定されたネームスペースのシグネチャの変更は、同じコミットで対応する`PublicApiDriftSnapshots::*`定数を更新します。（`Plugin::Inflector`、`Plugin::Isolation`、`Plugin::Box`、`Plugin::BoxProbe`、`LoadError`、`NodeContext`、`ProtocolContract`、`AdditionalInitializer`、`FirstParty`、`BundledCatalog`、および`Effect*`値オブジェクトは`public_api_drift_spec.rb`に含まれません。）
 
 ### `Rigor::Plugin`
 
@@ -256,6 +256,8 @@ end
 
 ```json
 {
+  "schema_version": 1,
+  "mode": "capabilities",
   "configuration": "<path to .rigor.yml, or null>",
   "capabilities": [
     {
@@ -278,7 +280,7 @@ end
 
 [ADR-39](../../adr/39-plugin-target-library-invocation/)は、プラグインがターゲットとするライブラリの**純粋で許可リストに載ったメソッドを直接呼び出す**ことを許します（PHPStan拡張が実際のフレームワークを呼び出すことのRuby版）——それらを再実装するのではなく。ライブラリの実際の振る舞いから逸脱する再実装は誤ったファクト、すなわち偽陽性です。このルールは、エンジンの定数畳み込み層が使うのと同じハーネスによって境界づけられます: 明示的な純粋メソッドの許可リスト、Rigor由来の入力、チェックされたデータ結果、そしてライブラリが到達不能なときの**辞退（決して近似しない）**。これはADR-2の、解析対象の*アプリケーション*自身のコードを実行することの禁止を**緩めるものではありません**——ターゲットライブラリは信頼された宣言済みの依存であり、プロジェクトのソースとは区別されます。
 
-- `Rigor::Plugin::Inflector` — 実装済みのコンシューマー + Railsファミリープラグインのための共有の語形変化ヘルパー。`underscore` / `camelize` / `singularize` / `pluralize` / `classify`は実際の`ActiveSupport::Inflector`（固定された`ALLOWED_METHODS`許可リスト）に委譲します; `tableize`は意図的に委譲され**ません** ── AS自身の`tableize("Admin::User")`はスラッシュ区切りの`"admin/users"`を返し、決して有効なSQL識別子ではないため、`.tableize`は代わりにASに支えられた`underscore` / `pluralize`を`::` → `_`の平坦化と合成します。ただし、その平坦化は名前空間付きモデルに対するActiveRecordの実際のテーブル名計算では**ありません** ── ARは脱モジュール化（囲みモジュールを完全に除去）し、囲みモジュールが宣言している場合にのみ`table_name_prefix` / `table_name_suffix`を適用するため、`Admin`がプレフィックスを設定しない限り`Admin::User`は`admin_users`ではなく`users`と読まれます。唯一の呼び出し元である`rigor-activerecord`の`ModelIndex.inflected_table_name`は、`tableize`を呼び出す前に名前空間付きモデルのクラス名を脱モジュール化するので、実際には`tableize`に名前空間付きのものを渡しません。これは**近似を一切持ちません**（gemが到達不能なときは例外を投げるので、呼び出し側は黙らせるために辞退します）。`rigor-rails-routes` / `rigor-activerecord` / `rigor-actionpack` / `rigor-actionmailer` / `rigor-factorybot`がこれを使います。
+- `Rigor::Plugin::Inflector` — 実装済みのコンシューマー + Railsファミリープラグインのための共有の語形変化ヘルパー。`underscore` / `camelize` / `singularize` / `pluralize` / `classify`は実際の`ActiveSupport::Inflector`（固定された`ALLOWED_METHODS`許可リスト）に委譲します; `tableize`は意図的に委譲され**ません** ── AS自身の`tableize("Admin::User")`はスラッシュ区切りの`"admin/users"`を返し、決して有効なSQL識別子ではないため、`.tableize`は代わりにASに支えられた`underscore` / `pluralize`を`::` → `_`の平坦化と合成します。ただし、その平坦化は名前空間付きモデルに対するActiveRecordの実際のテーブル名計算では**ありません** ── ARは脱モジュール化（囲みモジュールを完全に除去）し、囲みモジュールが宣言している場合にのみ`table_name_prefix` / `table_name_suffix`を適用するため、`Admin`がプレフィックスを設定しない限り`Admin::User`は`admin_users`ではなく`users`と読まれます。唯一の呼び出し元である`rigor-activerecord`の`ModelIndex.inflected_table_name`は、`tableize`を呼び出す前に名前空間付きモデルのクラス名を脱モジュール化するので、実際には`tableize`に名前空間付きのものを渡しません。これは**近似を一切持ちません**（gemが到達不能なときは例外を投げるので、呼び出し側は黙らせるために辞退します）。`rigor-rails-routes` / `rigor-activerecord` / `rigor-actionpack` / `rigor-actionmailer` / `rigor-factorybot` / `rigor-alba`がこれを使います。
 - `Rigor::Plugin::Isolation` — 呼び出しのための**選択可能な分離戦略**で、`.rigor.yml`の`plugins_isolation:`キーまたは`RIGOR_PLUGIN_ISOLATION`によって選ばれます。**環境変数は設定に優先します**: これはオペレーターの1回の呼び出しごとのオーバーライドであり（1台のマシンでforkワーカーが異常動作する場合、forkできないCIイメージ）、コミットされたファイルが拒否権を行使できるオーバーライドはオーバーライドではありません;また、YAMLがパースされる前に、`exe/rigor`が環境変数単独に基づいて`RUBY_BOX=1`で再execするため、`ruby_box`が機能しうる唯一の順序付けでもあります（ADR-87 / ADR-104 boot-slim）。したがって設定ファイル内の`plugins_isolation: ruby_box`は環境変数を名指す`ConfigurationError`となり、別の戦略へ沈黙のうちにフォールバックすることはありません（[#911](https://github.com/rigortype/rigor/issues/911)）。3つのバックエンドにわたる1つの`call(feature:, receiver:, method:, args:)`インターフェースで、**`process`がデフォルト**:
   - `process`（デフォルト） — 単一のforkされた**永続ワーカー**（呼び出しごとではなく、一度だけforkして再利用）がライブラリをロード + 呼び出し、Marshalパイプ経由でデータを返します;ワーカーのクラッシュ（`SIGSEGV`さえも）は封じ込められます——親は辞退して再生成します。`fork`が利用できない場所では`none`にフォールバックします。
   - `none` — メイン空間にロードして直接呼び出します（分離なし;forkなしのフォールバック + 明示的なオプトアウト）。
@@ -344,13 +346,13 @@ end
 
 #### エフェクトの貢献 —— `effect_root` / `effect_labels` / `effect_attributions` / `effect_edges` / `effect_entry_points` / `effect_ancestry`（[ADR-103](../../adr/103-effect-labels/)、issue #387）
 
-**ステータス: #387時点で規範的**。フレームワークをモデル化するプラグインは、アプリケーションのソースをどれだけ読んでも回復できないエフェクトに関する事柄を知っています: `save`はクラス本体のコールバックを走らせること、`perform_later`はSidekiqの下ではRedisへの書き込みでSolid Queueの下ではデータベースへの書き込みであること、`Rails.env`は可変なプロセス状態であること。この5つのフィールドが、プラグインがそれを言う方法です。
+**ステータス: #387時点で規範的**。フレームワークをモデル化するプラグインは、アプリケーションのソースをどれだけ読んでも回復できないエフェクトに関する事柄を知っています: `save`はクラス本体のコールバックを走らせること、`perform_later`はSidekiqの下ではRedisへの書き込みでSolid Queueの下ではデータベースへの書き込みであること、`Rails.env`は可変なプロセス状態であること。この6つのフィールドが、プラグインがそれを言う方法です。
 
 プラグインがここで宣言するものはすべて**宣言的かつ凍結済み**です: StringとSymbolの上に組み立てた値オブジェクトで、Marshalクリーンで、プロセスごとに一度`Rigor::Effects::PluginFacts`へコンパイルされます。エフェクト走査の中でプラグインコードが走ることはありません —— ADR-103 WD13はそこで解決・走査・型付けする何かを禁じており、コールバックは収集ウィンドウがまたぐフォークプールの境界も生き延びられないでしょう。
 
 ##### エフェクトがオフのときのコスト
 
-マニフェストの確保を超えてゼロです。`Plugin::Registry#effect_contributions`は**遅延**です —— 遅延である唯一の集約で、プラグインがプロジェクトファクトから行を計算してよい（MAY）ためです（rigor-activejobは`config.active_job.queue_adapter`を読みますが、これは`IoBoundary`の読み取りです）—— そして、プロジェクトに`effects:`ブロックがない限り何もこれを呼びません。ブロックのない`rigor check`はバイト単位で同一で、余分なファイルを1つも開きません。
+マニフェストの確保を超えてゼロです。`Plugin::Registry#effect_contributions`は**遅延**です —— 遅延である唯一の集約で、プラグインがプロジェクトファクトから行を計算してよい（MAY）ためです（rigor-activejobは`config.active_job.queue_adapter`を読みますが、これは`IoBoundary`の読み取りです）—— そして、エフェクトが無効（`effects: false`）のときは何もこれを呼びません。`effects: false`の下での`rigor check`はバイト単位で同一で、余分なファイルを1つも開きません。
 
 ##### 行がどのチャネルに属するか
 
@@ -363,9 +365,9 @@ end
 
 1つの行が両方にあってはなりません: 1つのメソッドに2つのチャネルは1つのファクトに対して2つの起点を生み、`rigor effects explain`では重複として読めてしまいます。
 
-境界は、名指すクラスだけでなく、**プラグインが宣言クラスとして型付けするすべての実行時クラス**に対して記述されます。プラグインがサブクラスのインスタンスを基底クラスとして型付けする場合、サブクラスに対する呼び出しがインポートするのは基底の境界であるため、サブクラスのオーバーライドも受け入れなければなりません（MUST）。rigor-activerecordは、`has_many`リーダーおよびその上で呼び出されるすべてのクエリビルダーを`ActiveRecord::Relation[Model]`として型付けします。リーダーは実際には`CollectionProxy`を返し、ビルダーは`AssociationRelation`を返し、双方の`build`は新しいレコードを関連のターゲットにプッシュします。したがって、素のRelationの`build`は何も変更しないにもかかわらず、`Relation#build`は`mutate.self`を担います。サブクラスのみが定義するライター（プロキシの`<<`）は、基底クラスをキーとする`effect_attributions:`行となります。基底クラスにのみ適合する境界は、呼び出し元が依然として保持しているオブジェクトを変更するメソッドに`%a{pure}`を与えてしまうことになります。
+境界は、名指すクラスだけでなく、**プラグインが宣言クラスとして型付けするすべての実行時クラス**に対して記述されます。プラグインがサブクラスのインスタンスを基底クラスとして型付けする場合、サブクラスに対する呼び出しがインポートするのは基底の境界であるため、サブクラスのオーバーライドも受け入れなければなりません（MUST）。rigor-activerecordは、`has_many`リーダーおよびその上で呼び出されるすべてのクエリビルダーを`ActiveRecord::Relation[Model]`として型付けします。リーダーは実際には`CollectionProxy`を返し、ビルダーは`AssociationRelation`を返し、双方の`build`は新しいレコードを関連のターゲットにプッシュします。したがって、素のRelationの`build`は何も変更しないにもかかわらず、`Relation#build`は`writes-this`を担います。サブクラスのみが定義するライター（プロキシの`<<`）は、基底クラスをキーとする`effect_attributions:`行となります。基底クラスにのみ適合する境界は、呼び出し元が依然として保持しているオブジェクトを変更するメソッドに`%a{pure}`を与えてしまうことになります。
 
-この規則は境界だけでなくパラメータリストにも適用されます（§ `Rigor::Plugin::Manifest`の`signature_paths`行）。プロキシの`delete_all(dependent = nil)`こそが、素のRelationや`AssociationRelation`が取らないオプショナル引数を`Relation#delete_all`が宣言する理由です。その結果、チェックはそれらのいずれかに対する`delete_all(:nullify)`（実行時に`ArgumentError`を発生させる）を見逃すことになります。これは`build`の`mutate.self`と同じトレードオフです: 基底クラスにのみ適合する宣言は、有効なRailsコードに対して`call.wrong-arity`を報告してしまいます。
+この規則は境界だけでなくパラメータリストにも適用されます（§ `Rigor::Plugin::Manifest`の`signature_paths`行）。プロキシの`delete_all(dependent = nil)`こそが、素のRelationや`AssociationRelation`が取らないオプショナル引数を`Relation#delete_all`が宣言する理由です。その結果、チェックはそれらのいずれかに対する`delete_all(:nullify)`（実行時に`ArgumentError`を発生させる）を見逃すことになります。これは`build`の`writes-this`と同じトレードオフです: 基底クラスにのみ適合する宣言は、有効なRailsコードに対して`call.wrong-arity`を報告してしまいます。
 
 境界はまた、**フレームワーク自身の実装が任意のパスで実行するすべての読み取りと書き込み**も名指します。兄弟リーフ同士は互いを包摂しないため、書き込みの前や失敗した書き込みの後にクエリを実行するライターは、`io.db.read`と`io.db.write`の双方を担います。rigor-activerecordの`find_or_create_by`は`find_by`の後にcreateを行うものであり、`destroy_all`は破棄するレコードをロードします。フレームワークが別のレシーバーに委譲するクラスメソッドは、そのレシーバーの境界を担います: `Model.update_all`は`Model.all.update_all`です。2種類の処理はそこから除外されます。スキーマのリフレクションはその1つであり、これをカウントするとすべてのクエリビルダーが読み取りになってしまうためです。もう1つは、`dependent:`や`touch:`などのアソシエーションオプションが登録するものを含む、モデルのコールバックとバリデーターです。これらはモデルに属し、`effect_edges:`戦略がそれらを運ぶことができる唯一のチャネルです。今日の戦略はシンボル引数のコールバックマクロと一意性バリデーターを運ぶため、それらのアソシエーションオプションが登録する読み取りは何によっても運ばれません。プロキシがどのアソシエーションを表すかはコールバックではありません: `has_many :through`プロキシの`delete_all`は最初にそのターゲットをロードするため、境界はその読み取りをカウントします。
 
@@ -379,7 +381,7 @@ responds: false)`。
 
 `why:`は**必須かつ空でない**こと。`data/effects/core.yml`のすべての行が1つ要求するのとまったく同じです: 理由の述べられていないラベルは、誰もレビューできない主張です。
 
-`labels:`は呼び出し先（callee）の本体ではなく**呼び出し（call）**を記述します。行はスキャンがコアミューテーターに適用する所有権の判定を実行できないため、呼び出し元の`self`ではないレシーバーへの変更は単なる`mutate`として表記され、`mutate.self`は暗黙的selfの呼び出しに対して維持されます。その2つの例がrigor-actionpackの`session[:k] = v`と`render`です。クラスレベルまたはプロセスグローバルな状態への変更はどのフレームにも属さず、どちらの場合も`mutate.static`となります（rigor-railtiesの`Rails.application.reload_routes!`など）。RBSエンベロープは逆であり、呼び出し先自身の本体を束縛するためです（[`effect-labels.md`](../../type-specification/effect-labels/) § 呼び出し箇所における宣言レーン）。
+`labels:`は呼び出し先（callee）の本体ではなく**呼び出し（call）**を記述します。行はスキャンがコアミューテーターに適用する所有権の判定を実行できないため、語彙には「他のオブジェクト」への書き込みを表すラベルがありません。行は暗黙的self呼び出しおよび呼び出し元の`self`を通じて到達する状態に対して`writes-this`を指定します。リクエストスコープの状態は呼び出し元自身のものではありません: rigor-actionpackの`session[:k] = v`は`writes-global.session`、`redirect_to`は`writes-global.headers`であり、PHPの`$_SESSION`や`header()`と同様です。行が配置できないオブジェクトへの変更は書き込みラベルを持たないため、rigor-activerecordの関連ライター（`<<`、`push`、…）は`io.db.*`ラベルのみを持ちます。クラスレベルまたはプロセスグローバルな状態への変更はどのフレームにも属さず、どちらの場合も`writes-global`となります（rigor-railtiesの`Rails.application.reload_routes!`など）。RBSエンベロープは逆であり、呼び出し先自身の本体を束縛するためです（[`effect-labels.md`](../../type-specification/effect-labels/) § 呼び出し箇所における宣言レーン）。
 
 `receiver:`は3通りのいずれかで綴られ、その綴りがマッチング規則を選びます:
 
@@ -441,13 +443,13 @@ responds: false)`。
 
 ##### 解消とファーストパーティの資格
 
-ADR-103 WD6は、**ファーストパーティのバンドル**プラグインに、そしてそれ以外の何にも与えないものを2つ認めます:
+ADR-103 WD6（および祖先関係についての[#465](https://github.com/rigortype/rigor/issues/465)）は、**ファーストパーティのバンドル**プラグインに、そしてそれ以外の何にも与えないものを3つ認めます:
 
 - モデル化するフレームワークのエフェクトラベルルートを開いてよい（`rails.*`であって`activerecord.*`ではない）;
 - その帰属は`discharge: true`を運んでよく、これは呼び出し箇所を汚染ではなく**網羅的**にします —— 受理済みシグネチャの`%a{…}`が持つのと同じ資格で、理由も同じです: 貢献はエンジンとともにバージョン管理され、このリポジトリでレビューされ、`make check-plugins`でゲートされています;
 - その`effect_ancestry:`の主張は尊重されます（[#465](https://github.com/rigortype/rigor/issues/465)）。主張はラベルを一切運ばず、それがこれを3つのうち無害なものに見せている点です: 実際にすることは**他の**プラグインの行を到達可能にすることであり、したがって`Foo < ActiveRecord::Base`を主張するサードパーティプラグインは、rigor-activerecordのファーストパーティの解消する行を`Foo`の上に引き込むことになるでしょう。拒否された主張は黙って落とされるのではなく警告されます —— `effect_root:`の降格と同じ理屈で、主張が消えた作者にはそれが行が消えたことに読めるからです。
 
-`EffectAncestry`は`{ child:, parent:, why: }`であり、`parent:`は直接のスーパークラスである必要はなく、**真の**祖先でありさえすればよいのです。祖先関係の唯一の用途は行を到達可能にすることであり、プロジェクトのクラスをキーとするプラグイン行は存在しないため、中間のリンクを飛ばしても何も失われません —— 一方で直接の親を要求すれば、プロジェクトが偽にできる主張を強いることになります: `Devise::SessionsController`の本当の親は`DeviseController`で、その親は`Devise.parent_controller`であり、これはアプリケーションが設定しうるものです。リンクを飛ばす主張はその旨を`why:`で述べます。
+`Rigor::Plugin::EffectAncestry.new(child:, parent:, why:)`。`parent:`は直接のスーパークラスである必要はなく、**真の**祖先でありさえすればよいのです。祖先関係の唯一の用途は行を到達可能にすることであり、プロジェクトのクラスをキーとするプラグイン行は存在しないため、中間のリンクを飛ばしても何も失われません —— 一方で直接の親を要求すれば、プロジェクトが偽にできる主張を強いることになります: `Devise::SessionsController`の本当の親は`DeviseController`で、その親は`Devise.parent_controller`であり、これはアプリケーションが設定しうるものです。リンクを飛ばす主張はその旨を`why:`で述べます。
 
 「ファーストパーティ」は**導出されるものであり、決して列挙されません**: `Rigor::Plugin::FirstParty.bundled?(id)`はエンジンが`rigor-<id>`をバンドルしているかを問い、これは`Loader.bundled_plugin_path`がプラグインをどうrequireするか決めるときに既に答えているのと同じ問いです。リストは`plugins/`と同期を保つべき第2の情報源になり、最初のドリフトがプラグインの行を黙って降格させるでしょう。
 
@@ -480,7 +482,7 @@ ADR-103 WD6は、**ファーストパーティのバンドル**プラグイン�
 
 ##### キャッシュアイデンティティ
 
-`PluginFacts#digest` —— コンパイル済みのすべてのラベル・帰属・エッジ・プリセットを、それぞれ貢献したプラグインとともに含む内容ダイジェスト —— は`Effects::Identity`に加わります。したがって行を動かすプラグインのアップグレードは、再監査された`data/effects/core.yml`の行とまったく同じにエフェクトキャッシュスロットを無効化します。このダイジェストは意図的にプロジェクトのスーパークラステーブルから独立しています。それは診断のアイデンティティが既にカバーしているプロジェクト入力だからです。
+`PluginFacts#digest` —— コンパイル済みのすべてのラベル・帰属・エッジ・祖先関係の主張・プリセットを、それぞれ貢献したプラグインとともに含む内容ダイジェスト —— は`Effects::Identity`に加わります。したがって行を動かすプラグインのアップグレードは、再監査された`data/effects/core.yml`の行とまったく同じにエフェクトキャッシュスロットを無効化します。このダイジェストは意図的にプロジェクトのスーパークラステーブルから独立しています。それは診断のアイデンティティが既にカバーしているプロジェクト入力だからです。
 
 `--incremental`スナップショット自身のエフェクトアイデンティティは意図的にプラグインに**盲目**です: その2つの側はランの反対側に位置し（復元はプラグインがロードされる前に問い、保存はその後）、プラグインファクトを折り込めば盲目のダイジェストと目の見えるダイジェストを比べることになって毎回外れます。それが残す境界 —— プラグインのアップグレードは`--incremental`スナップショットのエフェクトコレクションを無効化しない —— は[`effect-summaries.md`](../effect-summaries/)に記録されています;主要なフルラン経路にはそのような穴はありません。
 
@@ -564,7 +566,7 @@ RBS::Extendedの`%a{rigor:v1:…}`ペイロードに現れるカスタムな**�
 
 ```yaml
 plugins:
-  - rigor-rails                         # bare gem name
+  - rigor-activerecord                  # bare gem name
   - gem: rigor-rspec
     id: rspec                           # only required when the gem registers > 1 plugin
     config:

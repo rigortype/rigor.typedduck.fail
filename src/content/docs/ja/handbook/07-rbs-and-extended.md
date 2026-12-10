@@ -3,8 +3,8 @@ title: "RBSと`RBS::Extended`"
 description: "rigortype/rigor docs/handbook/07-rbs-and-extended.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/handbook/07-rbs-and-extended.md"
 sourcePath: "docs/handbook/07-rbs-and-extended.md"
-sourceSha: "3640882e4410bda9336bc5315157b985ee6742cb7625610825e7e2a18c2d2c3e"
-sourceCommit: "fd06f38be0d3753f2d564401769ccc1805a45b3e"
+sourceSha: "47c8cab039bf948d53c8631d38499db555db07fe967f0403821e42490855c4e1"
+sourceCommit: "093cd73e92101b3c6a1ade861ff46ef45dacbe1c"
 sourceDate: "2026-12-08T01:11:58+09:00"
 translationStatus: "translated"
 sidebar:
@@ -57,7 +57,7 @@ class Slug
 end
 ```
 
-`.rbs`ファイルを`sig/`に置けばRigorが自動的に拾います。`.rigor.yml`の変更は不要です。デフォルト設定には`signature_paths: [sig]`があります。
+`.rbs`ファイルを`sig/`に置けばRigorが自動的に拾います。`.rigor.yml`の変更は不要です（`signature_paths`のデフォルトは`nil`で、`sig/`を自動検出します）。
 
 その後、このコード:
 
@@ -144,15 +144,15 @@ end
 
 `%a{rigor:v1:effect io.db}`は「このメソッドはデータベースに触れてよいが、ボキャブラリーが名指しする他の何にも触れない」と言います。`%a{pure}`は「何もしない」と言います —— これはrbs自身の純粋性アノテーションで、Steepが既に読んでいるものなので、Rigorは同義語を発明するのではなく既存の綴りを尊重します。どちらも、メソッド自身が確保して決して外に出さないオブジェクトの変更は許容するので、`%a{pure}`のメソッドでもローカルな配列を組み立てて埋めることはできます。
 
-ペイロードは、[effect-labels.md](../../type-specification/effect-labels/)のボキャブラリーから取った、素のラベルのカンマ区切りリストです（`%a{rigor:v1:effect io.db, nondet.time}`）。代わりに`class`や`module`宣言にアノテーションを書けば、そのクラスのすべてのメソッドに適用されます —— 再オープンや`attr_writer`が生成したメソッドも含みますが、サブクラスには決して及びません。自前のエンベロープを持つメソッドはそれを保ちます;最も近いものが勝ちます。
+ペイロードは、[effect-labels.md](../../type-specification/effect-labels/)のボキャブラリーから取った、素のラベルのカンマ区切りリストです（`%a{rigor:v1:effect io.db, nondeterministic.time}`）。代わりに`class`や`module`宣言にアノテーションを書けば、そのクラスのすべてのメソッドに適用されます —— 再オープンや`attr_writer`が生成したメソッドも含みますが、サブクラスには決して及びません。自前のエンベロープを持つメソッドはそれを保ちます;最も近いものが勝ちます。
 
 境界はメソッドの*コード*全体をカバーし、そのメソッドが呼ぶものも含みます。`io.db`と宣言された`find`がヘルパー経由でHTTPリクエストに到達すればエンベロープを超えており、Rigorはそう言います —— Rubyの`def`の位置で、たどった経路を名指しして:
 
 ```text
 lib/user_repository.rb:12: warning: Method UserRepository#find
-performs io.net.http (Net::HTTP.get via PaymentGateway#charge),
+performs io.network.http (Net::HTTP.get via PaymentGateway#charge),
 but is declared %a{rigor:v1:effect io.db} at sig/repo.rbs:3,
-so io.net.http exceeds the envelope.
+so io.network.http exceeds the envelope.
 ```
 
 しないことが2つあります。単に*疑わしい*だけのエフェクトは決して報告しません: Rigorが解決できなかった呼び出しはサマリーを「and possibly more（そしておそらくそれ以上）」と読ませますが、「おそらく」は指摘ではありません。v0.5.0以降、エフェクトの収集はデフォルトで有効になっているため、Steepのためにシグネチャに既に置いてある`%a{pure}`は、アップグレード後の初回実行からチェックされます。`effects.check: false`を設定すれば、`rigor effects`レポートとそのスナップショットは保ったまま診断を黙らせられ、`effects: false`を設定すれば収集をオフにしてアノテーションを単なるドキュメントとして残せます。

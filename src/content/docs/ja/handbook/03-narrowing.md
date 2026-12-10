@@ -3,8 +3,8 @@ title: "ナローイング"
 description: "rigortype/rigor docs/handbook/03-narrowing.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/handbook/03-narrowing.md"
 sourcePath: "docs/handbook/03-narrowing.md"
-sourceSha: "f585a11b60e2b72a7a2baae1c264c251251db9d679e9d4277cd483930e8da8a7"
-sourceCommit: "42d6e031257466de187cc9640b4896300473f9bb"
+sourceSha: "877c28961e9c35dd7077d99fdea22a00ace586ab3b6b053926ba7ac884b6c883"
+sourceCommit: "093cd73e92101b3c6a1ade861ff46ef45dacbe1c"
 sourceDate: "2026-09-27T00:43:04+09:00"
 translationStatus: "translated"
 sidebar:
@@ -336,7 +336,7 @@ end
 
 Rigorが今日**ナローイングしない**形式でよく期待されるもの:
 
-- `respond_to?(:method_name)`: メンバーを取り除くことでナローイングしますが（後述の[`respond_to?`](#respond_to)参照）、ディスパッチに使える「このオブジェクトはそのメソッドに応答する」という構造的なケイパビリティ（capability）ファクト（fact）は**まだ**公開しません。
+- `respond_to?(:method_name)`: メンバーを取り除くことでナローイングしますが（前述の[`respond_to?`](#respond_to)参照）、ディスパッチに使える「このオブジェクトはそのメソッドに応答する」という構造的なケイパビリティ（capability）ファクト（fact）は**まだ**公開しません。
 - `frozen?`などの変異ガード: Rigorはまだミュータビリティをナローイング事実として追跡しません。
 - 任意のユーザー定義`case_eq`に対する`===`によるオープンエンドのクラス比較: Class / Module / Range / Regexpのみが認識されます。
 - `self`ターゲットディレクティブ内のメソッドチェーンレシーバー（`get_user.admin?`）にはナローイングするスコープバインディングがありません。ローカル変数、インスタンス変数、明示的`self`、暗黙的selfのレシーバーはすべてサポートされています。

@@ -3,8 +3,8 @@ title: "RBS::Extendedアノテーション"
 description: "rigortype/rigor docs/type-specification/rbs-extended.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/type-specification/rbs-extended.md"
 sourcePath: "docs/type-specification/rbs-extended.md"
-sourceSha: "8966d5fa24d9f4f659609079d0f34572d93bdd4a59b6a1a139f0d88e274af98d"
-sourceCommit: "fd06f38be0d3753f2d564401769ccc1805a45b3e"
+sourceSha: "249562209a999638bd61a734ea4303746109240b55760be0ff7f35f8594a2638"
+sourceCommit: "093cd73e92101b3c6a1ade861ff46ef45dacbe1c"
 sourceDate: "2026-12-07T22:40:12+09:00"
 translationStatus: "translated"
 sidebar:
@@ -217,7 +217,7 @@ class UserRepository
 end
 ```
 
-`%a{pure}`はエコシステムの既存の純粋性アノテーションです——rbs coreがそれを運び、Steepがそれを読む——のでRigorは同義語を発明するのではなくそれを読みます;それは空のエンベロープを意味し、`mutate.local`を許容します。`rigor:v1:pure`は一度仕様化されましたが実装されることはなく、言語の一部ではありません（[ADR-103](../../adr/103-effect-labels/) WD14）。1つの宣言上の2つの綴りは矛盾します: `pure`が勝ち、その矛盾は`RBS::Extended`の競合チャネルを通じて報告されます。
+`%a{pure}`はエコシステムの既存の純粋性アノテーションです——rbs coreがそれを運び、Steepがそれを読む——のでRigorは同義語を発明するのではなくそれを読みます;それは空のエンベロープを意味し、`writes-this.memo`を許容します（[effect-labels.md](../effect-labels/) § エフェクトエンベロープ）。`rigor:v1:pure`は一度仕様化されましたが実装されることはなく、言語の一部ではありません（[ADR-103](../../adr/103-effect-labels/) WD14）。1つの宣言上の2つの綴りは矛盾します: `pure`が勝ち、その矛盾は`RBS::Extended`の競合チャネルを通じて報告されます。
 
 ペイロードは`assert` / `conforms-to`の形に従います——スペース区切りのヘッド、続いて素のラベルトークンのカンマ区切りリスト。パーレンで囲んだコメント形式はありません。RBSには本物のコメントがあるからです。そして空のリストは不正です。不正なペイロード、またはエフェクトレジストリが認識しないラベルを名指すものは、パースできた部分ではなく、タグ全体を*無制限*として読ませます: フェイルオープンの方向なので、タイポは発見を捏造するのではなく抑制します。
 

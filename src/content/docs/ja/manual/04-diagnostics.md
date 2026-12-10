@@ -3,8 +3,8 @@ title: "診断"
 description: "rigortype/rigor docs/manual/04-diagnostics.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/manual/04-diagnostics.md"
 sourcePath: "docs/manual/04-diagnostics.md"
-sourceSha: "85e18bd109d3f35c3b7b5a74b65a8cbea3e13c9f352c5589b7a53a9882139ff0"
-sourceCommit: "386dbefb78394afe8be1bc8af033dce7b64106ba"
+sourceSha: "78f8ec9f635cee492cd614cda3d2108cc3b103c2f59ca0b5658218dae890b71f"
+sourceCommit: "093cd73e92101b3c6a1ade861ff46ef45dacbe1c"
 sourceDate: "2026-11-08T10:09:17+09:00"
 translationStatus: "translated"
 sidebar:
@@ -24,6 +24,11 @@ sidebar:
 | `def` | メソッド定義: 戻り値型、ivar書き込み、可視性。 |
 | `assert` | `assert_type`チェック。 |
 | `dump` | `dump_type`通知。 |
+| `suppression` | 未使用・不明・空の`# rigor:disable`マーカー。 |
+| `static` | 未使用の戻り値（`static.value-use.void`）。 |
+| `effect` | エフェクトエンベロープ超過、リスコフの拡張、不明なラベル。 |
+| `rbs` / `rbs_extended` | 矛盾するRBSシグネチャおよび`RBS::Extended`の準拠。 |
+| `plugin` | プラグインAPIサーフェス通知（`plugin.api-surface`）。 |
 
 すべての診断は行末の角括弧の中に自身の識別子を運ぶので、`# rigor:disable`・`disable:`・`severity_profile:`に必要なIDは、すでに目にしているそれです:
 
@@ -67,10 +72,10 @@ app/user.rb:11:3: error: undefined method `lenght' for "hello" [call.undefined-m
 | <a id="rule-global-readonly-write"></a>`global.readonly-write` | 読み取り専用の特殊グローバル変数が書き込まれている ── `$!`、`$$`、`$?`、`$<`、`$FILENAME`、`$*`、`$:` / `$LOAD_PATH` / `$-I`、`$"` / `$LOADED_FEATURES`、`$-W`、`$-p`、`$-l`、`$-a` ── これらは値に関わらず`NameError`を発生させる。`$g = value`、`$g += value`、多重代入のターゲットをカバーする。`$LOAD_PATH \|\|= []`は決して書き込まず、`$LOAD_PATH << dir`はメソッド呼び出しであるため、どちらも発火しない。任意のファイルがエイリアスしている特殊変数（`alias $! $err`）は免除される。すべてのプロファイルでエラー。 | high |
 | <a id="rule-static-value-use-void"></a>`static.value-use.void` | 作者が宣言した`-> void`の戻り値から復元した値が、値コンテキスト（代入の右辺、呼び出しのレシーバー、または呼び出し引数）で使われている。既定ではオフで、`use-of-void-value`のbleeding-edge機能（ADR-100）を通じてのみ実行に到達する。素の文としての`void`呼び出しと、正当な`top`値はどちらも沈黙のまま。 | high |
 | <a id="rule-plugin-api-surface"></a>`plugin.api-surface` | プラグインコード（`Rigor::Plugin::Base`を継承するクラス内）が、`Rigor::Plugin`インターフェイス（`_Scope`、`_Environment`、`_Services`、`_FactStore`、`_Configuration`）が型付ける値（フックの`scope`、`scope.environment`など）に対して、そのインターフェイスが宣言していないメンバーを呼び出した。エンジンオブジェクトは現在その呼び出しに応答するが、これはRigorが維持を約束するプラグインAPIの対象外であるため、代わりにインターフェイスが宣言するメンバー（`sig/rigor/plugin/interfaces.rbs`）またはパブリックな名前空間を呼び出すこと。デフォルトではオフ; `plugin-api-surface` bleeding-edge機能（ADR-128）、または`plugin.api-surface`自身を指定する`severity_overrides:`キーによってのみ実行に達する（単なる`plugin`キーでは到達しない）。すべてのオブジェクトが持つメンバーの呼び出し（`nil?`、`respond_to?`）や、インターフェイス型を失った値（シグネチャのないヘルパーパラメータ、型なし値とのjoin）は沈黙を保つ; `respond_to?`ガードで保護された呼び出しは引き続き報告される。 | high |
-| <a id="rule-effect-envelope-exceeded"></a>`effect.envelope-exceeded` | メソッドが、宣言されたエンベロープが認めないエフェクトを行っている——その証明済みエフェクトラベル（自身の本体と、それが呼ぶすべて）が、そのメソッドまたはそのクラスに書かれた`%a{pure}`または`%a{rigor:v1:effect …}`の境界にカバーされない。あなたが書いたエンベロープとエフェクト収集が必要で、収集はv0.5.0以降はデフォルトでオンである（`effects: false`で両方オフになる）。Rubyの`def`に位置づけられます。証明されていない（「そしておそらくそれ以上」）エフェクトは決して発火せず、`mutate.local`はあらゆるエンベロープに許容されます。 | high |
+| <a id="rule-effect-envelope-exceeded"></a>`effect.envelope-exceeded` | メソッドが、宣言されたエンベロープが認めないエフェクトを行っている——その証明済みエフェクトラベル（自身の本体と、それが呼ぶすべて）が、そのメソッドまたはそのクラスに書かれた`%a{pure}`または`%a{rigor:v1:effect …}`の境界にカバーされない。あなたが書いたエンベロープとエフェクト収集が必要で、収集はv0.5.0以降はデフォルトでオンである（`effects: false`で両方オフになる）。Rubyの`def`に位置づけられます。証明されていない（「そしておそらくそれ以上」）エフェクトは決して発火せず、メソッド自身が割り当てたオブジェクトへの書き込みはラベルを持たないため、どのエンベロープもそれを拒絶しません。 | high |
 | <a id="rule-effect-liskov-widened"></a>`effect.liskov-widened` | オーバーライドが、それがオーバーライドするメソッドに書かれたエンベロープから逃れている。`PgRepo`は`Repo`が使えるどこでも使えるので、`Repo#find`上の`%a{rigor:v1:effect io.db}`は`PgRepo#find`も束縛します: 実装は継承する境界より純粋であってよく、決して純粋でなくてはなりません。オーバーライドが*行うこと*が継承した境界を超えているか、オーバーライドが*自身のために宣言する*エンベロープがそれより広いかのどちらかです。両側が作者によるものでなければなりません——誰かが祖先にエンベロープを書かない限り何も発火しません——そしてサブクラス化だけが数えられ、`include`は数えられません。オーバーライドの`def`に位置づけられます。`effects: false`の下では沈黙します。 | high |
 | <a id="rule-effect-unknown-label"></a>`effect.unknown-label` | エフェクト宣言がレジストリの知らないラベルを名指している——エンベロープ内のタイポ（`%a{rigor:v1:effect io.bd}`）、または`effects.tolerated:`のメンバー。タグ全体はそのとき無制限として読まれるので、宣言は黙って何もしなくなります;これがそう述べます。宣言に位置づけられます: `.rbs`の行、rbs-inlineアノテーションなら`.rb`の行、設定値なら読み込まれた設定ファイル（何も読み込まれなかった場合は`.rigor.yml`）。`# rigor:disable`コメントは`.rbs`や`.rigor.yml`からは読まれないので、そこでは`disable:`かベースラインを使ってください。綴りが明らかにラベルのつもりである場所（既知のものに近い、既知のものの隣、ドット付き、または引退済み）でのみ発火します——何にも似ていない語は沈黙のままです。あなたが自身の語彙を開いているかもしれないからです。`effects: false`の下では沈黙します。 | high |
-| <a id="rule-effect-annotations-unchecked"></a>`effect.annotations-unchecked` | **v0.5.0で引退;決して発火しない**。 v0.5.0より前は、`.rigor.yml`に`effects:`ブロックがないために何もチェックされないまま`%a{pure}` / `%a{rigor:v1:effect …}`を持つシグネチャを報告していた。現在はエフェクト収集がデフォルトでオンになったため、それらのアノテーションはチェックされ（`effect.envelope-exceeded`）、`effects: false`が意図的なオプトアウトとなっている。ID自体は既知のまま残るため、これを指定する`disable:`エントリー、`severity_overrides:`キー、または`# rigor:disable`トークンは引き続き読み込まれ、削除できる。 | — |
+| <a id="rule-effect-annotations-unchecked"></a>`effect.annotations-unchecked` | **v0.5.0で引退;決して発火しない**。v0.5.0より前は、`.rigor.yml`に`effects:`ブロックがないために何もチェックされないまま`%a{pure}` / `%a{rigor:v1:effect …}`を持つシグネチャを報告していた。現在はエフェクト収集がデフォルトでオンになったため、それらのアノテーションはチェックされ（`effect.envelope-exceeded`）、`effects: false`が意図的なオプトアウトとなっている。ID自体は既知のまま残るため、これを指定する`disable:`エントリー、`severity_overrides:`キー、または`# rigor:disable`トークンは引き続き読み込まれ、削除できる。 | — |
 | <a id="rule-rbs-contradicting-signature"></a>`rbs.contradicting-signature` | メソッドが`sig/`とインラインの`# @rbs` / `#:`アノテーションの両方で宣言されており、両者が証明可能に矛盾している ── どの値や呼び出しも両方を満たさない: 戻り値またはすべての呼び出しが渡さなければならないパラメータにおいて、2つの型が値を共有しない（`::Integer`に対する`::String`）。絶対パスで書かれたRubyコアまたはstdlibのクラスのみが考慮される: `Comparable`のようなモジュール、プロジェクトが宣言するクラス、gemのクラス、素の`String`のような相対名は決して考慮されない。あるいはキーワードのない2つの宣言が一致し得ない位置引数の個数を受け付けるか、一方が他方がいかなる形式でも受け取れないキーワードを要求している。オーバーロードは順序ではなく対応関係によってペアリングされる。また、メンバーレベルの`%a{rigor:v1:return: …}` / `%a{rigor:v1:param: …}`リファインメントが自身のメンバーの宣言する型と値を共有しない場合にも発火する。`.rbs`メンバーに位置づけられ、Rigorはその宣言を読み取る。生成されたシグネチャが古いことが通常の原因である: 再生成するか、アノテーションを修正する。一方が他方をリファインする2つの宣言は、何も言わずに精密な方へとマージされ、Rigorが順位付けできないペアは代わりに`source-rbs-annotation-not-honoured`の`:info`を伴ってインライン側を破棄する（[優先順位](../plugins/rigor-rbs-inline/#優先順位)）。すべてのプロファイルでエラー。 | high |
 | <a id="rule-suppression-unknown-rule"></a>`suppression.unknown-rule` | `# rigor:disable[-file]`コメントが存在しないルール（多くはタイポ）を挙げているため、抑制が静かに何もしない。`plugin.`接頭辞付きのトークンは決してフラグされない。 | high |
 | <a id="rule-suppression-empty"></a>`suppression.empty` | `# rigor:disable[-file]`コメントがルールを1つも挙げていないため、何も抑制しない。 | high |
@@ -104,13 +109,13 @@ app/user.rb:11:3: error: undefined method `lenght' for "hello" [call.undefined-m
 | --- | --- |
 | `lenient` | 証明された診断のみがエラー。不確かなものは`warning` / `info`に下がる。レガシーコードへの段階的導入向け。 |
 | `balanced` *（デフォルト）* | ほとんどのルールが`error`。`dump.type`は`info`。不確かなルールは`warning`。 |
-| `strict` | ほぼすべてのルールが`error`。例外は次のとおり: `call.self-undefined-method`、`static.value-use.void`、および`plugin.api-surface`は`off`のまま（3つともオプトインのみ）、`flow.unreachable-clause`は偽陽性ゲート待ちで`warning`のまま、そして4つの`suppression.*`ルールは`warning`のまま —— 古くなった抑制コメントは知らせる価値があるが、ビルドを失敗させる理由にはならない。CIに適している。 |
+| `strict` | ほぼすべてのルールが`error`。例外は次のとおり: `call.self-undefined-method`、`static.value-use.void`、および`plugin.api-surface`は`off`のまま（3つともオプトインのみ）、`flow.unreachable-clause`は偽陽性ゲート待ちで`warning`のまま、`effect.unknown-label`と4つの`suppression.*`ルールは`warning`のまま、そして引退した`effect.annotations-unchecked`ルールは`info`のまま。CIに適している。 |
 
 `balanced`では、`error`として発行され**ない**ルールは次のとおりです:
 
 | 重要度 | ルール |
 | --- | --- |
-| `warning` | `call.unresolved-toplevel`、`def.ivar-write-mismatch`、`def.return-type-mismatch`、`def.override-visibility-reduced`、`def.override-return-widened`、`def.override-param-narrowed`、`flow.unreachable-branch`、`flow.always-truthy-condition`、`flow.dead-assignment`、`flow.duplicate-hash-key`、`flow.return-in-ensure`、`flow.shadowed-rescue-clause`、`suppression.unknown-rule`、`suppression.empty`、`suppression.unknown-marker`、`effect.envelope-exceeded`、`effect.liskov-widened` |
+| `warning` | `call.unresolved-toplevel`、`call.deprecated-ruby2-keywords`、`def.ivar-write-mismatch`、`def.return-type-mismatch`、`def.override-visibility-reduced`、`def.override-return-widened`、`def.override-param-narrowed`、`flow.unreachable-branch`、`flow.always-truthy-condition`、`flow.dead-assignment`、`flow.duplicate-hash-key`、`flow.return-in-ensure`、`flow.shadowed-rescue-clause`、`suppression.unknown-rule`、`suppression.empty`、`suppression.unknown-marker`、`rbs_extended.unsatisfied-conformance`、`effect.envelope-exceeded`、`effect.liskov-widened` |
 | `info` | `flow.unreachable-clause`、`dump.type`、`suppression.unused`、`effect.unknown-label`、`effect.annotations-unchecked` |
 | `off` | `call.self-undefined-method`、`static.value-use.void`、`plugin.api-surface` |
 

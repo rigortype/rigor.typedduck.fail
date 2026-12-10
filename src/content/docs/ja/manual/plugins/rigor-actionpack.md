@@ -3,8 +3,8 @@ title: "rigor-actionpack"
 description: "rigortype/rigor docs/manual/plugins/rigor-actionpack.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/manual/plugins/rigor-actionpack.md"
 sourcePath: "docs/manual/plugins/rigor-actionpack.md"
-sourceSha: "580160c355a925279136d0526301ded32deee7e18174aee07a818e05f88f71a4"
-sourceCommit: "4e0f2ee3ddb31c8789824069b3beaea80fec9875"
+sourceSha: "f2878d8c473ac0bcf9645c7ec6d50e1940cc8e7fe61515fcd1165760bd1660aa"
+sourceCommit: "093cd73e92101b3c6a1ade861ff46ef45dacbe1c"
 sourceDate: "2026-11-07T18:01:47+09:00"
 translationStatus: "translated"
 sidebar:
@@ -97,12 +97,12 @@ RigorはこれらのAction Packのクラスについて意図的に**シグネ�
 
 すべての`app/views/**/*.erb`はRubyへとコンパイルされ、1つの**エフェクト単位**として解析されます。キーは`view:users/show.html` ── ハンドラが除かれたRails自身の論理名であり、ERB → Hamlの書き換えがリネームになりません。何も有効化する必要はありません：プラグインのアクティブ化こそがテンプレートをクレームするトリガーです。
 
-これによって得られるのは、`render`行を超えた「**このリクエストは実際には何を行うか**」への答えです。`@user.update`を呼び出すパーシャルは`app/views/users/_card.html.erb`で`io.db.write`を報告し、レイアウトの断片内の`Time.now`は`nondet.time`を報告し、残された`puts`は`io.output.stdout`を報告します ── そのすべてが`rigor effects`およびスナップショットに現れるため、書き込みを始めたテンプレートはdiffに浮上します。
+これによって得られるのは、`render`行を超えた「**このリクエストは実際には何を行うか**」への答えです。`@user.update`を呼び出すパーシャルは`app/views/users/_card.html.erb`で`io.db.write`を報告し、レイアウトの断片内の`Time.now`は`nondeterministic.time`を報告し、残された`puts`は`io.output.stdout`を報告します ── そのすべてが`rigor effects`およびスナップショットに現れるため、書き込みを始めたテンプレートはdiffに浮上します。
 
 ```
 $ rigor effects
-view:users/_card.html: [mutate.local, nondet.time] ≤ [io.db.write] …?
-view:users/show.html:  [mutate.local]              ≤ [io.db.read]  …?
+view:users/_card.html: [nondeterministic.time] ≤ [io.db.write] …?
+view:users/show.html:  []                       ≤ [io.db.read]  …?
 ```
 
 **コンパイラ**は、プロジェクトのバンドルで解決できる場合はErubi（Rails自身が使用するもの）であり、そうでない場合は標準ライブラリの`ERB`です。ErubiがGemfileに追加されることは決してなく、Rigorの依存関係でもありません（[ADR-90](../../../adr/90-target-library-resolution-from-project-bundle/)）。いずれの場合も行マップは仮定されるのではなく実測されるため、所見はテンプレート自身の行を指名します。列は常に1です。コンパイラが各行のテキストを書き換えるため、コンパイルされたRubyの列はユーザーが書いた何ものも指名しないからです。
@@ -166,10 +166,10 @@ view:users/show.html:  [mutate.local]              ≤ [io.db.read]  …?
 effects:
   envelopes:
     - match: "app/views/**/*"
-      effect: [mutate.local]
+      effect: []
 ```
 
-境界（bound）はRigorがコードを読むことで証明したもののみを判定するため、これがビュー内で捕捉するのはRigor自身のカタログが証明するもの（`puts`（`io.output.stdout`）や`Time.now`（`nondet.time`））です。
+境界（bound）はRigorがコードを読むことで証明したもののみを判定するため、これがビュー内で捕捉するのはRigor自身のカタログが証明するもの（`puts`（`io.output.stdout`）や`Time.now`（`nondeterministic.time`））です。
 
 **プラグイン由来のラベルは、エンベロープによって判定されることは決してありません**。フレームワークメソッドに関するプラグインの言明 ── `User.find`は`io.db.read`、`@user.update`は`io.db.write`、`perform_later`は`job.enqueue` ── は宣言（`≤`）レーンに乗り、エンベロープチェックは証明レーンを読み取ります。ビューのエンベロープに`io.db.read`をリストしても、外しても、何も変わりません：遅延した`<%= user.posts.count %>`はどちらにしても所見にはなりません。これはビューというよりRailsエフェクト層全体の特性です（[ADR-103](../../../adr/103-effect-labels/) WD17、[#1059](https://github.com/rigortype/rigor/issues/1059)で裁定）。
 
