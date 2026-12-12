@@ -3,9 +3,9 @@ title: "ADR-127 — calleeミューテーションフロアはウォークでは
 description: "rigortype/rigor docs/adr/127-callee-floor-graph-budget.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/adr/127-callee-floor-graph-budget.md"
 sourcePath: "docs/adr/127-callee-floor-graph-budget.md"
-sourceSha: "ba08edde94f6af2d622e4b126b2aa3843d9ded01ae712b0e14078f7b181eec26"
-sourceCommit: "56b1b2e9fc99c4ddb90fb741f2885c63bbf5a5b4"
-sourceDate: "2026-11-05T16:28:21+09:00"
+sourceSha: "c7ed6f48ec02a7d82c28e3313067c459e5d40ff33cc5c7bb394d3e6f483307ff"
+sourceCommit: "6b7e150f81a6c5522247d3e508691f04cc042122"
+sourceDate: "2026-12-11T09:37:50+09:00"
 translationStatus: "translated"
 sidebar:
   order: 4127
@@ -96,7 +96,7 @@ calleeミューテーションフロア（callee mutation floor）は、ロー�
 
 - **正の影響:**フロアはファイル内順序、ファイル間、ワーカー分割、およびキャッシュモード全体を通じて構築上順序非依存となる。`lib/`での測定: masterに対してアロケーション−0.12%（K = 32なら−0.42%、K = 128なら+0.24%）。打ち切られるウォークは645から130に減少する。`lib/`、kramdown、およびhamlの診断は同一であり、#2520の両フィクスチャは診断を取り戻す。
 - **負の影響:** `lib/`上の130個の純粋なウォークはK = 64でも引き続きフロアされる。`CALLEE_CHAIN_CAP`のカウントは順序間で安定しなくなる。コストは#2516以前の水準（`b48ed7393`）より約0.3ポイント高いままとなる。K = 48であればほぼ同水準になるが、フロアされるウォークが約276に増加する代償を伴う。
-- **繰り越し事項:**監査モードが存在するようになった後の、ファイル横断エッジメモ（上記で却下）。#2522およびインスタンス側の祖先self呼び出しの後の#2521。読み取りのみを行う継承されたdefがリテラルを保持するかどうかについての別途の決定（現在はウォーク対象; `approval-queue.d/callee-floor-lexical-owner.md`を参照）。
+- **繰り越し事項:**監査モードが存在するようになった後の、ファイル横断エッジメモ（上記で却下）。#2522およびインスタンス側の祖先self呼び出しの後の#2521。読み取りのみを行う継承されたdefがリテラルを保持するかどうかについての別途の決定（現在はウォーク対象; PR [#2570](https://github.com/rigortype/rigor/pull/2570)を参照）。
 
 ## 他のADRとの関係
 

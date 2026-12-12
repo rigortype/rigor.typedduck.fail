@@ -3,8 +3,8 @@ title: "特殊型"
 description: "rigortype/rigor docs/type-specification/special-types.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/type-specification/special-types.md"
 sourcePath: "docs/type-specification/special-types.md"
-sourceSha: "b548002568b7cb50e17c0f3462a1a32ad8d13c2830681d0960366f330e0498fc"
-sourceCommit: "d88effcae8b2998d1f4f40432e6d4f20ce17946e"
+sourceSha: "949f37f7c96ae799d10be17dccb2c2e9d2cae494e7649dfa132fbfbe269e9bae"
+sourceCommit: "6b7e150f81a6c5522247d3e508691f04cc042122"
 translationStatus: "translated"
 sidebar:
   order: 2050
@@ -91,6 +91,8 @@ RBSは多くの型システム目的で`void`、`boolish`、`top`を同等に扱
 result = puts("hello")
 # `puts` は void を返す; 値に代入したりメソッドを送ることは疑わしい。
 ```
+
+（コアRBSは現在`puts`を`-> void`ではなく`-> nil`として宣言しています; [#3926](https://github.com/rigortype/rigor/issues/3926)を参照してください。）
 
 ### 規則
 

@@ -3,8 +3,8 @@ title: "プラグインの使用"
 description: "rigortype/rigor docs/manual/07-plugins.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/manual/07-plugins.md"
 sourcePath: "docs/manual/07-plugins.md"
-sourceSha: "328ffe348fc07d44314e6d2d0d14dc41ce8b0c9031a51f445cfd1c6e9fe1ba3d"
-sourceCommit: "093cd73e92101b3c6a1ade861ff46ef45dacbe1c"
+sourceSha: "85ca6ed232c66cbb66abebb05b37a70af93abbb1ce3bad65d37a8c764d80c738"
+sourceCommit: "6b7e150f81a6c5522247d3e508691f04cc042122"
 sourceDate: "2026-10-19T01:35:46+09:00"
 translationStatus: "translated"
 sidebar:
@@ -33,6 +33,10 @@ plugins:
     config:
       schema_file: db/schema.rb
 ```
+
+### サードパーティプラグインgem
+
+`rigortype`にバンドルされて**いない**プラグインgemは、`rigor`と同じRubyGems/Bundler環境にある必要があります。特に`mise`の`gem:`バックエンド（`mise use gem:rigortype`）では、各`gem:`ツールに独立した`GEM_HOME`が割り当てられるため、`mise use gem:<plugin>`で個別にインストールしたプラグインgemを`rigor`から読み込むことはできません。[ピン留めされたバンドル](../01-installation/#セカンダリ-ピン留めされたバンドル)（`.github/rigor/Gemfile`）を使って`rigortype`とサードパーティプラグインgemをまとめて固定し、`BUNDLE_GEMFILE=.github/rigor/Gemfile bundle exec rigor ...`でRigorを実行してください（プロジェクトが別のRubyで動作している場合は`mise exec ruby@4.0 --`の下で実行します）。
 
 ## 利用可能なプラグイン
 

@@ -3,9 +3,9 @@ title: "ADR-58 — インスタンス変数のフィールド型付け: 宣言�
 description: "rigortype/rigor docs/adr/58-ivar-field-typing.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/adr/58-ivar-field-typing.md"
 sourcePath: "docs/adr/58-ivar-field-typing.md"
-sourceSha: "cb76d22de8d7fcfb18b4d954f59717eaecc047baa2282fbcd0423c071181b648"
-sourceCommit: "56b1b2e9fc99c4ddb90fb741f2885c63bbf5a5b4"
-sourceDate: "2026-11-07T06:12:16+09:00"
+sourceSha: "a1094d909a7fed7c6dbad6e1a81b5ea29843f04fa645cecdc6612a546612bb04"
+sourceCommit: "6b7e150f81a6c5522247d3e508691f04cc042122"
+sourceDate: "2026-12-11T09:37:50+09:00"
 translationStatus: "translated"
 sidebar:
   order: 4058
@@ -268,7 +268,7 @@ WD1bはしたがって「キュー入り」から**デマンドゲート**へ移
 
 センサスはフローフリーであるため、書き込みはパラメータが変化し得ない場合にのみクレジットされる: すなわち、すべてのブロックの外にあり、そのローカル変数を一切書き込まず、`binding`やeval系呼び出しにコードを渡さない本体内で、型変数を持たない単一の型付きオーバーロードの下でクラス自身に宣言された（継承されたもの、モジュール、ライブラリクラスではない）パラメータの裸の読み取りである。他のあらゆる書き込みは以前と同じものを記録する。束縛コントラクトは`inference-engine.md` §「Instance-, class-, and global-variable bindings」にある。
 
-**修正条項、2026-10-21 ── リテラル書き込みとのパリティ（#1154）**。クレジットされたivarを未知の箇所から上書きし得るものについては、より厳しい基準ではなく、リテラル書き込みが既に満たしている基準に揃えられる。`initialize`内の`@x = 1`は、未知のオブジェクトのコードが何をしようとも（`o.extend(M)`、`o.instance_eval(&b)`、`class << o`、計算された`o.instance_variable_set`、`ReflectiveIvarWrite`はそれをそのままにする）すべての兄弟メソッドで`1`と読まれ、宣言されたパラメータからの書き込みも現在同じように扱われる。クラスとその祖先が実行するものは依然としてクレジットを却下する: ivarを書き込むかそのwriterを定義するプロジェクト祖先、コアクラスではないスーパークラス、クラスまたは祖先のインスタンス本体内の`self`に対するオープンワールドwriter、同じクラスのインスタンス本体（クラス本体内の`def`、`Struct.new` / `Data.define` / `Class.new`の定数ブロック、または`K.class_eval`ブロック）で同じivarを書き込む2つ目のファイル、および外部からの名前付き書き込み（`o.instance_variable_set(:@x, v)`）。再オープン内の`attr_writer :x`は、リテラル書き込みと同様にパリティで受け入れられる。任意のオープンワールドwriterに対するプロジェクト全体の却下は最初に計測されたが、調査したいずれのプロジェクトでも何もクレジットされなかったため（どのプロジェクトもどこかにそのようなwriterを持っている）、却下された。受け入れられたコストは、未知レシーバーのwriterが別の型の値を格納したときの偽陽性である: 兄弟メソッドは現在のリテラルの型と同様に、宣言された型に対して報告する。この決定は`approval-queue.d/ivar-seed-literal-write-parity.md`に記録されている。
+**修正条項、2026-10-21 ── リテラル書き込みとのパリティ（#1154）**。クレジットされたivarを未知の箇所から上書きし得るものについては、より厳しい基準ではなく、リテラル書き込みが既に満たしている基準に揃えられる。`initialize`内の`@x = 1`は、未知のオブジェクトのコードが何をしようとも（`o.extend(M)`、`o.instance_eval(&b)`、`class << o`、計算された`o.instance_variable_set`、`ReflectiveIvarWrite`はそれをそのままにする）すべての兄弟メソッドで`1`と読まれ、宣言されたパラメータからの書き込みも現在同じように扱われる。クラスとその祖先が実行するものは依然としてクレジットを却下する: ivarを書き込むかそのwriterを定義するプロジェクト祖先、コアクラスではないスーパークラス、クラスまたは祖先のインスタンス本体内の`self`に対するオープンワールドwriter、同じクラスのインスタンス本体（クラス本体内の`def`、`Struct.new` / `Data.define` / `Class.new`の定数ブロック、または`K.class_eval`ブロック）で同じivarを書き込む2つ目のファイル、および外部からの名前付き書き込み（`o.instance_variable_set(:@x, v)`）。再オープン内の`attr_writer :x`は、リテラル書き込みと同様にパリティで受け入れられる。任意のオープンワールドwriterに対するプロジェクト全体の却下は最初に計測されたが、調査したいずれのプロジェクトでも何もクレジットされなかったため（どのプロジェクトもどこかにそのようなwriterを持っている）、却下された。受け入れられたコストは、未知レシーバーのwriterが別の型の値を格納したときの偽陽性である: 兄弟メソッドは現在のリテラルの型と同様に、宣言された型に対して報告する。この決定はPR [#2199](https://github.com/rigortype/rigor/pull/2199)に記録されている。
 
 **修正条項、2026-10-21 ── 宣言されたivar型が勝る（#1406）**。RBSで宣言されたリーダーに対するWD2修正条項のコストは、その発生源で除去される。クラスのRBSが`@x: T`として、または型付き`attr_*`メンバー（`sig/`またはインライン）を通じて宣言するivarは、センサスによる書き込みの結合ではなくその型を読むため、`@cb = nil`の横にある`attr_accessor cb: Proc?`は`Proc?`と読まれ、`attr_writer x: Integer`はもはや`Dynamic[top] | nil`とは読まれない。メンテナーは2026-10-20にこれを確定した（#1154の決定、第3点）: 明示的な宣言が勝ち、それに対して書き込みをチェックするのはADR-112 WD5（#1075）である。`untyped`宣言（裸の属性に対するrbs-inlineのプレースホルダー）や型変数を含む宣言は採用されず、未宣言の属性は#541の`Dynamic[top]`を保持する。宣言された型はチェックにのみ使用される: `rigor sig-gen`はセンサスの答えを保持するため、宣言を推論として逆提案することは決してない。記述するコードより緩い宣言は現在診断として表面化する; Rigor自身の`sig/`にも1件あった（`Scope#optimistic_locals`、宣言は`Symbol | Data`）。
 

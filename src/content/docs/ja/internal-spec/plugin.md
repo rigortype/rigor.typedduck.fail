@@ -3,8 +3,8 @@ title: "プラグインの登録と読み込み"
 description: "rigortype/rigor docs/internal-spec/plugin.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/internal-spec/plugin.md"
 sourcePath: "docs/internal-spec/plugin.md"
-sourceSha: "57172e08389807e63bbd5cf0fc12d141129f2602914fd2cb08a7b25793259382"
-sourceCommit: "093cd73e92101b3c6a1ade861ff46ef45dacbe1c"
+sourceSha: "95fbe6aa7b3a4a7d9fccb2595e7ea850b92ef19ce5d0fb503897f272d7bec184"
+sourceCommit: "6b7e150f81a6c5522247d3e508691f04cc042122"
 sourceDate: "2026-11-15T09:50:10+09:00"
 translationStatus: "translated"
 sidebar:
@@ -322,7 +322,7 @@ end
 | `additional_initializers` | `Array<AdditionalInitializer>` | クラス（およびそのサブクラス）上のどの`initialize`以外のメソッドがivar状態も確立するかを宣言する`{ receiver_constraint:, methods:, block_methods: }`エントリー——`methods:`は`def`形式（`def setup`）向け、`block_methods:`はブロック付き呼び出し形式（`before { … }`・`let(:x) { … }`）向け;少なくとも1つは空でないことが必要。`ScopeIndexer`の書き込み前読み込みnil健全性ゲートに供給する（ADR-38）。 |
 | `per_invocation_classes` | `Array<String>` | 各インスタンスが厳密に1つのエントリーポイント（アクション）にのみ仕えるクラス名。これにより子孫の2つの異なるアクションにおけるivar書き込みが同時に生存することはない（[ADR-125](../../adr/125-per-invocation-classes/)）。先頭の`::`は落とされる。`Registry#per_invocation_classes`はそれらを集約し、`Registry#per_invocation_class?`は厳密一致のメンバーシップを返す。`def.ivar-write-mismatch`がこのフィールドを読む: 下記の_呼び出し単位クラス_を参照。`rigor-actionpack`は`ActionController::Base`と`ActionController::API`を宣言し、`rigor-actionmailer`は`ActionMailer::Base`を宣言する。 |
 | `per_invocation_non_action_macros` | `Array<Symbol>` | リテラルのSymbol / String引数またはインライン`def`引数がアクションではないpublicメソッドを名指すクラス本体マクロ（`before_action :load`、`helper_method :current_user`）。このマニフェスト自身の`per_invocation_classes`向け（ADR-125）。`per_invocation_classes`が空のときは拒否される。`Registry#per_invocation_non_action_macros(class_name)`は`class_name`を宣言するマニフェスト群にわたるユニオンを返す。 |
-| `effect_root` | `/\A[a-z][a-z0-9_]*\z/`にマッチする`String?` | このプラグインが開くことを求めるエフェクトラベルのルート（[ADR-103](../../adr/103-effect-labels/) WD2）。ファーストパーティのバンドルプラグインにのみ認められる;下記の_エフェクトの貢献_を参照。 |
+| `effect_root` | `/\A[a-z][a-z0-9]*(?:-[a-z0-9]+)*\z/`にマッチする`String?` | このプラグインが開くことを求めるエフェクトラベルのルート（[ADR-103](../../adr/103-effect-labels/) WD2）。ファーストパーティのバンドルプラグインにのみ認められる;下記の_エフェクトの貢献_を参照。 |
 | `effect_labels` | `Array<String>` | このプラグインがランのボキャブラリーへ登録するエフェクトラベル（ADR-103 WD2）。 |
 | `effect_attributions` | `Array<EffectAttribution>` | このプラグインがモデル化するフレームワークへの呼び出しが何をするか（ADR-103 WD6 / WD10）。 |
 | `effect_edges` | `Array<EffectEdge>` | 構文が含まないフレームワークの呼び出しグラフのエッジ —— コールバック、`perform_now`、メーラー本体（ADR-103 WD10）。 |

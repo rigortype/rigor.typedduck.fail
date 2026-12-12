@@ -3,9 +3,9 @@ title: "ADR-27 — ツール配布・インストールモデル"
 description: "rigortype/rigor docs/adr/27-tool-distribution-model.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/adr/27-tool-distribution-model.md"
 sourcePath: "docs/adr/27-tool-distribution-model.md"
-sourceSha: "c34b4d0c43f72b5bc8e3b33789eed9bec8928729c9d1768546d72bcf1e9b9f30"
-sourceCommit: "386dbefb78394afe8be1bc8af033dce7b64106ba"
-sourceDate: "2026-11-04T11:17:27+09:00"
+sourceSha: "a95b1267b5cd4889601b15d38fc35070bd0741a05ca58de06c783624a0a77618"
+sourceCommit: "6b7e150f81a6c5522247d3e508691f04cc042122"
+sourceDate: "2026-12-11T10:08:00+09:00"
 translationStatus: "translated"
 sidebar:
   order: 4027
@@ -78,6 +78,8 @@ asdfにはgemバックエンドがなくRubyのみを記録するため、その
 
 gemはバージョンマネージャーが管理するRubyにインストールされ（`gem`バックエンド）、実行ファイル`rigor`はその環境内で`PATH`上に置かれる。`PATH`上の`rigor`はエディタとの親和性も高い — エディタはstdio経由で`rigor lsp`を起動し（ADR-19）、プレーンな`PATH`ルックアップはすべてのエディタ統合が依存できる最もシンプルなものである。
 
+**サードパーティ製プラグインgem（2026-12-11計測、[#2752](https://github.com/rigortype/rigor/issues/2752)）**。 `mise`の`gem:`バックエンドは各`gem:<name>`ツールをそれぞれ独立した`installs/gem-<name>/<version>/libexec`ディレクトリにインストールし、その`bin/rigor`ラッパーは`GEM_HOME`を`gem-rigortype`の`libexec`のみに設定する。そのため、同じ`mise exec`呼び出しで両方のツールがアクティブであっても、別個にインストールされた`gem:<plugin>`は`rigor`から不可視となる（`.rigor.yml`に`plugins: [{ gem: zeitwerk }]`を指定して`mise exec gem:rigortype@0.5.0 gem:zeitwerk@2.7.5 -- rigor plugins --strict`を実行すると、`cannot load such file -- zeitwerk`で終了コード1を返す）。サードパーティ製プラグインgemを読み込むプロジェクトでは、代わりにWD9のピン留めバンドルを使用する。
+
 ### WD3 — CIはスタンドアロンワークフローテンプレート、隔離ジョブで実行
 
 CIチャンネルは`setup-rigor` GitHub Actionではなく、**コピー＆ペーストできるスタンドアロンワークフローテンプレート**（`.github/workflows/rigor.yml`）である。
@@ -110,7 +112,7 @@ Nixは、CIでNixをすでに実行しているチームのためにハーメチ
 ### WD6 — グローバルインストールは使い捨て環境向け
 
 *2026-12-03改訂、#3632;以前は「維持されるが優先度は下がる」だった。*
-`gem install rigortype -v <version>`および`mise use -g`は、環境が破棄される場所（CIジョブやコンテナ）でのみ推奨される。開発マシン上ではプロジェクトの傍らに何も記録しないため、貢献者とCIが乖離する; `mise use -g ruby@4.0`はユーザーのデフォルトRubyも変更してしまい、素のRubyGems binstubは`PATH`上の先頭にあるどの`ruby`の下でも実行されてしまう。文書化されたインストールコマンドはバージョンを指定し、`spec/docs/install_version_pins_spec.rb`が指定されたバージョンをリリースに固定している。
+`gem install rigortype -v <version>`および`mise use -g`は、環境が破棄される場所（CIジョブやコンテナ）でのみ推奨される。開発マシン上ではプロジェクトの傍らに何も記録しないため、貢献者とCIが乖離する; `mise use -g ruby@4.0`はユーザーのデフォルトRubyも変更してしまい、素のRubyGems binstubは`PATH`上の先頭にあるどの`ruby`の下でも実行されてしまう。文書化されたインストールコマンドはバージョンを指定し、`spec/docs/install_version_pins_spec.rb`が指定されたバージョンをリリースに固定している。`mise use -g gem:rigortype`もWD2と同様に（`GEM_PATH`を設定せずに）`GEM_HOME`を隔離するため、別個の`mise use -g gem:<plugin>`も`rigor`のgemパス上には乗らない。アクティブなRubyへの通常の`gem install`またはWD9のピン留めバンドルを使用すること。
 
 ### WD7 — Rigorは最新Rubyのみに留まる；3.3 / 3.4のサポートは却下
 
@@ -132,7 +134,7 @@ Rigorの`required_ruby_version`は`>= 4.0, < 4.1`のまま維持される。フ�
 
 *メンテナーにより2026-11-04に決定（[#2725](https://github.com/rigortype/rigor/issues/2725)）。***1つの正規パス`.github/rigor/`**にコミットされたRigor専用の`Gemfile`とそのロックファイルであり、`BUNDLE_GEMFILE`で選択する（`BUNDLE_GEMFILE=.github/rigor/Gemfile bundle exec rigor check`）。このパスはCIテンプレート（WD3、マニュアル第11章）と`rigor-ci-setup`スキルがすでに使用しているものである。WD3のCI専用`Gemfile`はこのWDをCIに適用したものとなる想定である。`ruby`行および現在のバージョン制約を備えた形にテンプレートを揃える作業は[#2759](https://github.com/rigortype/rigor/issues/2759)である。
 
-バージョンマネージャーの下位、素の`gem install`（WD6）の上位に位置し、バージョンマネージャーが対応できないプロジェクトに対するプロジェクトごとのピンとなる（WD2）。これにより得られるもの：プロジェクトのバンドルからの隔離（Rigorのgemがアプリケーションの解決と交わることはない）、Dependabotによるアップデート、ローカル実行とCIの両方で参照される単一のピン、そしてバージョンマネージャーの`gem:`バックエンドでは読み込めない可能性があるサードパーティ製プラグインgemの置き場所（[#2752](https://github.com/rigortype/rigor/issues/2752)）。
+バージョンマネージャーの下位、素の`gem install`（WD6）の上位に位置し、バージョンマネージャーが対応できないプロジェクトに対するプロジェクトごとのピンとなる（WD2）。これにより得られるもの：プロジェクトのバンドルからの隔離（Rigorのgemがアプリケーションの解決と交わることはない）、Dependabotによるアップデート、ローカル実行とCIの両方で参照される単一のピン、そしてバージョンマネージャーの`gem:`バックエンドでは読み込めないサードパーティ製プラグインgemの置き場所（[#2752](https://github.com/rigortype/rigor/issues/2752)）。
 
 **Rubyのプロビジョニングは行わない**。すべての呼び出しでRuby 4.0がすでに動作している必要があるため、`Gemfile`には`ruby ">= 4.0.0", "< 4.1"`を記述し、誤ったRubyでは解析器の内部ではなく`bundle exec`の時点で失敗する。ユーザーが解決するロックファイルはそれをダウンロードする同じ解決処理によって書き出されるため、それ単体では検証可能な意味で推移的gemを再現可能にしない。v0.5.0以降の各リリースは、解決時に使用されたGemfileとロックファイルを添付する（[#2754](https://github.com/rigortype/rigor/issues/2754)）: ワークフロー`.github/workflows/release-lockfile.yml`がそのバージョンを厳密にピン留めするGemfileを解決し、管理されたRigorが動作するすべてのプラットフォームについて各gemのSHA256を`CHECKSUMS`配下にロックし、Linux、macOS、Windows上でfrozenでインストールして`SHA256SUMS`とともにアップロードする;リリース上にすでに存在するアセットが置き換えられることはない。それら2つのファイルを`BUNDLE_FROZEN`でインストールするバンドルは他のすべてのマシンと同じgemを取得し、Bundlerはダウンロードする各gemをリリースが記録したチェックサムと照合する。Dependabotのアップデートはロックファイル自体を再解決するため、次のリリースのファイルがそれを置き換えるまでその保証を手放すことになる。
 

@@ -3,8 +3,8 @@ title: "RBS::Extendedアノテーション"
 description: "rigortype/rigor docs/type-specification/rbs-extended.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/type-specification/rbs-extended.md"
 sourcePath: "docs/type-specification/rbs-extended.md"
-sourceSha: "249562209a999638bd61a734ea4303746109240b55760be0ff7f35f8594a2638"
-sourceCommit: "093cd73e92101b3c6a1ade861ff46ef45dacbe1c"
+sourceSha: "dff6fa14b884369d7ca5858a880316db968eab8ce0665a6a344d2a6293078bcb"
+sourceCommit: "6b7e150f81a6c5522247d3e508691f04cc042122"
 sourceDate: "2026-12-07T22:40:12+09:00"
 translationStatus: "translated"
 sidebar:
@@ -136,7 +136,7 @@ def string?: (untyped) -> bool
 
 `.rb`ファイル内の`# @extrbs`コメントは、その下のメソッドに対する`RBS::Extended`ファクトを運びます（[ADR-112](../../adr/112-extrbs-comment-channel/) WD1–WD2）。Rigorはこれをrbs-inline取り込みを通じて読み取ります;ファイルに`# rbs_inline:`マジックコメントは不要であり、唯一のアノテーションが`@extrbs`行であるファイルもアノテーション付きファイルとして取り込まれます。
 
-```rb
+```ruby
 class Reader
   # @extrbs return: non-empty-string
   def read_name = "x"
@@ -145,6 +145,8 @@ class Reader
   def lookup(id, depth = 1) = 1
 end
 ```
+
+（`handbook_snippets_spec.rb`による`# @extrbs`スニペットの実行可能チェックは[#3927](https://github.com/rigortype/rigor/issues/3927)で追跡されています。）
 
 - **形式**。`@extrbs`行は`@rbs`行の形式を取ります: `name: T`、`return: T`、メソッド型`(T) -> U`、および`%a{…}`です。rbs-inlineリーダーが、継続行を含め、タグ名が変更された`@rbs`行と同様に項目の開始と終了を決定します（[ADR-32](../../adr/32-rbs-inline-comment-ingestion/) WD3）。型位置は上記のペイロード文法で読み取られ、これがRigorがインライン文法自体を読み取る唯一の場所です。
 - **意味**。各行は合成されたメンバー上の対応するアノテーションが意味するものと同じことを意味し、エンジンは他に何も変更せず`RBS::Definition::Method#annotations`を通じてそれを読み取ります: `return: T`は`%a{rigor:v1:return: T}`、`name: T`は`%a{rigor:v1:param: name is T}`、`%a{…}`はそのアノテーションです。メソッド型はスロットごとに読み取られます: 位置パラメータは`def`の必須およびオプショナルな位置パラメータと位置でペアリングされ、キーワードパラメータは`def`のキーワードと名前でペアリングされ、戻り値は`return:`スロットになります。

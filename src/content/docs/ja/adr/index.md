@@ -3,9 +3,9 @@ title: "アーキテクチャ決定記録"
 description: "rigortype/rigor docs/adr/README.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/adr/README.md"
 sourcePath: "docs/adr/README.md"
-sourceSha: "f2dc92efdeb36cb1d2b13c70e85cd218b94916f88495c4346da020c9509ade40"
-sourceCommit: "9925882bd9fa4292d50f45a0f856856c81db98b2"
-sourceDate: "2026-11-12T08:14:41+09:00"
+sourceSha: "186e137543894730fbcd8477dfc1533eb29416aad58f0d33b1e2ff7f2518f81a"
+sourceCommit: "6b7e150f81a6c5522247d3e508691f04cc042122"
+sourceDate: "2026-12-11T03:14:52+09:00"
 translationStatus: "translated"
 sidebar:
   order: 4000
@@ -81,7 +81,7 @@ sidebar:
 | ADR-53 | [Scopeの発見インデックス分離 + チェックルールウォークの統合](53-scope-discovery-index-separation/) | Accepted, 2026-06-11; ADR-116により部分的に置き換え |
 | ADR-54 | [キャッシュのスリム化: definitions-blobの廃止、ペイロード圧縮、デフォルトのエビクション](54-cache-slimming/) | Accepted, 2026-06-10; ADR-6およびADR-7を部分的に置き換え |
 | ADR-55 | [再帰メソッドの戻り値型精度（定数引数の有界アンロール + 不動点の戻り値型サマリー）](55-recursive-return-precision/) | Accepted, 2026-06-11; ADR-41を部分的に置き換え |
-| ADR-56 | [ブロックがキャプチャしたローカルのライトバックとループ本体の不動点（ミューテーション効果の健全性）](56-block-captured-local-mutation/) | Accepted, 2026-06-11 |
+| ADR-56 | [ブロックがキャプチャしたローカルのライトバックとループ本体の不動点（ミューテーション効果の健全性）](56-block-captured-local-mutation/) | Accepted, 2026-06-11; [`docs/internal-spec/inference-engine.md`](../internal-spec/inference-engine/)により部分的に置き換え |
 | ADR-57 | [implicit-self呼び出しの戻り値採用ゲートを開く（ADR-24 WD3の再検討）](57-self-call-return-adoption/) | Accepted, 2026-06-12 |
 | ADR-58 | [インスタンス変数のフィールド型付け: 宣言由来のnilポリシー、同種書き込みの読み取り、コンストラクタの確定代入](58-ivar-field-typing/) | Accepted, 2026-06-12; [`docs/internal-spec/inference-engine.md`](../internal-spec/inference-engine/)により部分的に置き換え |
 | ADR-59 | [スペックのアサーションは実装のシグネチャではない](59-spec-assertions-are-not-signatures/) | Accepted, 2026-06-12 |

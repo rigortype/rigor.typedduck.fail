@@ -3,8 +3,8 @@ title: "`rigor mcp`: MCPサーバー"
 description: "rigortype/rigor docs/internal-spec/mcp.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/internal-spec/mcp.md"
 sourcePath: "docs/internal-spec/mcp.md"
-sourceSha: "d63ead5b3c372c3632ba57970ae9a21870c6b746c1f890acc48edbff76ef9344"
-sourceCommit: "d4a04a505"
+sourceSha: "59b2a42e2e5ac8f32e63b22c836a6ec4eb49fdcb290ffd4780c24c77bae9d099"
+sourceCommit: "6b7e150f81a6c5522247d3e508691f04cc042122"
 translationStatus: "translated"
 sidebar:
   order: 3050
@@ -209,7 +209,7 @@ rigor mcp [--transport=stdio] [--config=PATH] [--no-skills]
 
 空白の`config`（空または空白文字のみ）はファイルを指さないため、セッションデフォルトが適用されます; `--config=`としてCLIに到達してはなりません（MUST NOT）。コマンドが拒否する`config`（ファイルを指さないもの、ディレクトリ、読み取り不能なファイル）はコマンドの使用法エラーであるため、呼び出しは`content[0]`としてコマンドのエラーを伴う`isError: true`でMUSTなければなりません。`null`または`false`である`config`は空白のものと同様にファイルを指しません;文字列ではないその他の任意の値はその文字列表現（`5`は`--config=5`）としてコマンドに到達し、同じ方法で応答されます（[#3413](https://github.com/rigortype/rigor/issues/3413)）。`config`とオペランドの双方における相対パスは、サーバーのワーキングディレクトリに対して解決されます。
 
-ツール呼び出しが読み取るすべての設定ファイル ── `config`引数、セッションデフォルト、検出された`.rigor.yml`、およびその`includes:`が引き込むすべてのファイル ── は通常ファイルでMUSTなければなりません。サーバーのstdinはJSON-RPCチャネルであるため、`/dev/stdin`、FIFO、またはその他のデバイスはプロトコルストリームを読み取ったりサーバーをブロックしたりしてしまいます;そのようなファイルは`isError: true`を伴うコマンドの使用法エラー（`config path is not a regular file: …`）となります。`rigor mcp`以外のCLIは引き続きパイプやデバイスを読み取ります（[#3432](https://github.com/rigortype/rigor/issues/3432)）。
+ツール呼び出しが読み取るすべての設定ファイル ── `config`引数、セッションデフォルト、検出された`.rigor.yml`、およびその`includes:`が引き込むすべてのファイル ── は通常ファイルでMUSTなければなりません。サーバーのstdinはJSON-RPCチャネルであるため、`/dev/stdin`、FIFO、またはその他のデバイスはプロトコルストリームを読み取ったりサーバーをブロックしたりしてしまいます;そのようなファイルは`isError: true`を伴うコマンドの使用法エラー（`config path is not a regular file: …`）となります。設定が名指し、呼び出しが読み取る他のファイル —— `baseline:`ファイルおよび`signature_paths:`ファイル —— についても同じ規則が成り立ち、同様に拒否されます（`baseline path is not a regular file: …`、`signature path is not a regular file: …`）（[#3472](https://github.com/rigortype/rigor/issues/3472)）。check経路では、ソース探索にそのような拒否は不要です: 通常ファイルのみを読み取り、required-featuresスキャンも同様に通常でないソースをスキップするため、FIFOソースはスキップされ、決して開かれません。`rigor mcp`以外のCLIは引き続きパイプやデバイスを読み取ります（[#3432](https://github.com/rigortype/rigor/issues/3432)）。
 
 ## ツール結果
 

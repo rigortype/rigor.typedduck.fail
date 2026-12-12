@@ -3,8 +3,8 @@ title: "付録: TypeScriptから来た場合"
 description: "rigortype/rigor docs/handbook/appendix-typescript.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/handbook/appendix-typescript.md"
 sourcePath: "docs/handbook/appendix-typescript.md"
-sourceSha: "107d567fa1954869605ae7fe65a46c532d1c618a67db7e2e261a38730ac5e0dd"
-sourceCommit: "093cd73e92101b3c6a1ade861ff46ef45dacbe1c"
+sourceSha: "f63cae83153d460d6dc0699eac3b7d7d1aa500f704f4f8ee3f27ae980db13766"
+sourceCommit: "6b7e150f81a6c5522247d3e508691f04cc042122"
 sourceDate: "2026-09-08T23:15:10+09:00"
 translationStatus: "translated"
 sidebar:
@@ -70,7 +70,7 @@ TypeScriptのフローセンシティブ（flow-sensitive）なナローイン�
 | `x instanceof Foo` | `x.is_a?(Foo)` |
 | `x === null` | `x.nil?`（および`x == nil`） |
 | `if (x !== null && x !== undefined)` | `if x`（Rubyには`nil`のみで`undefined`はない） |
-| タグ付きユニオン（判別共用体）`switch (x.kind)` | `case x; in {kind: :foo}`または`case x.kind; when :foo` |
+| タグ付きユニオン（判別共用体）`switch (x.kind)` | `case x; when :foo`（リテラルシンボルのユニオン）または`case x; when String`（リファインされていない組み込みクラスまたはRBS宣言済みクラスのユニオン） — リテラルキーに基づくハッシュシェイプのユニオンのナローイング（`case x; in {kind: :foo}`）はまだサポートされておらず（[#3596](https://github.com/rigortype/rigor/issues/3596)）、分岐漏れ診断の予定もない |
 | ユーザー定義型ガード`function isFoo(x): x is Foo` | `%a{rigor:v1:predicate-if-true x is Foo}`ディレクティブ |
 | `as`キャスト | （コード内に対応なし）。Rigorは`rigor-sorbet`経由で`T.cast`、または`param:`ディレクティブを使用 |
 | `x!`（非nullアサーション） | （コード内に対応なし）。`rigor-sorbet`経由で`T.must`、または`unless x.nil?`ナローイング |
@@ -81,6 +81,28 @@ TypeScriptのフローセンシティブ（flow-sensitive）なナローイン�
 1. **ガードを追加する**。`unless x.nil?; x.upcase; end`が慣用的な手法。
 2. **`.rbs`を絞り込む**。問題の根本は大抵、ゆるすぎるライブラリのsig。
 3. **`rigor-sorbet`プラグインを使う**。ソース内アサーションが必要なら`T.let`/`T.cast`/`T.must`を採用する。第10章参照。
+
+現在、`case`/`when`はリテラルシンボルのユニオン、またはリファインされていない組み込みクラス（あるいはRBS宣言済みクラス）のユニオンをナローイングする（`rigor annotate`の出力）:
+
+```ruby
+sym = rand < 0.5 ? :circle : :square  #=> :circle | :square
+case sym                              #=> :circle | :square
+when :circle                          #=> :circle
+  a = sym                             #=> :circle
+when :square                          #=> :square
+  b = sym                             #=> :square
+end                                   #=> :circle | :square
+
+val = rand < 0.5 ? "hi" : 42          #=> "hi" | 42
+case val                              #=> "hi" | 42
+when String                           #=> singleton(String)
+  s = val                             #=> "hi"
+when Integer                          #=> singleton(Integer)
+  n = val                             #=> 42
+end                                   #=> "hi" | 42
+```
+
+リテラル判別キーによるハッシュシェイプのユニオンのナローイングは、`case`/`in`（束縛されたパターン変数が`Dynamic[top]`になる）、`case x[:kind]; when ...`、`if x[:kind] == ...`のいずれも現在はサポートされていない。リテラルキーに対する`case`/`in`のパターンマッチによるナローイングは[#3596](https://github.com/rigortype/rigor/issues/3596)で（`case x[:kind]`/`if x[:kind] == ...`は[#3868](https://github.com/rigortype/rigor/issues/3868)で）追跡されている。網羅性（分岐漏れ）の診断は予定されていない。
 
 ## リファインメントキャリア: TypeScriptにない部分
 

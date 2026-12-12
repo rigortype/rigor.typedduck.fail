@@ -3,8 +3,8 @@ title: "構造的インターフェースとオブジェクトシェイプ"
 description: "rigortype/rigor docs/type-specification/structural-interfaces-and-object-shapes.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/type-specification/structural-interfaces-and-object-shapes.md"
 sourcePath: "docs/type-specification/structural-interfaces-and-object-shapes.md"
-sourceSha: "763dcd5fdc2258980920858cbde090d0d66bea9f83fbf904447ec9a88d330640"
-sourceCommit: "fd06f38be0d3753f2d564401769ccc1805a45b3e"
+sourceSha: "c4b6e1a838aa9a1941fe5478ea8a56221899626d1eb1970897c5701dfd47be2d"
+sourceCommit: "6b7e150f81a6c5522247d3e508691f04cc042122"
 sourceDate: "2026-12-09T07:55:25+09:00"
 translationStatus: "translated"
 sidebar:
@@ -58,6 +58,8 @@ end
 # Rigorが`items`が`Array[_Closable]`であることを知っている場合、`Resource`は
 # 構造的に`_Closable`を満たせます。RubyのInheritanceやRuntimeマーカーは不要です。
 ```
+
+（`Array[_Closable]`のようなジェネリックコンテナのインターフェース引数チェックは[#929](https://github.com/rigortype/rigor/issues/929)で追跡されています。）
 
 ## インターフェイス型の値
 
@@ -275,6 +277,8 @@ end
 # 推論された要件: _RewindableStream
 # `IO`と`StringIO`はシグネチャが一致すれば両方ともその要件を満たせます。
 ```
+
+（メソッド本体からのケイパビリティロール要件推論は先送りされており、[#930](https://github.com/rigortype/rigor/issues/930)で追跡されています。）
 
 これにより完全なメソッドセットの比較が避けられます。構造的サブタイピング（subtyping）は値がターゲットロールの必要なメンバーを提供するかを尋ねます;ソースオブジェクトとターゲットオブジェクトが同じ完全なサーフェスを公開することを必要としません。
 

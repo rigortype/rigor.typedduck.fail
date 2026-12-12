@@ -3,8 +3,8 @@ title: "エフェクトサマリー — 収集と伝播"
 description: "rigortype/rigor docs/internal-spec/effect-summaries.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/internal-spec/effect-summaries.md"
 sourcePath: "docs/internal-spec/effect-summaries.md"
-sourceSha: "968508e61bbe4371aa4f7302e53e4f6c1c40cab4342fe6db21390aa4c347e696"
-sourceCommit: "093cd73e92101b3c6a1ade861ff46ef45dacbe1c"
+sourceSha: "0b40c4090d14f2acd0f0186d720fadc7ebba208169d078426a2e60b76c9014b5"
+sourceCommit: "6b7e150f81a6c5522247d3e508691f04cc042122"
 sourceDate: "2026-11-12T12:19:03+09:00"
 translationStatus: "translated"
 sidebar:
@@ -230,7 +230,7 @@ Rubyのコアサーフェスはどんなカタログも完成させられない�
 
 ### 引数依存のナローイング
 
-行の`narrow:`は`Rigor::Effects::Narrowing`のハンドラを名指し、それは**呼び出し自身の引数リテラルだけを読み、他は何も読みません**。データフローなし: スキャンは観測的であり、推論を参照するナローイングはカタログの答えを目の前のソースではなく解析品質の関数にしてしまいます。すべてのハンドラは全域的であり、推測するのではなく行自身の`effects:`——その絞られていない上界——へ劣化します。
+行の`narrow:`は`Rigor::Effects::Narrowing`のハンドラを名指し、それは**呼び出し自身の引数リテラルだけを読み、他は何も読みません**（`path_resolution`は`Pathname.new(...)`レシーバーのリテラル引数も読みます。これはソース自体がそのパスを明示する唯一のレシーバー形状です）。データフローなし: スキャンは観測的であり、推論を参照するナローイングはカタログの答えを目の前のソースではなく解析品質の関数にしてしまいます。すべてのハンドラは全域的であり、推測するのではなく行自身の`effects:`——その絞られていない上界——へ劣化します。
 
 | ハンドラ | 読むもの | 行 |
 | --- | --- | --- |
@@ -241,6 +241,7 @@ Rubyのコアサーフェスはどんなカタログも完成させられない�
 | `random_new` | 位置アリティ: シードは生成器を再現可能にする | `Random.new` |
 | `uri_open` | スキームのリテラル: `http(s)://`・`file://`または素のパス | `URI.open`・`OpenURI.open_uri` |
 | `sql_verb` | SQL文の先頭の動詞リテラル: `SELECT`は読み取り、`INSERT` / `UPDATE` / DDLは書き込み、`BEGIN` / `COMMIT`はトランザクション | `connection.execute` / `exec_query` / `select_all`のプラグイン行（#387） |
+| `path_resolution` | 各パス引数（およびリテラル`Pathname.new(...)`レシーバーの引数）: 確定した絶対リテラルまたは`__dir__`はCWDを参照しないことを決定します（`__FILE__`は何も確定しません —— 呼び出されたとおりのパスです）;到達しうる`~`（リテラル先頭、または未証明のレシーバーを含む未証明の任意のもの）は`$HOME`を保持します | `File.expand_path`, `File.absolute_path`, `File.realpath` / `realdirpath`, `Pathname#expand_path`, `Pathname#realpath` / `realdirpath`（#3908） |
 
 ハンドラが固定する2つの読み。**不在の**モード引数は未知のものではありません——Rubyの既定は`"r"`なので読み取りであり、計算されたモードや整数フラグはサブシステムの親で答えます。そしてターゲットテストは補間文字列の**リテラルの先頭**を読みます。`open("|#{cmd}")`は残りが計算されていてもサブシステムを決める部分を書いているからです。
 
