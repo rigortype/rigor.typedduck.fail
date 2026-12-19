@@ -3,8 +3,8 @@ title: "ADR-138 — プロジェクトコードが実行されうる箇所: 単�
 description: "rigortype/rigor docs/adr/138-run-points-and-deferred-entry.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/adr/138-run-points-and-deferred-entry.md"
 sourcePath: "docs/adr/138-run-points-and-deferred-entry.md"
-sourceSha: "c2d26963ee225914ebcef4d74c3c4b60fd45b3ddd0a68f6480dd9cd8cf103084"
-sourceCommit: "9925882bd9fa4292d50f45a0f856856c81db98b2"
+sourceSha: "84ca3e9f55ba498da79b7cd1b707c8c0d73f0daa43903e6b5d7f6112c714a582"
+sourceCommit: "0744d47e7e68ce87462faa1d56957d126ceb3c19"
 translationStatus: "translated"
 sidebar:
   order: 4138
@@ -149,7 +149,7 @@ ADR-135 WD2のキャプチャ規則は、キャプチャが外側の束縛の付
 | R2b | 未知タイミングのブロックに対するWD3（WD5） | #3759の残り | R2a |
 | R2c | 遅延入口でのインスタンス変数のリセット（独自のdiff付き） | | R2a |
 | R3 | 述語の中立的な抽出、G1、G2 | | R0 |
-| R4 | 既存の購読者に対するオペランド閉包と暗黙的呼び出しの脱糖 | 暗黙的変換のギャップ | R3 |
+| R4 | 既存の購読者に対するオペランド閉包と暗黙的呼び出しの脱糖。また、メソッドを実行するにもかかわらずR3の列が「何も実行しない」と分類していたノードクラスを再分類する: `XStringNode`（`inert`と分類）、`GlobalVariableOperatorWriteNode`、`ConstantOperatorWriteNode`、`ConstantPathOperatorWriteNode`、`CallTargetNode`、`IndexTargetNode`、レシーバー付きの`DefNode`、`MatchPredicateNode`、および`MatchRequiredNode`（#4030のレビュー） | 暗黙的変換のギャップ | R3 |
 | R5 | `:captured`レコード | #1282 | R2a |
 | R6 | WD4のシームを伴う`:local`内容レコード | #3755、#3351のローカル変数半分 | R4 |
 | R7 | ivar内容レコード | | R6 |

@@ -3,9 +3,9 @@ title: "キャッシュレイヤー — `Rigor::Cache`"
 description: "rigortype/rigor docs/internal-spec/cache.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/internal-spec/cache.md"
 sourcePath: "docs/internal-spec/cache.md"
-sourceSha: "3d911cadd7282fd309e84734cecf7c1d67f9d401820b08439e16d87056b51355"
-sourceCommit: "fd06f38be0d3753f2d564401769ccc1805a45b3e"
-sourceDate: "2026-11-14T02:31:31+09:00"
+sourceSha: "1308d43d7960f6d349b2a500d60b213247c8466d29a36a196a51e5b63cbeff90"
+sourceCommit: "0744d47e7e68ce87462faa1d56957d126ceb3c19"
+sourceDate: "2026-12-13T03:49:37+09:00"
 translationStatus: "translated"
 sidebar:
   order: 3050
@@ -697,6 +697,7 @@ ADR-45のrun-diagnostics記録・検証キャッシュの背後にあるlazy-`fi
 | names glob、要求された`template_globs:`パターンごと | `template_unit_glob_entries`（#392） | 要求されたglob下でのテンプレートの出現または消失 |
 | `:stat`ファイル、すべてのシグネチャルートおよびRigor自身の`data/`ツリー（`vendored_gem_sigs/`、`core_overlay/`、`capability_roles/`）下の`.rbs`ごと | `RunDescriptor#files` → `RbsDescriptor.file_entries` | 実行が読み取ったシグネチャファイルへの編集 |
 | names glob、シグネチャルートごと（`**/*.rbs`） | `RunDescriptor#globs`（#979） | シグネチャルート下での`.rbs`の出現または消失 |
+| kinds glob、`rbs collection`インストールルート全体（`*/*`） | `RunDescriptor#globs`（[#3481](https://github.com/rigortype/rigor/issues/3481)） | 空の`<gem>/<version>/`コレクションディレクトリの出現または消失（あるいは同名ファイルへの置き換え） ── `.rbs`集合やロックファイルが動かなくても、gemカバレッジ（およびバンドルされたオーバーレイ）が変化する |
 | `:stat` / `:exists`ファイル、プラグインの`IoBoundary`読み取りごと | `IoBoundary#cache_descriptor`（[#577](https://github.com/rigortype/rigor/issues/577)） | プラグインが読み取りまたはプローブしたファイルへの編集 —— または出現 |
 | glob、プラグインが一覧表示したディレクトリごと | `IoBoundary#cache_descriptor`（[#954](https://github.com/rigortype/rigor/issues/954)） | プラグインが一覧表示したディレクトリでのファイルの出現 |
 | プラグインが提供されたプロデューサーエントリーのすべての行 | `IoBoundary#cache_descriptor`、`Plugin::Base#cache_for`によってリプレイ（[#1558](https://github.com/rigortype/rigor/issues/1558)） | この実行では読み取らなかった、提供されたプロデューサーの入力への編集 |

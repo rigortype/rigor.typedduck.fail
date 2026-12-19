@@ -3,8 +3,8 @@ title: "特殊型"
 description: "rigortype/rigor docs/type-specification/special-types.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/type-specification/special-types.md"
 sourcePath: "docs/type-specification/special-types.md"
-sourceSha: "949f37f7c96ae799d10be17dccb2c2e9d2cae494e7649dfa132fbfbe269e9bae"
-sourceCommit: "6b7e150f81a6c5522247d3e508691f04cc042122"
+sourceSha: "41418897876625fb037062ef196f9f0baf122162fa2e496b9c8eb696d5ca2f86"
+sourceCommit: "0744d47e7e68ce87462faa1d56957d126ceb3c19"
 translationStatus: "translated"
 sidebar:
   order: 2050
@@ -48,6 +48,8 @@ untyped = Dynamic[top]
 - 値が漸進的（gradual）境界を越えたか、チェックされていない情報から来た
 - 現在の制御フロー解析がまだ静的ファセット`T`を証明できる
 
+したがって解析が取り下げたファクトはファセットとして保持されません。ADR-135のミュータブル値フロアは、保証できないコンテナ要素を`Dynamic[Integer]`ではなく`Dynamic[top]`として残します: ディスパッチとオーバーロード選択はそのファセットを読み取るため、そこに保持されたファセットが取り下げられたクラスをあらゆる派生値を通じて保証してしまっていたためです（[#4016](https://github.com/rigortype/rigor/issues/4016)）。シングルトンが開かれた値の結果は依然としてファセットを保持しており、未解決のバグです（[#4017](https://github.com/rigortype/rigor/issues/4017)）。
+
 `Dynamic[T]`は**表面RBS構文ではなく**、通常のユーザーが著作する型として受け付けてはなりません（MUST NOT）。これは実装形式です。完全な代数（ジョイン、積、差、ジェネリックスロット保持）は[value-lattice.md](../value-lattice/)にあります。
 
 ### サブタイピング対一貫性
@@ -88,11 +90,11 @@ Rigorは診断のために動的由来のソースを区別すべきです（SHO
 RBSは多くの型システム目的で`void`、`boolish`、`top`を同等に扱います。Rigorは値の使用を診断できるように内部で`void`を区別して保持します:
 
 ```ruby
-result = puts("hello")
-# `puts` は void を返す; 値に代入したりメソッドを送ることは疑わしい。
+result = VoidBox.new.log("hello")
+# `VoidBox#log` は `(String) -> void` と宣言されている; 値への代入やメソッド送信は疑わしい。
 ```
 
-（コアRBSは現在`puts`を`-> void`ではなく`-> nil`として宣言しています; [#3926](https://github.com/rigortype/rigor/issues/3926)を参照してください。）
+（本セクションの旧ドラフトで値コンテキストの例だった`Kernel#puts`は、RBSコアで`-> nil`と宣言されているため`nil`と推論され、この診断は決して発火しません。このルールのトリガーは、作者が`-> void`と書いたメソッドです。）
 
 ### 規則
 

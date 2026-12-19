@@ -3,8 +3,8 @@ title: "ADR-58 — インスタンス変数のフィールド型付け: 宣言�
 description: "rigortype/rigor docs/adr/58-ivar-field-typing.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/adr/58-ivar-field-typing.md"
 sourcePath: "docs/adr/58-ivar-field-typing.md"
-sourceSha: "a1094d909a7fed7c6dbad6e1a81b5ea29843f04fa645cecdc6612a546612bb04"
-sourceCommit: "6b7e150f81a6c5522247d3e508691f04cc042122"
+sourceSha: "d33bde46f2034bb68d49371240be9eb2023d86f3f16a3afb9a0143edcb935d42"
+sourceCommit: "0744d47e7e68ce87462faa1d56957d126ceb3c19"
 sourceDate: "2026-12-11T09:37:50+09:00"
 translationStatus: "translated"
 sidebar:
@@ -428,6 +428,24 @@ ADR-5の下で受け入れられた損失: 別ファイルまたは祖先にお�
 - センサスが既に収集している要素の証拠は変更されない: シードは他のすべての書き込みと合流し、同一クラスの`<<`は以前と同様に依然としてエントリーを拡大する。
 
 受け入れられた損失: 実際に空のまま留まるスロットは、もはやそのシードから`empty?`や`size > 0`を畳み込まない。ただし`[].freeze`や`{}.freeze`定数は除外される（裸の表記のみがカウントされるため）。対象外: `[].freeze.dup`およびネストした多重代入ターゲット（`(@a, @b), @c = [[], ""], {}`）は引き続き畳み込まれる。
+
+### 修正条項、2026-12-17 ── WD3の確定代入はコンストラクタ書き込みである（#4011）
+
+**ステータス: accepted（批准待ち）**。
+
+Issue #4011は、Wößらによる「An Object Storage Model for the Truffle Language Implementation Framework」（PPPJ 2014）に倣って構築パスごとにivarを型付けすることで、正しいコードが持つ宣言由来の`nil`または`Dynamic`を解消できるかを問うた。センサス（[`docs/notes/20261217-ivar-construction-path-census.md`](../../notes/20261217-ivar-construction-path-census/)）はその軸自体については「いいえ」と答えている。コーパス上で`def`内にivarを書き込むすべてのクラスは`initialize`を通じてインスタンスを構築している: 自身に対して`allocate`を呼ぶ特異メソッドを持つクラスはなく、`new`を呼ぶファクトリーは別のレシーバーをミューテーションする前に`initialize`を実行するため（これについてはWD2がすでに読み取りを辞退している）。`nil`を運ぶ読み取りは`self`上の`@x`読み取りであり、その構築パスをメソッドは知ることができないため、レシーバーのパスを追跡しても何も得られない。パスごとの軸はヌル結果として記録される。
+
+センサスはその代わりにWD3のギャップを発見した。`initialize`が無条件の同一クラス呼び出しを通じてivarを確定代入するというWD3の証明は、冒頭の`@x = nil`を落とす`dead_transient_nil_writes`によってのみ読み取られていた。書き込み前読み取り（read-before-write）ゲートは`initialize`の直接の書き込みターゲットだけからコンストラクタ書き込みを取得していたため、`def reset = @n = 0`と並んだ`def initialize = reset`は兄弟メソッドで`0?`と読まれていた一方、`def initialize = @n = 0`は`0`と読まれていた。
+
+決定: `initialize`本体全体にわたるWD3のサフィックス解析が成り立つivarは、直接の書き込みと同様に`init_writes`に加わる（`ScopeIndexer::CtorCallCredit`、ウォーク後にファイルごとに1回実行）。WD3の制限はそのまま引き継がれる: 条件付きまたはブロックでラップされた呼び出し、非`self`レシーバー、呼び出しより前に抜けうる`return`、ivarを未設定のままにするか`nil`を書き込む呼び出し先、および委譲のみを行う呼び出し先はクレジットされない。クレジットは書き込み前読み取りの`nil`のみを取り除く。他の箇所の明示的な`@x = nil`、ガード付き書き込みの`nil`、およびチェインの結合は維持される。プラグインが宣言したイニシャライザはこの方法ではクレジットされない。
+
+クレジットされた呼び出しは直接の書き込みと1点で異なる: ivarがまだ`nil`である間にコードを実行する点である。よくあるリセットメソッドは古い値を先に読み取り（`def reset = (log(@count) if @count; @count = 0)`）、`initialize`からの最初の呼び出しは`nil`を見る。そのため、構築時のコードが先にivarを読み取りうる箇所、またはdefテーブルが示すコードではない可能性のある箇所では、クレジットが差し控えられる: 代入を行うものまでの`initialize`のステートメント、またはそれらのステートメントが到達する同一クラスメソッド（代入を行う呼び出し先を含む）であって書き込み前にivarを読み取るもの。オブジェクト上で`super`、`yield`、またはリフレクティブ呼び出しを実行し、`self`を他に渡し、あるいはクラス自身のdefが応答しないメソッドを呼ぶそのようなコード。可能性のある`initialize`または呼び出し先（条件下にあるもの）。ファイルが`def`以外で再定義する到達済み名前（`alias_method`、`define_method`、`attr_*`、…）。そしてモジュール、あるいはファイルが自身のヘッダ以外のどこかで定数として名指すクラス（サブクラス、`Class.new(C)`、`C.class_eval`）またはモジュールをprependするクラス（テンプレートメソッドフック、たとえば`Unlimited < Base`における`def configure; end`が書き込みをスキップするため）。別ファイルのサブクラスは見えない。そのケースはWD3が一時nilの省略ですでに残しているとおりの扱いとなる。直接書き込みゲートも同じ構築時ギャップ（#4022、#4024）を持つが、この修正条項はそれを変更しない。
+
+それらの制限の範囲内で、クレジットは**直接のコンストラクタ書き込みとのパリティ**（2026-10-21の修正条項セット（#1154）の基準）に保たれる。`nil`を落とすことは、直接の書き込みがすでに得ている行を黙らせていたものを取り除く: 兄弟メソッドにおける`@n.nope`の`call.undefined-method`および`if @n`の`flow.always-truthy-condition`は、`initialize`内の`@n = 0`の後と同様に呼び出しを通じても報告されるようになる。新規の検出を一切許さなかったIssueの枠組みはこれには耐えない: シード`nil`は構成要素であると同時に抑止要因でもあるため、整合された規則は「行がこれ以上増えないこと」ではなくパリティである。
+
+計測結果（2026-12-17、`tool/ivar_nil_census.rb`および`tool/engine_diag_diff.rb`）: 26件のセンサスエントリーが書き込み前読み取りの`nil`を失う（CRuby `lib`で8件、Rigor自身の`lib`で18件; Redmine、Mastodon、アルゴリズムコーパスでは0件）。差分はCRuby `lib`、Redmine、Mastodon `app/models`、4つのアルゴリズムコーパス、およびRigor自身の`lib`のいずれでも行を変えない。WD3のステータスがパラメータ由来と呼んでいた2件のuri/ldap `def.return-type-mismatch`行は残る（`URI::LDAP#initialize`が代入する`parse_dn`の前に`super`を呼ぶためである）。
+
+未実施であり、需要なしには計画しないもの: `super`経由で到達したか継承された祖先の`initialize`、および別ファイルのコンストラクタは、チェイン結合が運ばない書き込みメソッドを記録するセンサス行を必要とする。インスタンスエントリーに合流するシングルトン側の書き込み（`def self.reset = @n = nil`がインスタンス`@n`を`1?`と読ませる）は別のギャップであり、#1958が追跡している。
 
 ## 却下／先送りした代替案
 

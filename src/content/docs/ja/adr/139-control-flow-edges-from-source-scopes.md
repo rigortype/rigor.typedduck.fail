@@ -3,8 +3,8 @@ title: "ADR-139 — 制御フローエッジは名前リストではなくソー
 description: "rigortype/rigor docs/adr/139-control-flow-edges-from-source-scopes.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/adr/139-control-flow-edges-from-source-scopes.md"
 sourcePath: "docs/adr/139-control-flow-edges-from-source-scopes.md"
-sourceSha: "1c0faa2c5cc7299b99a001a28de6a4f02496e46e0c2966e09652fab72247acd8"
-sourceCommit: "9925882bd9fa4292d50f45a0f856856c81db98b2"
+sourceSha: "05b20018bb7bb2838f052fffdf3f39e310679fe3de3e5c51660ddec49361eba4"
+sourceCommit: "0744d47e7e68ce87462faa1d56957d126ceb3c19"
 translationStatus: "translated"
 sidebar:
   order: 4139
@@ -35,7 +35,8 @@ Grounding:
 規則は次のとおりである。
 
 - **R1.**エッジのターゲットは`Scope`のすべてのフィールドにわたってそのソースから計算され、フィールドのクラスがその方法を決定する（WD1）。入口はソースの1つにすぎない。
-- **R2. raiseエッジ（`rescue`、`rescue`修飾子、`ensure`）は同一性またはフロアである**。束縛（binding）が生存するのは、到達したすべてのソースが同一のオブジェクトを保持する場合のみであり、それ以外は`Dynamic[top]`となる。一部のソースでのみ束縛されている名前も`Dynamic[top]`となり、未束縛にも`nil`にも決してならない。ファクト（fact）も同じ同一性テストで生存し、それ以外は破棄される。マークは`Scope#join`における自身の規則に従い、ソース全体にわたって畳み込まれる。#3773のロンダリング（launder）テーブルが着地すれば、そこに列挙されたマークについてはその規則が優先される。ソースはmay-raiseポイントのpre-scopeである（WD3）。
+- **R2. raiseエッジ（`rescue`、`rescue`修飾子、`ensure`）は同一性またはフロアである**。束縛（binding）が生存するのは、到達したすべてのソースが同一のオブジェクトを保持する場合のみであり、それ以外は`Dynamic[top]`となる。一部のソースでのみ束縛されている名前も`Dynamic[top]`となり、未束縛にも`nil`にも決してならない。ファクト（fact）も同じ同一性テストで生存し、それ以外は破棄される。定数は`Scope`内に束縛を持たないため、すべてのソースが依然としてそのナローイングが作られたときのガードレコードを保持している箇所でもナローイングが生存する（その場合、本体はそれをさらにナローイング（narrowing）しただけだからである）。マークは`Scope#join`における自身の規則に従い、ソース全体にわたって畳み込まれる。#3773のロンダリング（launder）テーブルが着地すれば、そこに列挙されたマークについてはその規則が優先される。ソースはmay-raiseポイントのpre-scopeである（WD3）。
+  1つの内容スキャンが同一性テストを補完する。オペランドにネストされた呼び出しはスコープにエフェクトを適用しないため（[#1257](https://github.com/rigortype/rigor/issues/1257)）、`work(fill!(xs), s)`はすべてのソースで`xs`を同一の`[]`のまま残す。テストを生き延び、かつそのオブジェクトを本体がミューテーションした可能性のあるローカル変数は、リテラルシェイプ（shape）ではなく内容フロア（`Array[Dynamic[top]]`）を読む。このスキャン（`ClauseContentFloor`）は#1257とともに削除される。
 - **R3. バックエッジおよび出口エッジは提案と検査（propose and check）である**。既存の不動点（fixpoint）とオーバーレイは提案者（proposer）として残る。すべてのフィールドにわたる単一の`closed?(target, sources)`が、提案が包含しないものをすべてフロアする。`BodyFixpoint`は最終パスの前にワイドニングを行うため、同じパス数でそのパスが検査になる（#1220）。アームエッジおよびjoinエッジは`Scope#join`の既存規則の下での前方マージであり、これらにも`closed?`が適用される。
 - **R4. ゲート**（§「ゲート」）: フィールド行テーブル、ノードクラスエッジテーブル、生成されたエッジマトリクス、specモード監査、名前リストの排除を維持するラチェット（ratchet）、および各スライス（slice）での診断・型付けセンサス・アロケーションA/B計測。
 
@@ -134,8 +135,8 @@ raiseソースはmay-raise*ポイント*が部分式粒度で開始するとき�
 |---|---|
 | E0 | 本ADR、読み手なしのフィールド行テーブル（EG1）およびノードクラスエッジテーブル（EG2）、現在の答えでピン留めされたエッジマトリクス（EG3） |
 | E1 | raiseポイントレコーダー: 各may-raiseポイントのpre-scope、オペランド書き込み（レコーダーがステートメントより細かくなるまでWD3に従いフロア）、即時ブロック本体 |
-| E2 | R2の下でのrescueおよびrescue修飾子、`ClauseWidening`と`clause_fact_scope`を削除。WD3の`work(x = "s", Integer(s))`の例は退行禁止フィクスチャとする（節はmasterと同様に`x`を`Dynamic[top]`として読み取る） |
-| E3 | R2の下でのensure（raiseパスおよびジャンプパス）。`x = nil; begin; x = 1; return; ensure; x.succ; end`を退行禁止フィクスチャとする |
+| E2 | ステートメントレベルにおけるR2の下でのrescueおよびrescue修飾子（`Scope#at_raise_edge`）（オペランド位置は#4037で続く）、`clause_fact_scope`を削除し、`ClauseWidening`の内容半分をR2が#1257の修正まで保持する補完である`ClauseContentFloor`へ縮小。WD3の`work(x = "s", Integer(s))`の例は退行禁止フィクスチャとする（節はmasterと同様に`x`を`Dynamic[top]`として読み取る） |
+| E3 | R2の下でのensure（raiseパスおよびジャンプパス）。このエッジのみが依然として読み取っていた`#ensure_writes`、`#clause_writes`、および`#widen_clause_entry`を削除し、#4037がオペランド位置の節をそこから型付けしなくなった時点で`ClauseWidening`も削除する。`x = nil; begin; x = 1; return; ensure; x.succ; end`を退行禁止フィクスチャとする |
 | E4 | `closed?`、R3の下での`while`/`until`（パス数を計測） |
 | E5 | `for`、`loop do`、`loop do`の`StopIteration`ソースがもたらす精度コストを計測（WD4） |
 | E6 | `retry`、retryワイドニングは検査付き提案者として残す |
@@ -154,7 +155,7 @@ raiseソースはmay-raise*ポイント*が部分式粒度で開始するとき�
 ## 結果
 
 - プラス面: 57個の陳腐化セルがIssueごとの個別修正ではなく1つの規則に収束し、各スライスの着地に伴って書き込みスキャン、種別ごとのretryテーブル、および名前ごとのオーバーレイが削除される。R2のプロトタイプは#2064の2件の偽陽性と#1464の陳腐化したグローバル変数を取り除き、実行した5つのコーパスに診断行を1つも追加しなかった。
-- マイナス面: R2は本体がナローイングのみを行うローカル変数について、rescue節内では現在のスキャンより精度が低く、`begin`の後ろでは真陽性を黙らせることがある（`r = nil; begin; r = fetch; rescue; warn; end; r.x`）。プロトタイプでは、masterが`String`と読み取るところで#2493の`buf`を節内で`Dynamic[top]`と読み取る。E2でこれを裁定する。
+- マイナス面: R2は本体がナローイングのみを行うローカル変数について、rescue節内では現在のスキャンより精度が低く、`begin`の後ろでは真陽性を黙らせることがある（`r = nil; begin; r = fetch; rescue; warn; end; r.x`）。プロトタイプでは、masterが`String`と読み取るところで#2493の`buf`を節内で`Dynamic[top]`と読み取る。E2はこれを受け入れる。
 - 引き継ぎ事項: `Scope`の外に保持される状態（#2798）は本規則の対象外である。不動点収束（#1260、#2678）は本規則によって変わらない。
 
 ## 他のADRとの関係

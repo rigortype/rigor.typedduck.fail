@@ -3,8 +3,8 @@ title: "インポートされた組み込み型"
 description: "rigortype/rigor docs/type-specification/imported-built-in-types.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/type-specification/imported-built-in-types.md"
 sourcePath: "docs/type-specification/imported-built-in-types.md"
-sourceSha: "2dbe5d4c078ffa6b37c6b337aaa95d4d492f811e00a59845cb8a741b32576c08"
-sourceCommit: "74338dab0b5ab27a5e171392930e4e8e5c031bfc"
+sourceSha: "474e07a96ffa30be5c8047b5adef199c7a263664e1e25655c4e63b4e1132577e"
+sourceCommit: "0744d47e7e68ce87462faa1d56957d126ceb3c19"
 sourceDate: "2026-11-12T07:26:48+09:00"
 translationStatus: "translated"
 sidebar:
@@ -66,7 +66,7 @@ RigorはPHPStan、TypeScript、Pythonタイピングから、明確なRubyの意
 
 引数なし、またはリテラル引数`10`を持つ`Integer#to_s`（および同一の値を印字する`#inspect`）は、符号に関係なくすべての`Integer`に対して`decimal-int-string`となります —— 述語の先頭の`-?`はすでに符号付き文法に及んでいるため、非有界な`Integer`レシーバーは、有界な`IntegerRange`レシーバーが依然として必要とするような符号の証明を必要としません。他のいかなる基数も、それが異なるリテラルであれ静的に不明な値であれ、`non-empty-string`にのみなります: `to_s(base)`が`""`を返すことは決してありませんが、非10進基数の数字はRigorが名指しするいかなるリファインメントも帯びていません（`255.to_s(16)`は`"ff"`であり、`hex-int-string`が期待する`0xff`リテラルではありません）。これは有界で証明可能に非負な`IntegerRange`レシーバーに対しても同様に成り立ちます: 基数10は依然として`decimal-int-string`に達しますが（符号の証明は不要 —— すべてのメンバーが`>= 0`）、基数8または16は`non-empty-string`に達し、決して`octal-int-string` / `hex-int-string`には達しません —— `to_s(base)`はそれらの述語が要求するプレフィックスを出力しないためです（[#1004](https://github.com/rigortype/rigor/issues/1004)）。
 
-正規表現ソース認識器（[`lib/rigor/builtins/regex_refinement.rb`](https://github.com/rigortype/rigor/blob/master/lib/rigor/builtins/regex_refinement.rb)）は、マッチしたキャプチャを同じように絞り込みます: 16進数字クラス本体（`\h+`、`[0-9a-fA-F]+`、`[0-9a-f]+`、`[0-9A-F]+`）または8進数字クラス本体（`[0-7]+`）はプレフィックスのない文字列（`"ff"`、`"17"`）にマッチするため、`non-empty-string`にマップされます —— `+` / 有界な`{n,}`（n >= 1）量化子が、そのマッチが構造的に保証する唯一の性質です。まったく同じ理由から、`hex-int-string` / `octal-int-string`にマップしてはなりません（MUST NOT）。
+正規表現ソース認識器（[`lib/rigor/builtins/regex_refinement.rb`](https://github.com/rigortype/rigor/blob/master/lib/rigor/builtins/regex_refinement.rb)）は、マッチしたキャプチャを同じように絞り込みます: 16進数字クラス本体（`\h+`、`[0-9a-fA-F]+`、`[0-9a-f]+`、`[0-9A-F]+`）または8進数字クラス本体（`[0-7]+`）はプレフィックスのない文字列（`"ff"`、`"17"`）にマッチするため、`non-empty-string`にマップされます —— `+` / 有界な`{n,}`（n >= 1）量化子が、そのマッチが構造的に保証する唯一の性質です。まったく同じ理由から、`hex-int-string` / `octal-int-string`にマップしてはなりません（MUST NOT）。POSIX数字クラス本体（`[[:digit:]]+`）も同様に`non-empty-string`にマップされ、決して`numeric-string`にはなりません: Onigmoの`[[:digit:]]`はUnicodeの10進数字（全角`１２３`）にもマッチしますが、`numeric-string`の述語はこれを拒否するためです（[#3084](https://github.com/rigortype/rigor/issues/3084)）。
 
 非整数数値リファインメントには別のルールがあります:
 

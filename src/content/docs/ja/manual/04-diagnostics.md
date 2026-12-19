@@ -3,9 +3,9 @@ title: "診断"
 description: "rigortype/rigor docs/manual/04-diagnostics.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/manual/04-diagnostics.md"
 sourcePath: "docs/manual/04-diagnostics.md"
-sourceSha: "9a2fbf5e03453adf9654d24813fb9b12c7396cae5a836f63829784ea9cbc59b2"
-sourceCommit: "6b7e150f81a6c5522247d3e508691f04cc042122"
-sourceDate: "2026-11-08T10:09:17+09:00"
+sourceSha: "c07d8180e8f6fe2f3d09a2d56f2cec3c5651dd547e38bbb5c8415f4f36ecfac8"
+sourceCommit: "0744d47e7e68ce87462faa1d56957d126ceb3c19"
+sourceDate: "2026-12-13T16:53:15+09:00"
 translationStatus: "translated"
 sidebar:
   order: 9004
@@ -60,7 +60,7 @@ app/user.rb:11:3: error: undefined method `lenght' for "hello" [call.undefined-m
 | <a id="rule-flow-dead-assignment"></a>`flow.dead-assignment` | ローカル変数が同じメソッド内で書かれるが読まれない。 | medium |
 | <a id="rule-flow-unreachable-clause"></a>`flow.unreachable-clause` | `case`/`when`または`case`/`in`の節が静的に到達不能。すなわちその対象の型がパターンと素であるか、先行する節がすでに対象を網羅している。 | medium |
 | <a id="rule-flow-duplicate-hash-key"></a>`flow.duplicate-hash-key` | Hashリテラルがリテラルキー（シンボル、素の文字列、整数、浮動小数点数、`true`/`false`/`nil`）を繰り返す。実行時には最後のエントリーが先行するものを静かに上書きする。リテラルキーのみが対象。シンボルと文字列、`1`と`1.0`は衝突せず、補間・定数・計算されたキーは決して比較されない。2つの同一リテラルキーの間に`**splat`があってもそのペアは救済されない。 | high |
-| <a id="rule-flow-return-in-ensure"></a>`flow.return-in-ensure` | `ensure`節内の明示的な`return`。メソッドの実行中の戻り値を上書きし、実行中の例外を静かに握りつぶす。`ensure`内のネストした`def`、ラムダ、またはメソッド定義ブロック（任意のレシーバーに対する`define_method` / `define_singleton_method`、およびリテラル名を伴う`send(:define_method, …)`も同様）内の`return`は発火しない（それは内側のフレームを抜けるだけ）。 | high |
+| <a id="rule-flow-return-in-ensure"></a>`flow.return-in-ensure` | `ensure`節内の明示的な`return`。メソッドの実行中の戻り値を上書きし、実行中の例外を静かに握りつぶす。`ensure`内のネストした`def`、ラムダ（`self.lambda`、`Kernel.lambda`、および任意のレシーバーに対するリテラル名を伴う`send(:lambda, …)` / `__send__(:lambda, …)`も同様）、またはメソッド定義ブロック（任意のレシーバーに対する`define_method` / `define_singleton_method`、およびリテラル名を伴う`send(:define_method, …)`も同様）内の`return`は発火しない（それは内側のフレームを抜けるだけ）。 | high |
 | <a id="rule-flow-shadowed-rescue-clause"></a>`flow.shadowed-rescue-clause` | 同じチェーンの先行する節が、この節の挙げるすべての例外クラスのスーパークラス（または同一クラス）をすでに捕捉するため、この`rescue`節が決して実行されない。 | high |
 | <a id="rule-def-return-type-mismatch"></a>`def.return-type-mismatch` | メソッドボディの結果が宣言されたRBSの戻り値型に違反する。 | medium |
 | <a id="rule-def-ivar-write-mismatch"></a>`def.ivar-write-mismatch` | そのRBS宣言（`@x: T`または`attr_*`メンバー）が両方の書き込みを許容している場合を除き、インスタンス変数が最初の書き込みと異なる型で書かれる。`self`が証明可能に別のオブジェクトであるブロック内での書き込み（`Other.new.instance_eval { @x = 1 }`、`Class.new { … }`、`X.class_eval { … }`、`class << obj`本体）は、そのオブジェクトの変数を設定するため、比較されません。`rigor-actionpack`または`rigor-actionmailer`が読み込まれている場合、Railsはインスタンスごとに1つのアクションを実行するため、コントローラーまたはメーラーの異なる2つのアクションでの書き込みは比較されません。privateやprotectedのヘルパー、`initialize`、または同一アクション内での書き込みは引き続き比較され、同一ファイル内のマクロが指定するコールバック対象や`helper_method`での書き込みも同様です。別ファイルまたはConcern内のマクロからのみ指定されているpublicメソッドや、ラムダコールバックを通じて到達するpublicメソッドはアクションとして扱われ、別のアクションが呼び出すアクションも同様です。 | high |

@@ -3,9 +3,9 @@ title: "リサーチ・サーベイノート"
 description: "rigortype/rigor docs/notes/README.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/notes/README.md"
 sourcePath: "docs/notes/README.md"
-sourceSha: "3c5047927096c4094a4a5f00754ae122923b7742ea05fee848b74f44f6110fb6"
-sourceCommit: "386dbefb78394afe8be1bc8af033dce7b64106ba"
-sourceDate: "2026-12-02T10:21:14+09:00"
+sourceSha: "d4fdcc207f9397c1009da73244543c75a12a6386005d9b56b28d791441431879"
+sourceCommit: "0744d47e7e68ce87462faa1d56957d126ceb3c19"
+sourceDate: "2026-12-17T01:34:45+09:00"
 translationStatus: "translated"
 sidebar:
   order: 6000
@@ -115,6 +115,9 @@ sidebar:
 | 2026-06-01 | [「型システムポエム」（myuon） — Rigor観点考察](20260601-type-system-poem-rigor-review/) |
 | 2026-06-04 | [Elixir v1.20の漸進的集合論型システム — Rigor観点考察](20260604-elixir-v120-type-system-rigor-review/) |
 | 2026-07-12 | [Ren et al. 2013「The Ruby Type Checker（rtc）」— Rigor観点考察](20260712-ren-2013-ruby-type-checker-rigor-review/) |
+| 2026-12-16 | [ZRuby（tenderlove/zruby）の仕様と参照論文 — Rigor型付けへの示唆](20261216-zruby-spec-and-papers-survey/) |
+| 2026-12-17 | [TypeGuessrのメソッド集合推論と、ユーザーメソッドへのmust-raise呼び出しに対するシャドウプローブ](20261217-type-guessr-and-must-reach-param-calls/) |
+| 2026-12-17 | [ivar構築経路センサス（#4011） — 経路別型付けのnull結果と、read-before-writeゲートに対するWD3のクレジット](20261217-ivar-construction-path-census/) |
 
 ## インフラストラクチャ・upstream
 

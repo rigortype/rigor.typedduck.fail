@@ -3,8 +3,8 @@ title: "ADR-67 — パラメータ型推論（M3フロンティア）: 呼び出
 description: "rigortype/rigor の docs/adr/67-parameter-type-inference.md から取り込み。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/adr/67-parameter-type-inference.md"
 sourcePath: "docs/adr/67-parameter-type-inference.md"
-sourceSha: "0d7a5cda123b8d6caa5e98f024000358d418d7b99f072a095cd78113f04cb154"
-sourceCommit: "56b1b2e9fc99c4ddb90fb741f2885c63bbf5a5b4"
+sourceSha: "375f2d1b4dcaa6452b5cb1c4b9720f22b3955580405cc752120c9d51646b043c"
+sourceCommit: "0744d47e7e68ce87462faa1d56957d126ceb3c19"
 translationStatus: "translated"
 sidebar:
   order: 4067
@@ -60,6 +60,8 @@ RBSシグネチャを持たないメソッド／コンストラクタのパラ�
 | 調査の「M3 EXCUSED、追求しない」を維持 | **保護レンズについては置き換え** — *精度*を理由にexcusedされた（リーフスクリプト、呼び出しサイトなし）。保護パイロット＋呼び出しサイトを持つ実アプリがそれを再開させる。 |
 | TypeProf完全版の全プログラム抽象解釈器を既定にする | **延期** — Rigorはファイル単位／インクリメンタルである（ADR-46）。呼び出しサイトパスは予算ゲート付き（WD3/WD5）であって、既定の全プログラムワークリストではない。 |
 | [ADR-58](../58-ivar-field-typing/)の精度が存在する前にパラメータを推論する | **該当なし — すでに満たされている** — ADR-58の具体的書き込みインスタンス変数型付けは実現済みなので、`@x = param`へ供給される推論済みパラメータは読み取りを即座に鋭くする。 |
+| 本体内のメソッド集合から名前的型を推測する（TypeGuessr流: `x.upcase` → `String \| Symbol`） | **却下**（2026-12-17、[ノート](../../notes/20261217-type-guessr-and-must-reach-param-calls/)） — 実行時インデックスなしでは候補集合が定義者を取りこぼすため、単一の候補であっても誤りうる;表示されると閉世界を主張してしまい、本体ウォークではWD6bのガードが必要になり、呼び出し元では「推論されたパラメータを宣言済みとして扱う」行そのものになる。WD2の構造的下界とその再評価トリガーは影響を受けない。 |
+| 引数の型が欠いているメソッドを本体が必ず呼ぶユーザーメソッドへの呼び出しを報告する（`up(1)`） | **延期、計測済み**（2026-12-17、同ノート） — 8つのツリー（テストルートは未解析）にわたるシャドウプローブは2回発火し、いずれも上位型（supertype）引数に対する偽陽性であった。厳密なクラスの引数に限定すると1件も発火せず、63個のADR-62 type-swapミュータントのうち8個をキルした（すべて1つの`def`内）。ノートが列挙する条件（それを推論済みパラメータ型から分離する修正条項など）を満たしたときに再検討する。 |
 
 ## 再評価のトリガー
 

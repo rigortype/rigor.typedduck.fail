@@ -3,9 +3,9 @@ title: "Rigorの測定"
 description: "rigortype/rigor docs/agents/measurement.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/agents/measurement.md"
 sourcePath: "docs/agents/measurement.md"
-sourceSha: "01aa56aeb3c8d3494373787ff7c2566e28ccacca23fce5054ba0350341f4c626"
-sourceCommit: "093cd73e92101b3c6a1ade861ff46ef45dacbe1c"
-sourceDate: "2026-12-10T18:03:41+09:00"
+sourceSha: "d757a3ce7943254c21d9c126af4b025cc2aadbf15eafb296f660cdfa8a527277"
+sourceCommit: "0744d47e7e68ce87462faa1d56957d126ceb3c19"
+sourceDate: "2026-12-17T01:34:45+09:00"
 translationStatus: "translated"
 sidebar:
   order: 9050
@@ -57,6 +57,10 @@ worktreeから実行する場合は、その`vendor/bundle`が存在するよう
 
 `tool/typing_census.rb --base REV --head REV --corpus-dir DIR [--target PATH]... [--classes REGEX] [--json FILE]`は各エンジンを丸ごとアーカイブし、ユーザーメソッドのラング（`CallLadder::UserMethod.infer`、またはADR-116 WD12のスライスS6より前のエンジンでは`ExpressionTyper#try_user_method_inference`）にモジュールをprependした新規プロセス（`rigor check --no-cache --workers 0`）でそれぞれを実行して、baseが少なくとも1回型付けしheadが一度も型付けしなかった（class, method）ペアを、両側の型付けされた呼び出しと型付けされなかった呼び出しの合計とともに出力します。これはエンジンの独自のスコープから取得された、インスタンス型付けサイトに対するADR-119 WD7（f）の「`Dynamic`と答える読み取りのセンサス」です。重いジョブであるため、`bundle exec`で1回に1つずつ実行してください。
 
+## Ivar nilセンサス
+
+`tool/ivar_nil_census.rb [--json FILE] CORPUS_DIR TARGET...`は1つのプロセス内でこのチェックアウトのエンジンを実行し（`rigor check --no-cache --no-baseline --workers 0`）、クラスivarプレパスの上にモジュールをprependして、メソッドが書き込みの前に読み取る各クラスivarについて、read-before-writeゲートが`nil`を追加したか、コンストラクタ書き込みを採用したか、あるいは`initialize`からの同一クラス呼び出しに対するADR-58 WD3クレジットを採用したか（#4011）を出力します。同じファイルに対するPrismパスが、ivarを書き込む各クラスが定義する構築パス（`initialize`、`initialize_copy`、`allocate`または`new`を呼び出す特異メソッド）をカウントします。これは1つのエンジンを測定します;2つを比較するには`tool/engine_diag_diff.rb`を使用してください。重いジョブであるため、`bundle exec`で1回に1つずつ実行してください。2026-12-17の数値は[`20261217-ivar-construction-path-census.md`](../../notes/20261217-ivar-construction-path-census/)にあります。
+
 ## サーフェス書き込みセンサス
 
 `tool/surface_write_census.rb [--rows] [--json FILE] PROJECT_DIR...`は、チェックアウトのメソッドテーブルまたは祖先リストを書き込みうる箇所を、そのターゲットとペイロードについてテキストが述べる内容別にカウントします（[ADR-137](../../adr/137-surface-writes/)）。Prismでパースしエンジンを実行しないため、サーベイのチェックアウトをその場で読み取り、重いジョブではありません。「このチャンネルはどれほど一般的か」には答えますが、「Rigorは何を答えるか」には決して答えません: そのクラスはセンサス自身の粗い分類でありエンジンが記録する行ではなく、定数はプロジェクト自身の宣言に対するサフィックスで解決されます。`--rows`は上限なしで箇所を列挙します。
@@ -83,6 +87,7 @@ ADR-137の数値（7,227箇所、うち26箇所が8つのチェックアウト�
 
 スイート内における同じ失敗：修正を取り除いてもグリーンのままになるグリーンな例です。
 
+- **変異（mutation）で失敗するスペックであっても、価値あることを何もアサートしていない場合があります**。例外を送出しないことだけのチェック（`not_to raise_error`）、`status.success?`、および単独ファイルの`*_cold_load_spec.rb`による`require`のピン留めは、修正を取り除けば失敗するものの、述べられた振る舞い（残存する診断、推論された型、出力されたRBSなど）を未検証のまま残します。
 - **ゲートは読むのではなく、それが保護する対象を変異（mutate）させることで証明してください**。読むことでわかるのは著者が何を意図したかだけです。変異体はrspecがロードするツリー内に存在しなければなりません：`spec/spec_helper.rb`は自身の`../lib`を先頭に置くため、コピーした`lib`を変異させて別のチェックアウトからrspecを実行すると、元のコードがテストされてしまいます。
 - **例を生成するロード時の`Dir[]`は、1つも例を生成しないことがあり得ます**。そして例がゼロ個であれば失敗もゼロ個になります。`spec/docs/plugin_io_boundary_spec.rb`のように非空性（non-vacuity）を明示的にアサートしてください。余裕を持たせたフロア（20件中`>= 15`）は成長するコーパスにのみ適しています；静的なコーパスではどのファイルもグリーンになり得ます。
 - **同じ`Dir[]`が多すぎる例を生成することもあり、その場合ゲートはマシンごとに異なる結果を返します**。ゲートが対象とするコンテンツの横に無視された成果物を保持するツリーでは、globがそれらを取り込んでしまいます。#3213：`.pi/`に対するglobが`.pi/npm/node_modules/`から25ページを取り込み、そのうち5つにパッケージが出荷していないリンクが含まれていたため、piのインストールを実行したクローン上では`make docs-check`が失敗し、それなしでチェックアウトするCIではパスしました ── 著者のマシンではレッドだったコミットに対して、2回のレビューラウンドと完全なCI実行がグリーンになったのです。コーパスの**メンバーシップ**はインデックスから取得してください（`TrackedFiles.call`、`spec/support/tracked_files.rb`に`-z` / バイト単位の厳密さ / フック環境に関する根拠が記載されています）；コンテンツ自体は依然として作業ツリーから取得されるため、それがプッシュ前実行の目的を果たします。キャッチする価値のある未コミットの下書きも保持するツリーについては、次の箇条書きと#3214に、それと単に無視されたパスを除外することとの間の未決の選択肢が記されています。
