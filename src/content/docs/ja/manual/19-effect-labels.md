@@ -3,8 +3,8 @@ title: "エフェクトラベル — コードが何を「する」か"
 description: "rigortype/rigor docs/manual/19-effect-labels.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/manual/19-effect-labels.md"
 sourcePath: "docs/manual/19-effect-labels.md"
-sourceSha: "33a812e1b1bc3becd9c70fb9c5e76e7f30a6f129c6d5ced8738caaef8f01662e"
-sourceCommit: "093cd73e92101b3c6a1ade861ff46ef45dacbe1c"
+sourceSha: "973d706a49c73e5ae2945a0c03ba69370aef4b7cecb35bc2e1930776d8d300cb"
+sourceCommit: "39fb67d80b97d044312c47961a9985a312dd8eba"
 sourceDate: "2026-10-26T02:45:29+09:00"
 translationStatus: "translated"
 sidebar:
@@ -342,7 +342,7 @@ methods:
 
 ```yaml
 # .github/workflows/rigor.yml
-      - run: gem install rigortype -v 0.5.0
+      - run: gem install rigortype -v 0.5.1
       - run: rigor check
       - run: rigor effects check
 ```

@@ -3,8 +3,8 @@ title: "CLIコマンドリファレンス"
 description: "rigortype/rigor docs/manual/02-cli-reference.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/manual/02-cli-reference.md"
 sourcePath: "docs/manual/02-cli-reference.md"
-sourceSha: "7c1cb37a8aa2842b72bc8adf556a7e0d18fd846388cf12dffcbc2d9e78d3a10e"
-sourceCommit: "093cd73e92101b3c6a1ade861ff46ef45dacbe1c"
+sourceSha: "2fd78d8e6933d8a697b289eaff4bd9a7a147e3de772944494e1495ddf38340a1"
+sourceCommit: "39fb67d80b97d044312c47961a9985a312dd8eba"
 sourceDate: "2026-10-26T02:45:29+09:00"
 translationStatus: "translated"
 sidebar:
@@ -651,7 +651,9 @@ rigor unused [paths] --entry-point='lib/cli.rb'
 
 そもそも報告されるのはクラスとモジュールの定数だけです;値定数はファイルをまたいで解決されないので省かれます。
 
-参照は解析対象パスより広いファイル集合から収穫されます —— `.rake`タスク、`config/`、spec、プロジェクト自身の`sig/`はすべて参照として数えられます —— Rakeタスクからのみ使われる定数は死んでいないからです。
+参照は解析対象パスより広いファイル集合から収穫されます —— `.rake`タスク、`config/`、spec、プロジェクト自身の`sig/`はすべて参照として数えられます —— Rakeタスクや`bin/`スクリプトからのみ使われる定数は死んでいないからです。ここでいうRubyファイルとは、参照コーパスがRubyとして読み込むファイルです: 拡張子`.rb`、`.rake`、`.ru`、`.gemspec`、`.thor`、`.jbuilder`、`.builder`、`.rabl`、`.rbi`を持つもの、ファイル名`Rakefile`、`Gemfile`その他の`*file` DSL（`Guardfile`、`Capfile`、`Vagrantfile`、`Podfile`、…）、およびドットファイルを除き1行目がRubyのshebang（`#!/usr/bin/env ruby`）である拡張子を問わないその他のファイルが該当します。定数を名指しするシェルスクリプトは参照になりません。
+
+拡張子やファイル名による種別は設計上カウントされます: `.rbi`、`.builder`、`.jbuilder`、`.gemspec`、あるいは`*file` DSLでのみ名指しされるクラスも到達可能として維持されます。これはプロジェクト自身の`sig/`と同様、誤った候補を出すよりも死んだクラスの見逃し（偽陰性）の側へ倒すためです。
 
 `--format json`は同じデータを発します;`--limit=N`は印字されるリストを切り詰めます。`--incremental`は拒否されます: 到達可能性はプロジェクト全体のランに対してのみ健全だからです。
 

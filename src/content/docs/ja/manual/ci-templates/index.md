@@ -3,8 +3,8 @@ title: "CIセットアップテンプレート"
 description: "rigortype/rigor docs/manual/ci-templates/README.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/manual/ci-templates/README.md"
 sourcePath: "docs/manual/ci-templates/README.md"
-sourceSha: "e2f215800532b001a705e3256f3db7b18444b0ddb4a873a967eef2e31303bd0c"
-sourceCommit: "093cd73e92101b3c6a1ade861ff46ef45dacbe1c"
+sourceSha: "b5f2772c1d87743c9b758b97c4156a8074c1f2e69ad70999ef3f25889cab401b"
+sourceCommit: "39fb67d80b97d044312c47961a9985a312dd8eba"
 translationStatus: "translated"
 sidebar:
   order: 9000
@@ -33,7 +33,7 @@ GitHubテンプレートは**1つ**だけ選ぶ。**デフォルトはアノテ�
 ```sh
 # 1. Ruby 4.0 must be the active Ruby (rbenv/asdf/mise/container image).
 # 2. Install Rigor — kept out of your project's Gemfile (see ADR-27).
-gem install rigortype -v 0.5.0
+gem install rigortype -v 0.5.1
 # 3. Run it. Pick the format your platform renders, or plain text for logs.
 rigor check                           # human-readable, exit 1 on errors
 rigor check --format sarif      > rigor.sarif      # SARIF 2.1.0

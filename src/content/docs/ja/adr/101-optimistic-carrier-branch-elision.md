@@ -3,9 +3,9 @@ title: "ADR-101 — 分岐の削除は楽観的にnilフリーとされたキャ
 description: "rigortype/rigor docs/adr/101-optimistic-carrier-branch-elision.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/adr/101-optimistic-carrier-branch-elision.md"
 sourcePath: "docs/adr/101-optimistic-carrier-branch-elision.md"
-sourceSha: "51a48035438f1aaf2f860fc38af7381df3149926a8bc44a519cbaf95072ec428"
-sourceCommit: "0744d47e7e68ce87462faa1d56957d126ceb3c19"
-sourceDate: "2026-09-26T07:27:46+09:00"
+sourceSha: "a585d5a4a4718ba03af0f65f5fe0551445dbcfdcbca17524bf2451bd9b58b757"
+sourceCommit: "39fb67d80b97d044312c47961a9985a312dd8eba"
+sourceDate: "2026-12-17T06:03:36+09:00"
 translationStatus: "translated"
 sidebar:
   order: 4101
@@ -92,7 +92,7 @@ n.upcase                          # error: undefined method `upcase' for 1 —�
 
 1. *フォーム*。リゾルバはデフォルトのアームを持つ: 式は、その内部で評価されるあらゆるものと同様に不確か（doubtful）である。他のすべてのアームは、証明がある場合にのみ疑い（doubt）を落とす。これは#3773のスライスS2で着地し、下の段落が開いたままにしていたゲートを測定した: Rigorの`lib`と3つのサーベイターゲット上で`rigor sig-gen`の出力が変化しないこと、カバレッジラチェットがピンの範囲内であること、そしてMastodonやRedmineを含む36のターゲット上で診断行が追加も削除もされないこと。
 2. *判断*。単一の確実性ゲート: 判定は、疑いがない場合、またはミス時の答えが既知であり同じ判定を与える場合にのみ成立する。プログラムを型付けするリーダー（分岐の削除とその兄弟）は、ミス時の答えが未知である間の例外である: 値がキャリア（carrier）自体、読み取り、または制御フローを通じたコピーでありうる箇所でのみ辞退し、キャリアから計算された値の上ではその型の判定を保つ。そこでの辞退もまた1つの判定（もう一方のアームがプログラムへ型付けされること）であり、PR #3817のレビューではそれを、未改訂のエンジンが出さなかった正しいプログラムに対する22件の偽`call.possible-nil-receiver`報告として測定した。コピーのアームはそれが走るエッジの下で読まれるため、自身のキャリアがガードするコピー（`w = v ? v : "d"`）はコピーではない: falseyエッジがマークを保持する合流の後ろで読まれると、レビューの第2ラウンドが測定した11通りの綴りで死んだ`nil`アームを生かし続けていた。報告するリーダーはあらゆる疑いで辞退する（報告を差し控えるコストは再現率のみであるため）。これは#3773のスライスS3で`Inference::CertaintyGate`として着地した。S8までは、ミス時の答えは値位置の`case` / `when`によってのみ読み取られる。`else`のない網羅的な`case`はゲートの外に留まり、その型の判定を保つ（マークが依然としてミスしえない値に付いているためである）。
-3. *束縛*。書き込みは、必須キーワード付きの単一のバインダーを通じて右辺の疑いを束縛する。ナローイング（narrowing）は書き込みではない: 束縛のミス時の答えが既知であり同じナローイングに失敗しない限り、マークを保持する。
+3. *束縛*。書き込みは、必須キーワード付きの単一のバインダーを通じて右辺の疑いを束縛する。ナローイング（narrowing）は書き込みではない: 束縛のミス時の答えが既知であり同じナローイングに失敗しない限り、マークを保持する。ナローイングの半分は#3773のスライスS5で着地した。
 4. *ストア*。推論された戻り値メモエントリーは疑いを運び、呼び出しノード上にそれをリプレイする。呼び出しサイトごとに推論される呼び出し先は、引数の疑いでパラメータを束縛する。グローバル変数、定数、クラス変数のストアは同じissueの後続スライスに残される。
 
 束縛規則およびそのうちエンジンが実装しているものは、[`inference-engine.md`](../../internal-spec/inference-engine/) §「This exclusion binds every reader of the judgment」にある。そのテキストは、この日まで載っていた文「The derivation MUST stop there」を反転させる。

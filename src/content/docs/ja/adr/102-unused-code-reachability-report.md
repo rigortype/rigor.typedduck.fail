@@ -3,8 +3,8 @@ title: "ADR-102 — 未使用コードの到達可能性レポートは診断で
 description: "rigortype/rigor docs/adr/102-unused-code-reachability-report.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/adr/102-unused-code-reachability-report.md"
 sourcePath: "docs/adr/102-unused-code-reachability-report.md"
-sourceSha: "13c69a0c4902b5d182a55946531e324b7021bb528be0d16efdab422260286531"
-sourceCommit: "56b1b2e9fc99c4ddb90fb741f2885c63bbf5a5b4"
+sourceSha: "fd85a20fd26d8d9e779a2ca7f93eac3a499dc7b544d8cb7c3485912dadb4a7b1"
+sourceCommit: "39fb67d80b97d044312c47961a9985a312dd8eba"
 sourceDate: "2026-10-15T12:54:01+09:00"
 translationStatus: "translated"
 sidebar:
@@ -62,7 +62,7 @@ sidebar:
 
 Rigorが未参照であると*証明*できない定数はMUST判定不能として報告されなければならず、決して「unused」に畳み込んではならない。動的な構築（`constantize`・`const_get`・補間された名前）、YAML / ロケール内のデータとしてのクラス名、ERBテンプレートはすべて降格させる。[ADR-65](../65-diagnostic-evidence-tier-and-doc-url/)のエビデンスティアで階層化し、読み手が平坦なリストを読むのではなく確信度でソートできるようにする。
 
-補間された名前は、その探索がどこから始まるかと、そのリテラル先頭部分によって境界づけられる。`const_get`はそのレシーバーから始まり — レシーバーが暗黙の場合は囲む宣言から — `inherit = false`が渡されない限り、レシーバーのスーパークラスチェーンとミックスインおよびトップレベルからも始まる。`::`で終わらない先頭部分は名前の先頭であるため、`Migration`内部の`const_get("V#{version}")`はすべての`Migration::V*`を降格させる。最初にローカル変数で構築された名前は、その代入を通じて読み取られる。すべての補間された先頭部分をトップレベル名前空間として読み取るとGitLabの`Migration[2.2]`では何も降格されず、そのバージョンファミリー全体が偽の候補になっていた（[#1734](https://github.com/rigortype/rigor/issues/1734)）。
+補間された名前は、その探索がどこから始まるかと、そのリテラル先頭部分によって境界づけられる。`const_get`はそのレシーバーから始まり — レシーバーが暗黙の場合は囲む宣言から — `inherit = false`が渡されない限り、レシーバーのスーパークラスチェーンとミックスインおよびトップレベルからも始まる。`::`で終わらない先頭部分は名前の先頭であるため、`Migration`内部の`const_get("V#{version}")`はすべての`Migration::V*`を降格させる。最初にローカル変数で構築された名前は、その代入を通じて読み取られる。すべての補間された先頭部分をトップレベル名前空間として読み取るとGitLabの`Migration[2.2]`では何も降格されず、そのバージョンファミリー全体が偽の候補になっていた（[#1734](https://github.com/rigortype/rigor/issues/1734)）。リテラル先頭部分をまったく持たない`const_get`の名前はレシーバーのみによって境界づけられる: レシーバー配下のすべてと、`false`が渡されない限りそのスーパークラスチェーンとミックスイン配下のすべてを降格させる;メソッド内の`self`は、走査がそのメソッドを実行している対象として名指せる各サブクラス・インクルーダー（includer）・エクステンダー（extender）・プリペンダー（prepender）の配下にも到達する（[#4067](https://github.com/rigortype/rigor/issues/4067)）。走査が名指せないレシーバーがインクルード、エクステンド、またはプリペンドするモジュール（`[Host].each { |c| c.include(Finder) }`）は、それらを超えて何も汚染（taint）しない: 非有界な汚染はレポートを空にしてしまうからだ。`Object`上、または`constantize`内では、それは何も境界づけず、任意のレシーバーからトップレベルへのフォールスルー（モジュールでは`Object`経由、クラスでは祖先の中の`Object`経由）も追跡されない: すべてのトップレベル定数を降格させるとレポートが空になってしまうからだ。
 
 リテラルな`const_get`は同じ順序で探索される参照である。レシーバーがその名前を宣言しているとき、それが答えになる: トップレベルのみで解決すると、レシーバー自身の定数が偽の候補になり、死んだ同名のトップレベル定数が生き続けてしまう。レシーバーより先の読み取りは近似的である — 祖先を書かれたとおりに解決し、`extend`を数える — そのため、祖先を通じてのみ見つかる名前は、祖先になりうるすべてのスコープとトップレベルを保持する。走査が`self`を名指せない場所 — 任意のブロック内、`def Other.x`、`class << Other` — では、リテラルは囲む宣言とトップレベルの両方で読み取られる;部分的にしか解決しない定数レシーバーはトップレベルの読み取りを保持する（[#1761](https://github.com/rigortype/rigor/issues/1761)）。
 
