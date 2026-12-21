@@ -112,6 +112,7 @@ export default defineConfig({
         },
       ],
       customCss: ['./src/styles/custom.css', './src/styles/api-reference.css'],
+      routeMiddleware: './src/routeData.ts',
       components: {
         Head: './src/components/Head.astro',
         Footer: './src/components/Footer.astro',

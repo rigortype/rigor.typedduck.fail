@@ -9,6 +9,7 @@ sourceDate: "2026-10-10T06:01:32+09:00"
 translationStatus: "translated"
 sidebar:
   order: 1050
+  label: "リスコフの置換原則"
 ---
 
 **リスコフの置換原則（Liskov Substitution Principle、LSP）**（ある型が別の型を置換するとは何を*意味する*かについての古典的な言明）と、Rigorの設計とを橋渡しするページである。このページの主張は小さく、そして一度見えてしまえば見なかったことにしにくい:

@@ -8,6 +8,7 @@ sourceCommit: "fd06f38be0d3753f2d564401769ccc1805a45b3e"
 translationStatus: "translated"
 sidebar:
   order: 1050
+  label: "プロトコル、インターフェース、構造的型付け"
 ---
 
 Pythonから来た読者にとって、「protocol」は一つの特定の意味を持ちます。すなわち`typing.Protocol`、PEP 544の**構造的型付け**（structural typing）です。クラスは*適切なメソッドを持っていること*によってプロトコルを満たし、継承は不要です。これは「静的なダックタイピング（duck typing）」であり、Python型付けユーザーが真っ先に手を伸ばすものの一つです。

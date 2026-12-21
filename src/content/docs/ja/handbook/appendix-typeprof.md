@@ -8,6 +8,7 @@ sourceCommit: "2d0ffe6f38d01cfd850527c57987b27487b414d4"
 translationStatus: "translated"
 sidebar:
   order: 1050
+  label: "TypeProfから来た場合"
 ---
 
 [TypeProf](https://github.com/ruby/typeprof)はRubyの公式な型*推論*ツールだ。Rubyコア内でメンテナンスされている型レベルの抽象インタープリタであり、アノテートされていない`.rb`ファイルを読んで推論した型を教えてくれる。TypeProfを使ったことがある場合、最も重要なことは**RigorとTypeProfがTypeProfの目玉となる約束を共有している**ということ。どちらもまず`.rbs`を書くことを要求しない。Steepの付録が「両者とも同じRBSを消費する」で始まるのに対し、こちらはその逆：両者ともプレーンなRubyから型情報を*生成する*で始まる。興味深い違いは、*どのように*推論するか、そして*結果をどう扱うか*にある。
