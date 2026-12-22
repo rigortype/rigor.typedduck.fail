@@ -3,412 +3,223 @@ title: "マクロ／DSL展開基板"
 description: "rigortype/rigor docs/internal-spec/macro-substrate.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/internal-spec/macro-substrate.md"
 sourcePath: "docs/internal-spec/macro-substrate.md"
-sourceSha: "3ee48f835f6493ca75d968f5be4c9e1005465f817c8791ef4776cda1a8edd99c"
-sourceCommit: "543cb31f361057b3e6021301e40b3d9dc7eb2f63"
-sourceDate: "2026-10-22T14:26:09+09:00"
+sourceSha: "0e3a026c65cbe8b953978bb744145b0e7f4eee013da63d5e9ef5b3eaaae18134"
+sourceCommit: "0956dfc9b5afc57c839a1dbdbc6346b4f5fe16ed"
+sourceDate: "2026-12-23T01:31:26+09:00"
 translationStatus: "translated"
 sidebar:
   order: 3050
 ---
 
-**マクロサーフェス**（macro substrate、マクロ基盤）は、メタプログラミング
-ライブラリが利用者に公開する呼び出し形状をRigorに教えるために、プラグイン
-作者が宣言するプラグインマニフェストの値オブジェクト群である。エンジンが
-ソースを読むだけでは見えない`define_method` / `class_eval` / `const_missing`
-パターンを指す。これは[ADR-16](../../adr/16-macro-expansion/)（4ティア）で
-導入され、[ADR-18](../../adr/18-substrate-per-call-site-return-type/)（呼び出し
-箇所ごとの戻り値型）と
-[ADR-36](../../adr/36-mangrove-enum-nested-class-emission/)（ネストクラスの
-発行）で拡張された。
+**マクロ基板（macro substrate）**は、静的ソースだけでは見えないメタプログラミングライブラリが公開する呼び出し形状（`define_method`、`class_eval`、`const_missing`、enum DSL）をRigorに教えるプラグインマニフェストの値オブジェクト群です（[ADR-16](../../adr/16-macro-expansion/)、[ADR-18](../../adr/18-substrate-per-call-site-return-type/)、[ADR-36](../../adr/36-mangrove-enum-nested-class-emission/)）。
 
-本ドキュメントは**プラグイン作者向けの値オブジェクト形状**を規定する。
-すなわち、フィールド、その型、検証、そして各エントリーが満たす同一性／
-不変性の契約（contract）である。これらの形状は、プラグインgemが基づいて
-記述される永続的な契約である。エンジン側での消費 ── ディスパッチャーの
-合成メソッドティアと`Environment#synthetic_method_index` ──
-は[`inference-engine.md`](../inference-engine/)が規範的に定める
-（ディスパッチャーのティア順序＋`Environment`のクエリサーフェス）。
-floor/ceiling配信ポリシーとティアごとの根拠はADRにある。
+本ドキュメントは**プラグイン作者向けの値オブジェクト形状**（フィールド、型、検証、および同一性／不変性契約）を規定します。エンジン側の消費（ディスパッチャーの合成メソッドティアと`Environment#synthetic_method_index`）は[`inference-engine.md`](../inference-engine/)で規範的に定義されています。
 
-4つのクラスはすべて`Rigor::Plugin::Macro`名前空間
-（`lib/rigor/plugin/macro/`）の下にあり、[`plugin.md`](../plugin/#rigorpluginmanifest)
-で文書化された対応する`Manifest`スロットを通じて宣言される。
-`block_as_methods:`、`heredoc_templates:`、`trait_registries:`、
-`nested_class_templates:`。ティアDは**テンプレート単位**（[#392](https://github.com/rigortype/rigor/issues/392)）として需要に応じて復帰した;その値オブジェクトは`Rigor::Plugin::TemplateUnit`（`lib/rigor/plugin/template_unit.rb`）であり、その宣言が呼び出し形状ではなくコンパイルされたソースである唯一のティアであるため、上記の4つと並べるのではなく後述の「テンプレート単位」で規定される。
+4つの呼び出し形状クラスは`Rigor::Plugin::Macro`（`lib/rigor/plugin/macro/`）配下にあり、[`Manifest`](../plugin/#rigorpluginmanifest)スロット（`block_as_methods:`、`heredoc_templates:`、`trait_registries:`、`nested_class_templates:`）を通じて宣言されます。需要ゲート型のティアD（**テンプレート単位**、`#392`）は`Rigor::Plugin::TemplateUnit`（`lib/rigor/plugin/template_unit.rb`）を使用し、[テンプレート単位](#テンプレート単位--templateunit-template_globs--template_units_for_file-392)で規定されます。
 
 ## 共通の値オブジェクト契約
 
-すべてのマクロ値オブジェクトは、同じ同一性および不変性の規則をMUST満たす
-（残りのプラグイン契約キャリア（carrier）と一貫している）。
+すべてのマクロ値オブジェクトは以下を満たさなければなりません（MUST）:
 
-- **構築時にフリーズ**。すべてのフィールドは`#initialize`内でdup-freeze
-  され、インスタンス自体もフリーズされる。構築後`Ractor.shareable?`は
-  trueをMUST返す（ADR-15 Phase 1）。これにより、実体化されたプラグインは
-  fork/Ractor境界を越えてサーフェス宣言を運ぶ。
-- **構築時に検証**。各フィールドは`#initialize`内でチェックされる。
-  不正な宣言は、スキャン時に黙って失敗するのではなく、マニフェスト
-  ビルド時（ロード時）に`ArgumentError`をMUST送出する。`Manifest`
-  スロットは、すべてのエントリーが期待されるクラスのインスタンスであることを
-  再検証する。
-- **値による同一性**。`#==` / `#eql?` / `#hash`はフィールド値によって
-  比較する（ほとんどは正準的な`#to_h`を介する）ため、構造的に等しい2つの
-  宣言は交換可能である。
-- **`#to_h`はキャッシュキーへとラウンドトリップする**。すべてのクラスは
-  文字列キーの`#to_h`を公開する。マニフェストはそれを`Manifest#to_h`に
-  畳み込み、これはキャッシュキーとして安定している。プラグイン作者は、
-  エンジン統合が先送りされている場合（後述の_実装状況_を参照）でも、
-  今日どのティアでもMAY宣言できる。宣言はラウンドトリップし、対応する
-  `Manifest`リーダーで公開され、エンジンスライス（slice）が着地したときに
-  前方互換となる。
-- **`receiver_constraint`のマッチング**。すべてのティアが
-  `receiver_constraint`を運ぶ。呼び出しの字句的レシーバー
-  クラスがその完全修飾名と**等しいか、それを継承している**ときにエントリーが
-  発火し、`Environment#class_ordering`を通じてマッチされる。`Singleton[X]`
-  レシーバー（クラスレベルDSL呼び出し）については、マッチは
-  `extend`エッジも参照する: `X`のシングルトン上の呼び出しに応答する
-  モジュール ── シングルトン祖先探索順（`scope.discovered_extends`は
-  最近接を先頭に格納）で`extend`エッジを辿り、次いで発見されたスーパークラス
-  チェーンを上り、`Environment#singleton_extended_modules`によって表面化
-  されるRBS宣言の`extend`を含む ── が制約に解決され、かつ実際に`method_name`を
-  定義しているときにエントリーが発火する。クラス自身のシングルトンdefは
-  あらゆる`extend`エッジに先行する ── ただし、それらが実行された（RUN）後に
-  限られる: 呼び出し時点では`def`が実行されていないため、
-  `sig { ... }; def self.sig`は依然として`T::Sig`を束縛する。
-  `Scope#singleton_def_shadows_call?`は、ファイルごとのdef / block / lambda
-  本体範囲テーブルである`discovered_deferred_ranges`からこれを判定する: 
-  そのような範囲に含まれる呼び出しは呼び出し時まで遅延され、同じオーナーの
-  同名defが既知である場合（すでに発見されているか、サイトテーブルが
-  見逃した行によって記録されているかのいずれか）にのみシャドウされる。
-  一方、先行評価されるクラス本体の呼び出しは、開始オフセットがそれに先行する
-  同名・同オーナーのdefによってのみシャドウされる（バイトオフセットであるため、
-  同一行のdefも正しく順序付けられる;最先の一致defが決定するため、後の再定義が
-  ブリッジを復活させることはできない;行は修飾されたオーナーを運ぶため、別の
-  クラスの`def self.sig`が`F`の呼び出しを順序付けることはできない）。遅延範囲の
-  内側にネストされたdef ── メソッド本体やブロック内部の`def` ── は呼び出し時に
-  インストールされ、順序付けから除外される一方、`module_function`行は
-  呼び出し箇所でのモードトグルおよび`module_function :x`の遡及的インストールを
-  モデル化する。先行評価される本体は範囲ではない: `Const = Class.new do … end`や
-  `class_eval`ファミリーのブロックは囲む本体の実行中に実行される ── evalブロックの
-  defはレシーバーのサーフェスに属するため、命名可能なレシーバーがそれらの
-  オーナーを提供する（defサイト、メソッド、可視性、およびextendsテーブルは
-  evalブロック本体を同じレシーバーに帰属させる）。ただし、この分割は2つの
-  コンテキストである ── evalブロック内で`Module.nesting`は変化しないため、
-  その内部の`class` / `module` / 定数書き込みは依然として字句的名前空間の下に
-  登録される一方、`def`はレシーバーに束縛される。eval本体内部では`self`も
-  レシーバーであるため、ネストされた`self.class_eval`、素の`class_eval`、または
-  `self::X.class_eval`は囲むレシーバーに対して解決される ── 字句的な`module M`の
-  下で`M::X#h`となることは決してなく、`Y.class_eval { self::X.class_eval { def h; end } }`は
-  `Y::X#h`をインストールする ── 一方でCONSTANTレシーバーは読み取りがまさにそうするように
-  `Module.nesting`を通じて解決される ── トップレベルの`M::Y.class_eval`内部の
-  `Y.class_eval`は再び`M::Y`を開くのではなく、トップレベルの`Y`を開く ── したがって
-  ファイルの自身の宣言が含む最初の`<rung>::X`が最内を優先して勝つ（`class S`内部の
-  `X.class_eval`は、呼び出しが`class <<`の下にあるかどうかにかかわらず、ファイルが
-  `S::X`を宣言しているときに`S::X`を命名する）。そして、どのラングも宣言していない
-  シャドウ ── 通常は別のファイルで定義されているもの ── のみが書かれたとおりに登録される。
-  `class <<`本体の内部では`self`はシングルトンである ── `self::X`読み取りおよび
-  `self::X` / 素の定数書き込みはその定数テーブルに着地するが、テーブルはそれを
-  命名できないため、両方とも辞退される。同じ命名不能なcrefが宣言を支配する: 
-  `class <<`内部の`class D`は`#<singleton>::D`を開くため、すべての発見ウォーク ── 
-  メソッド、シングルトンdef、可視性、includes/extends、スーパークラス、defネスト、
-  ivar、メンバーレイアウト ── は、捏造された`C::D`ではなくクラスなしの下にそのファクトを
-  登録し、宣言／発見プロデューサー（`discovered_classes`、`class_sources`、
-  `declared_types`、`local_constant_names`）も`C::D`/`C::K`を登録しない ── さもなければ
-  `ScopeIndexer::ConstantTables.known_namespace?`があらゆる`D`ファミリーの解決を相互汚染してしまう。そこでは
-  素のヘッダーまたは書き込み（および`self::`基底）のみが命名不能である: 明示的な
-  基底を持つすべてのパス ── `::T`、`C::D`、`Foo::Bar`、`::K =`、`C::K =` ── はその
-  基底を字句的に解決し、非シングルトンウォークが用いるのと同じコンパクトヘッダー
-  近似の下で再アンカーされる。`class <<` EXPRESSIONはこの境界を証明する例外である: 
-  シングルトンが開く前に囲むコンテキストで評価されるため、
-  `class << (class D; self; end)`は依然として`C::D`を宣言し、シングルトン本体の
-  内側の`class << self`はシングルトン自身のシングルトン（`#<Class:#<Class:C>>`）を開くが、
-  何ものもこれを命名しない。evalおよびメタブロックは`self`を再束縛しながらそのcrefを
-  保持するため（`class <<`の下の`Foo.class_eval { X = 1 }`は依然としてシングルトンの
-  テーブルに書き込む）、`self::`にアンカーされたevalレシーバーはすべてのコンシューマー
-  ウォーク ── メソッド、シングルトンdef、可視性、遅延範囲、includes、およびextendsの
-  すべて ── で辞退し、`class << <non-self>`の下の素または`self`レシーバーは何ものも
-  命名しない。`instance_eval`/`instance_exec`はさらに分割される: これらのテーブルが
-  読み取る`self`アンカーのファクトについて`class_eval`とまったく同様に`self`を
-  レシーバーに再束縛するが（`X.instance_eval { extend M }`は`X`をextendし、
-  `X.instance_eval { include M }`はレシーバーをモジュールとする呼び出しが実際に送信する
-  includeエッジを記録する）、内部のデフォルトの被定義者はレシーバーのシングルトンである ── 
-  `X.instance_eval { def m }`は`X.m`をインストールし、キーワード`alias`/`undef`は同様に
-  シングルトン側で束縛される ── 一方で`define_method`、`attr_*`、`alias_method`、および
-  可視性呼び出しはインスタンスサーフェス上でレシーバーをモジュールとする呼び出しのまま
-  留まる。defを所有するウォークはそれを個別の`defs_singleton`フラグとして運ぶため、
-  キーワード形式のみが移動する; `define_method`本体または名前のない
-  `Class.new { … }`ファミリーのブロックはオーナーなしで歩く。すでにシングルトンである
-  本体の内部では分割が反転する: 素または`self`の`instance_eval`は同じシングルトンselfを
-  再評価するため、呼び出しはそこでの`class_eval`のものとまったく同様にシングルトンの
-  インスタンスサーフェスに着地する（`class << S; instance_eval { define_method(:m) }`は
-  `S.m`をインストールし、`include`/`extend`は同じシングルトン祖先エッジを生成する）。
-  一方で`def`/`alias`はシングルトン自身のシングルトン ── `#<Class:#<Class:S>>` ── 上で
-  束縛されるが、何ものもこれを命名しない;ウォークはその被定義者を`:unnameable`とマークし、
-  それらを`S`の下に登録するのではなくリーフを辞退する。メタnewブロックはその逆を行う: 
-  `K = Class.new { extend M }`は`K`をextendするため、mixinテーブルはブロックを命名可能な
-  `K`に帰属させ、`K`自体が命名不能であるときにのみ辞退し、ファクトリー呼び出しの
-  レシーバーと引数は依然として囲むコンテキストで評価される（`K = Class.new(X.class_eval { extend M })`は
-  `X`をextendする）。ただしメタnewブロックは依然として`self`の再束縛にすぎない ── その内部で
-  `Module.nesting`は字句的なままである ── したがって`def`、`alias`、mixin、および`self::`
-  アンカーのファクトは書き込みが命名するクラスに帰属する一方、ネストされた`class` / `module`
-  宣言は囲むcrefを保持する（`C`の`K = Class.new { … }`内部の`class Inner`は`C::Inner`を開き、
-  決して`K::Inner`とはならない; `class <<`の下ではシングルトンのテーブルに着地し、
-  そこにある他の任意の宣言と同様に辞退する）。ファイル間defおよびインデックスが見たことのない
-  ファイルは両方ともシャドウされたものとしてカウントされる ── プロジェクトメソッドが
-  呼び出しを所有している場所で`DeclBuilder`を束縛すると診断を捏造してしまうため、保守的な
-  方向である。これが、`class F; extend T::Sig; sig { ... }; end`と
-  `class Doc < T::ImmutableStruct; sig { ... }; end`の両方が`sig`エントリーに到達する
-  方法である（#1097）── 一方で、同じ名前を定義するモジュールのより近い`extend`（`extend T::Sig; extend CustomSig`）、
-  またはクラス自身のすでに実行された`def self.sig`が呼び出しを所有し、束縛は辞退される。
-  そのカスタムメソッドが実行時にブロックのselfを選択するからである。
+- **構築時にフリーズ:**すべてのフィールドは`#initialize`内でdup-freezeされ、インスタンス自体もフリーズされ、`Ractor.shareable?`が`true`でなければなりません（MUST）（ADR-15 Phase 1）。
+- **構築時に検証:**不正なフィールドはスキャン時に黙って失敗するのではなく、マニフェスト構築時に`ArgumentError`を送出しなければなりません（MUST）。`Manifest`スロットはエントリークラスを再検証します。
+- **値による同一性:** `#==` / `#eql?` / `#hash`はフィールド値で比較します（通常は正準的な`#to_h`経由）。
+- **`#to_h`のキャッシュ安定性:**すべてのクラスはキャッシュキー用に`Manifest#to_h`へ畳み込まれる文字列キーの`#to_h`を公開します。
+
+### `receiver_constraint`のマッチング
+
+すべてのティアは`receiver_constraint`（完全修飾クラス/モジュール名）を運びます:
+
+- **インスタンス／一般レシーバー:**呼び出しの字句的レシーバークラスが`Environment#class_ordering`経由で`receiver_constraint`と等しいかそれを継承するときに一致します。
+- **`Singleton[X]`レシーバー（クラスレベルDSL呼び出し）:**シングルトン祖先探索順で`extend`エッジも参照し（`scope.discovered_extends`の最近接優先、次いで発見されたスーパークラスチェーン、`Environment#singleton_extended_modules`が表面化するRBS宣言の`extend`を含む）、解決されたモジュールが`receiver_constraint`と等しくかつ`method_name`を定義しているときに発火します。
+
+#### シングルトンdefのシャドウイング
+
+クラス自身のシングルトン`def`はすべての`extend`エッジに先行しますが、実行された後に限られます（`sig { ... }; def self.sig`は依然として`T::Sig`を束縛します）:
+
+- `Scope#singleton_def_shadows_call?`は`discovered_deferred_ranges`（ファイルごとのdef / block / lambda本体範囲）を参照します。
+- 遅延範囲内の呼び出しは、同じオーナーの同名`def`が既知（すでに発見済みか、サイトテーブルが見逃した行により記録済み）である場合にのみシャドウされます。
+- 先行評価されるクラス本体の呼び出しは、開始バイトオフセットがそれに先行する同名・同オーナーの`def`によってのみシャドウされます（最先の一致`def`が決定し、行は修飾オーナーを運びます）。
+- 遅延範囲内にネストされた`def`は呼び出し時にインストールされ順序付けから除外されます;`module_function`行は呼び出し箇所でのモード切り替えと`module_function :x`の遡及的インストールをモデル化します。
+- ファイル横断の`def`および未見のファイルはともにシャドウされたものとしてカウントされます（保守的、捏造された診断の回避）。
+
+#### 先行評価される本体、`cref`、および`self`の分割
+
+先行評価される本体（`Const = Class.new { ... }`、`class_eval`ファミリー、`instance_eval`ファミリー）は遅延範囲ではありません;そのコンテキスト規則がすべての発見ウォークを支配します:
+
+- **`class_eval` / `module_eval`:** 2コンテキスト分割 ── `Module.nesting`（`cref`）は字句的なまま（`class`/`module`/定数書き込みは字句的名前空間に登録）、一方`def`、可視性、およびextendは命名可能なレシーバーに束縛されます。eval本体内部では`self`はレシーバーであるため、ネストされた`self.class_eval`、素の`class_eval`、または`self::X.class_eval`は囲むレシーバーに対して解決されます;定数レシーバー（`Y.class_eval`）は`Module.nesting`を通じて解決されます（ファイル内で宣言された最初の`<rung>::X`が最内優先で勝ち、どのラングも宣言しないシャドウは書かれたとおりに登録されます）。
+- **`class <<`本体:** `self`はシングルトンです。`self::X`読み取りおよび`self::X`/素の定数書き込みはシングルトンの定数テーブルに着地し辞退されます。`class <<`内部の素の`class D`は`#<singleton>::D`を開くため、すべての発見ウォーク（メソッド、シングルトンdef、可視性、includes/extends、スーパークラス、defネスト、ivar、メンバーレイアウト）はクラスなしの下に登録され、宣言/発見プロデューサー（`discovered_classes`、`class_sources`、`declared_types`、`local_constant_names`）は`C::D` / `C::K`を登録しません（`ScopeIndexer::ConstantTables.known_namespace?`の相互汚染を防止）。明示的基底のパス（`::T`、`C::D`、`Foo::Bar`、`::K =`、`C::K =`）は字句的に解決されコンパクトヘッダー近似の下で再アンカーされます。`class << expr`式自体は囲むコンテキストで評価されます;シングルトン内の`class << self`は`#<Class:#<Class:C>>`（命名不能）を開きます。
+- **`class <<`内のeval / メタブロック:** `self`を再束縛しながら`cref`を保持するため、`self::`にアンカーされたevalレシーバーはすべてのコンシューマーウォークで辞退し、`class << <non-self>`配下の素/`self`レシーバーは何も命名しません。
+- **`instance_eval` / `instance_exec`:** `self`をレシーバーに再束縛し（`extend M`、`include M`）、一方デフォルトの被定義者はレシーバーのシングルトンになります（`def m`、キーワード`alias`/`undef`は個別の`defs_singleton`フラグ経由でシングルトン側に束縛）。`define_method`、`attr_*`、`alias_method`、および可視性はレシーバーのインスタンスサーフェスに残ります。`define_method`本体および無名`Class.new { ... }`ブロックはオーナーなしで歩きます。すでにシングルトンである本体内部では、素/`self`の`instance_eval`は同じシングルトン`self`を再評価し（`define_method`/`include`/`extend`はシングルトンのインスタンスサーフェスに着地）、一方`def`/`alias`は`#<Class:#<Class:S>>`上に束縛されます（`:unnameable`とマーク、リーフは辞退）。
+- **メタnewブロック（`K = Class.new { ... }`）:** `self`を`K`に再束縛します（`def`、alias、mixin、および`self::`アンカーファクトは`K`に帰属;ファクトリーレシーバー/引数は囲むコンテキストで評価）。`Module.nesting`は字句的なままなので、ネストされた`class`/`module`は囲む`cref`を保持します（`class <<`配下では辞退）。
 
 ## ティアA ── `BlockAsMethod`（`block_as_methods:`）
 
-「`method_names`のいずれかのクラスレベルDSL呼び出しに渡されたブロックは、
-`receiver_constraint`のサブクラスツリー上のインスタンスメソッドとして
-実行され、`self`はそれに応じて型付けされる。」正準的なターゲット：
-Sinatraの`get '/path' { ... }`（ブロックは文字どおりルートメソッド本体に
-なる）。
-
-このナローイングは、ブロックを保持する呼び出しが位置するあらゆる場所に適用される: 文、代入の値、または評価器が進入しない値の位置（呼び出し引数、キーワード引数、レシーバーチェーン）。そこではスコープインデクサーの未進入ブロックの走査が同じマッチを適用する（[`inference-engine.md`](../inference-engine/)）。クラス本体内の`:receiver_instance`ブロックは、ADR-58のivarセンサスにおけるインスタンスメソッド本体でもある: その`@x`書き込みは`def`本体と同様にクラスのインスタンスivarユニオンに加わる（[#1768](https://github.com/rigortype/rigor/issues/1768); [`inference-engine.md`](../inference-engine/)）。
+クラスレベルDSL呼び出しに渡されたブロックは、`self_type`に従って型付けされた`self`で実行されます（例: Sinatra `get '/path' { ... }`）。スコープインデクサーの未進入ブロックウォーク（[`inference-engine.md`](../inference-engine/)）を介して、文の位置、代入値、および未進入の値の位置（呼び出し引数、キーワード引数、レシーバーチェーン）に適用されます。クラス本体内の`:receiver_instance`ブロックはインスタンスメソッド本体としてADR-58 ivarセンサスにも加わります（`#1768`）。
 
 | フィールド | 型 | 注記 |
 | --- | --- | --- |
-| `receiver_constraint` | 空でない`String` | 呼び出しの字句的レシーバーがそれであるか、それを継承していなければならないFQクラス名。 |
-| `method_names` | 空でない`Array<Symbol>` | ブロックがインスタンスメソッドとして実行されるDSLメソッド名（`Symbol`／空でない`String`から強制変換）。 |
-| `self_type` | `Symbol`または`String` | ブロック内の`self`バインディング。`:receiver_instance`（デフォルト）は`Nominal[レシーバークラス]`を束縛する ── Sinatraの規約。StringはDSLがブロックを`instance_eval`する対象のクラス名を指定する：`"Foo::Bar"`は`Nominal[Foo::Bar]`を束縛し（`Grape::Validations::ParamsScope`上のGrape `params`本体、`Grape::Endpoint`上のHTTP動詞本体）、さらに`Nominal[Y ≤ receiver_constraint]`レシーバーにもマッチする。これにより、`params`本体内のネストした`requires do … end`が同じコンテキストに再突入できる。`"singleton(Foo::Bar)"`は`Singleton[Foo::Bar]`を束縛し（`Grape::API::Instance`クラスオブジェクト上のGrape `namespace`本体）、`Singleton`レシーバーにのみマッチする。`:lexical`（[#1667](https://github.com/rigortype/rigor/issues/1667)）は`self`を呼び出し元のまま残し（メソッドはブロックが書かれた場所でそれを呼び出す、`block.refined(M).call`）、`Singleton`と`Nominal[Y ≤ receiver_constraint]`レシーバーの双方にマッチする。そのようなメソッドはクラスレベルのものと同様にインスタンスメソッド（`ActiveRecord::Relation#where`）であることも多いためである。呼び出し元の`self`自体が未知である場合（未知の`self`のブロック、#1717）、ブロックの`self`も未知のままである。`:receiver_singleton` / `:dsl_recorder`は引き続き予約名であり、まだ受理されない。 |
-| `refinements` | `Array<String>` | デフォルト`[]`（[#1667](https://github.com/rigortype/rigor/issues/1667)、ADR-121 WD5）。メソッドが`Proc#refined`（`instance_exec(&block.refined(M))`）を通じてブロックを実行する環境となる完全修飾モジュール名。宣言された順序で、その字句リストの後にブロック本体の有効なrefinementに追加されるため、最後のものが優先され、ネストされたブロックはそれらを継承する（[`inference-engine.md`](../inference-engine/) § Ruby refinements）。Rigorに見えるものを何もrefineしないモジュールは何の貢献もしない。呼び出しにマッチする最初のエントリーのみが適用されるため、同一の呼び出しに対する2つ目のプラグインのエントリーはrefinementを追加しない。`to_h`、`==`、および`hash`の一部であるため、変更はプラグインキャッシュを再キー化する。 |
+| `receiver_constraint` | 空でない`String` | 呼び出しの字句的レシーバーがそれであるか継承しなければならないFQクラス名。 |
+| `method_names` | 空でない`Array<Symbol>` | DSLメソッド名（`Symbol` / 空でない`String`から強制変換）。 |
+| `self_type` | `Symbol`または`String` | `:receiver_instance`（デフォルト）は`Nominal[receiver class]`を束縛。`"Foo::Bar"`は`Nominal[Foo::Bar]`を束縛し、さらに`Nominal[Y ≤ receiver_constraint]`レシーバーにもマッチ。`"singleton(Foo::Bar)"`は`Singleton[Foo::Bar]`を束縛し`Singleton`レシーバーのみにマッチ。`:lexical`（`#1667`）は呼び出し元の`self`を保持し（呼び出し元の`self`が未知なら未知のまま、`#1717`）、`Singleton`と`Nominal[Y ≤ receiver_constraint]`の両方にマッチ。`:receiver_singleton`と`:dsl_recorder`は予約済みでまだ未受理。 |
+| `refinements` | `Array<String>` | デフォルト`[]`（`#1667`、ADR-121 WD5）。`Proc#refined`経由で適用されるFQモジュール名であり、宣言順にブロックの字句的refinementの後に追加されます（後勝ち、ネストブロックは継承）。呼び出しには最初にマッチしたエントリーのみが適用されます。`to_h`、`==`、および`hash`の一部。 |
 
-ファイルのトップレベルでの暗黙的self呼び出し（字句的な`self`なし）は、値パスが型付けするように`Object`上でマッチされ、`"Object"`の`receiver_constraint`はすべてのレシーバーにマッチする: プロジェクトがスーパークラスなしで宣言するクラスは、記録されたエッジなしに`Object`に到達する。
+トップレベルの暗黙的self呼び出しは`Object`上でマッチします;`receiver_constraint: "Object"`はすべてのレシーバー（明示的スーパークラスのないプロジェクトクラスを含む）にマッチします。
 
 ## ティアC ── `HeredocTemplate`（`heredoc_templates:`）
 
-「クラスレベル呼び出し`<receiver_constraint>.<method_name>(name_arg, …)`は、
-呼び出し元クラスに合成メソッドを発行し、その名前は`symbol_arg_position`の
-ソースで可視なリテラル引数を補間する。」正準的なターゲット：dry-structの
-`attribute :name, T`とActiveStorageの`has_one_attached :avatar`。
+クラスレベル呼び出し`<receiver_constraint>.<method_name>(name_arg, ...)`は、`symbol_arg_position`のリテラルSymbolを補間して呼び出し元クラスに合成メソッドを発行します（例: `attribute :name, T`、`has_one_attached :avatar`）。
 
 | フィールド | 型 | 注記 |
 | --- | --- | --- |
 | `receiver_constraint` | 空でない`String` | FQクラス名（等しいか継承）。 |
-| `method_name` | `Symbol` | DSLメソッド（`Symbol`／空でない`String`から）。 |
-| `symbol_arg_position` | `Integer >= 0` | デフォルト`0`。各emit行に補間される`name`となる、リテラルSymbol値を持つ引数のインデックス。 |
-| `emit` | `Array<Emit>` | 呼び出し元クラスに合成するインスタンスメソッド（`Hash`から強制変換）。 |
-| `class_level_emit` | `Array<Emit>` | 同じ形状。合成されるメソッドはシングルトン（クラスレベル）。 |
+| `method_name` | `Symbol` | DSLメソッド（`Symbol` / 空でない`String`から）。 |
+| `symbol_arg_position` | `Integer >= 0` | デフォルト`0`。`name`として補間されるリテラルSymbolの引数インデックス。 |
+| `emit` | `Array<Emit>` | 合成するインスタンスメソッド（`Hash`から強制変換）。 |
+| `class_level_emit` | `Array<Emit>` | 合成するシングルトン（クラスレベル）メソッド。 |
 
-`NAME_PLACEHOLDER`は、emit行の`name:`テンプレートが補間のために運ぶ
-リテラル`"#{name}"`トークンである。
+`NAME_PLACEHOLDER`は`Emit#name`内で補間されるリテラル`"#{name}"`トークンです。
 
 ### `HeredocTemplate::Emit`
 
-emitテーブルの1行。
-
 | フィールド | 型 | 注記 |
 | --- | --- | --- |
-| `name` | 空でない`String` | 合成メソッドの名前テンプレート。`"#{name}"`プレースホルダーは`symbol_arg_position`の呼び出し箇所リテラルシンボルで補間される。 |
-| `returns` | 空でない`String`または`nil` | 宣言された戻り値型名。`Environment#nominal_for_name`を介して解決される。`returns`と`returns_from_arg`の両方が`nil`のとき、合成メソッドの戻り値はADR-16 WD13のfloorに従って`Dynamic[top]`にフォールバックする。 |
-| `returns_from_arg` | `ReturnsFromArg`または`nil` | 呼び出し箇所ごとの戻り値型（ADR-18）。`Hash`から強制変換される。 |
+| `name` | 空でない`String` | メソッド名テンプレート（`"#{name}"`を補間）。 |
+| `returns` | 空でない`String`または`nil` | `Environment#nominal_for_name`経由で解決される宣言された戻り値型名。`returns`と`returns_from_arg`の両方が`nil`のとき`Dynamic[top]`（ADR-16 WD13）にフォールバック。 |
+| `returns_from_arg` | `ReturnsFromArg`または`nil` | 呼び出し箇所ごとの戻り値型（ADR-18）、`Hash`から強制変換。 |
 
 ### `HeredocTemplate::ReturnsFromArg`（ADR-18）
 
-`HeredocTemplate`の下の`Emit`の兄弟クラス（`Emit`の中にネストされて
-いない）で、`Emit#returns_from_arg`から参照される。合成メソッドの戻り値型が
-**呼び出し箇所の引数のソース表現**から来ることを宣言し、それはプラグイン
-横断のファクト（fact）チャネル（[ADR-9](../../adr/9-cross-plugin-api/)の
-`FactStore`）で探索される。記述形状：
-
-```ruby
-returns_from_arg: { position: 1, lookup_via: { plugin_id: "dry-types", fact: :dry_type_aliases } }
-```
+プラグイン横断の[`FactStore`](../../adr/9-cross-plugin-api/)チャネルを参照する`HeredocTemplate`配下の`Emit`の兄弟クラス（`returns_from_arg: { position: 1, lookup_via: { plugin_id: "dry-types", fact: :dry_type_aliases } }`）。`.coerce(value)`は`Hash`（`lookup_via:` Hashを要求）、`ReturnsFromArg`、または`nil`を受理し、それ以外は例外を送出します。
 
 | フィールド | 型 | 注記 |
 | --- | --- | --- |
 | `position` | `Integer >= 0` | ソース表現が探索キーとなる呼び出し箇所の引数インデックス。 |
-| `plugin_id` | 空でない`String` | 生成側のプラグイン（`lookup_via:`から）。 |
-| `fact` | `Symbol` | そのプラグインの`FactStore`バケットから読むファクト名（`lookup_via:`から）。 |
-
-`.coerce(value)`は`Hash`（`lookup_via:`のHashを要求する）、`ReturnsFromArg`、
-または`nil`を受理し、それ以外の形状ではすべて送出する。
+| `plugin_id` | 空でない`String` | 生成側プラグイン（`lookup_via:`から）。 |
+| `fact` | `Symbol` | そのプラグインの`FactStore`バケット内のファクト名（`lookup_via:`から）。 |
 
 ## ティアB ── `TraitRegistry`（`trait_registries:`）
 
-「クラスレベル呼び出し`<receiver_constraint>.<method_name>(:trait_a,
-:trait_b, …)`は、`modules_by_symbol[:trait_a]` + `[:trait_b]`で名指された
-モジュール（および任意の`always_included`モジュール）を、呼び出し元
-クラスに実質的にincludeする。」正準的なターゲット：Deviseの`devise
-:database_authenticatable, :recoverable`。
+クラスレベル呼び出し`<receiver_constraint>.<method_name>(:trait_a, :trait_b, ...)`は、`modules_by_symbol[sym]`と`always_included`を呼び出し元クラスにincludeします（例: `devise :database_authenticatable, :recoverable`）。
 
 | フィールド | 型 | 注記 |
 | --- | --- | --- |
 | `receiver_constraint` | 空でない`String` | FQクラス名（等しいか継承）。 |
-| `method_name` | `Symbol` | DSLメソッド（例：`:devise`）。 |
-| `symbol_arg_position` | `:rest`または`Integer >= 0` | `:rest`（デフォルトであり、スキャナが尊重する唯一の形式）はすべての位置Symbol引数をトレイトとして扱う。Integerインデックスは将来の単一トレイト形状のために予約されている。 |
-| `modules_by_symbol` | `Hash<Symbol, String>` | 認識された各トレイトシンボルをFQモジュール名にマッピングする。テーブルに存在しないシンボルは素通りする（スキャナは`macro.tier_b.unknown-trait`の`:info`マーカーを発行する）。 |
-| `always_included` | `Array<String>` | シンボルが1つもマッチしない場合でも、マッチするすべての呼び出し箇所で追加されるFQモジュール名。 |
+| `method_name` | `Symbol` | DSLメソッド（例: `:devise`）。 |
+| `symbol_arg_position` | `:rest`または`Integer >= 0` | `:rest`（デフォルト、スキャナが尊重する唯一の形式）はすべての位置Symbol引数をトレイトとして扱う;`Integer`は予約済み。 |
+| `modules_by_symbol` | `Hash<Symbol, String>` | トレイトシンボルからFQモジュール名へのマップ。未認識のシンボルは素通りし`macro.tier_b.unknown-trait` `:info`マーカーを発行。 |
+| `always_included` | `Array<String>` | マッチするすべての呼び出し箇所で追加されるFQモジュール名。 |
 
-`#module_for(symbol)`はトレイトシンボルに対するFQモジュール名を返し、
-不明な場合は`nil`を返す。ティアBはティアCの`Dynamic[T]`のfloorの対象では
-**ない**。合成されるメソッドは、includeされたモジュールが記述したRBS戻り値型を
-再生する（ADR-5のロバストネス ── サーフェスは与えられていない精度を捏造
-しない）。
+`#module_for(symbol)`はFQモジュール名または`nil`を返します。ティアBは`Dynamic[T]`をフロアにするのではなく、includeされたモジュールの著者記述のRBS戻り値型を再生します（ADR-5）。
 
 ### ティアB事前パス環境
 
-トレイトモジュールを展開するにはプロジェクトのRBSが必要である: スキャナはRBSローダーを通じてモジュールのインスタンス定義を読み取り、環境のクラス順序（class ordering）を通じてプロジェクトのクラスがRBS既知の`receiver_constraint`（`ActiveRecord::Base`）から派生しているかどうかを判定する。読み取りはその2つだけである（`Runner::ScanEnvironment#rbs_loader`、`#class_ordering`）。実行自身の環境はソースにできない。なぜなら、その環境がスキャンの出力（`synthetic_method_index:`）を格納するためである;しかしローダーはそのインデックスを一切参照しないため、事前パスは**インデックスを持たない別の環境** ── 設定のライブラリ、シグネチャパス、bundle / collection軸および必須機能、ロード済みプラグインレジストリ、プロジェクトのソースファイル（レポーターなし） ── を構築し、その後でインデックス付きの実際の環境が構築される。これが実行の環境と同じRBSユニバースを解決する保証はない: `source_rbs_synthesizer`はこれのために再度実行される;プールモードではコーディネーターがプラグインの`#prepare`を一度も実行しないため、`#prepare`が生成するプラグインシグネチャはここには存在しない;そして言語サーバーの環境は`source_files:`なしで構築される。これらの一方が宣言し他方が宣言しないモジュールは、一方では展開され他方では展開されない ── その場合、スキャンはそれに対して何も発行しないか、ディスパッチャーの`origin_module`を通じた昇格がメソッドを見つけられず`Dynamic[top]`を返す。
+トレイトモジュールを展開する際、`synthetic_method_index:`**なしで**構築された別の環境から`Runner::ScanEnvironment#rbs_loader`および`#class_ordering`を読み取ります:
 
-- 構築は**遅延（lazy）**である: 一致する呼び出し箇所が最初の質問をしたときに行われる。レジストリの`method_name`（例: `devise`）がファイルに一度も書かれていないプロジェクトは何もパースせず環境も構築しない;スキャンは各ファイルのテキストを読み取り、どのファイルにもその名前が登場しない場合は空のインデックスを返す。
-- 環境はロード済みプラグインがトレイトレジストリを登録している場合にのみ構築される;ティアCとネストクラスティアはいずれも参照しない。
-- **フェイルソフト**である: 例外を送出する構築は「ローダーなし」／`:unknown`を返すため、環境がない場合と同様にティアBは何も発行しない。RBSに存在しないトレイトモジュール（`Devise::Models::*`シグネチャを提供しないプロジェクト）は黙ってスキップされる;このティアはプロジェクトのRBSが宣言していないメソッド名を捏造できない。
-- `SyntheticMethodScanner.scan(environment: nil)`は、レジストリのみのスキャンに対して依然として空のインデックスを返す;これは環境を持たない呼び出し元への応答である。
+- **遅延・条件付き:**ロード済みプラグインがトレイトレジストリを登録している場合にのみ、かつ最初にマッチした呼び出し箇所で構築されます（`method_name`テキストを持たないプロジェクトは何もパースしません）。
+- **フェイルソフト:**構築失敗やトレイトモジュールRBSの欠落は黙ってスキップされます（`SyntheticMethodScanner.scan(environment: nil)`はレジストリのみのスキャンに対して空のインデックスを返します）。
+- **乖離の注意点:** `source_rbs_synthesizer`はそれに対して再実行されます;プールモードではコーディネーターの`#prepare`シグネチャが欠落します; LSPモードでは`source_files:`が欠落します。一方の環境に存在し他方に存在しないモジュールは、発行されないか`origin_module`探索時に`Dynamic[top]`にフォールバックします。
 
 ### ティアBが合成するトレイトモジュールメソッド
 
-トレイトモジュールのRBSインスタンス定義には、モジュールをincludeすることで追加される以上のものが列挙されている。スキャナは、以下のすべてが成り立つ場合にのみメソッドを保持MUSTする:
+トレイトモジュールのRBSインスタンス定義からのメソッドは、以下の**すべて**が成り立つ場合にのみ保持されます:
 
-- その定義オーナー（`defined_in`）がモジュール自身またはモジュール自身の祖先（その`include` / `prepend`チェーン）の1つであること。RBSは自己型（`module Devise::Models::X : ActiveRecord::Base`はすべての`ActiveRecord::Base`メソッドを列挙する）の上、または自己型がない場合は`Object`（`Kernel#puts`、`Object#hash`）の上にモジュールの定義を構築する;これらはいずれもモジュールの貢献ではなく、これらを合成するとクラス自身または継承されたメソッドをモジュール側の見方で返してしまう。
-- publicであること。このティアは名前で呼び出しに応答する; `user.secret`に対してprivateモジュールメソッドを返すと、Rubyが拒否する呼び出しを黙らせてしまう。
-- プロジェクトがそのクラス上でその名前を宣言していないこと（PR #2286レビューS1）。Rubyはincludeしたどのモジュールよりも先にクラス上でメソッドを探索し、クラスが`devise`の後にincludeまたはprependするプロジェクトモジュールはDeviseモジュールよりも手前に位置する。クラス本体のいずれかの再オープンがそれに対して`def`、`alias` / `alias_method`、`attr_*`、`define_method`、または`delegate`を書いている場合、あるいはクラスがincludeまたはprependするプロジェクトモジュール（そのモジュール自身の`include` / `prepend`を辿り、名前または`::`サフィックスで一致）がそうしている場合、その名前は宣言済みとみなされる。`devise`呼び出しに対する`include`の相対的な順序は参照されない: 呼び出しの前にincludeされたモジュールは実行時にはDeviseモジュールの後ろに位置するが、それでもその名前は辞退される。辞退すると呼び出しは下位のティアに送られ、ティアBに到達可能になる前と同じように応答される;モジュールから応答することは決してない。エントリーが一切発行されないため、合成インデックス内の名前に対する`call.wrong-arity`の引き下がり（`SourceArity#project_patched?`）はクラス自身の`def`には到達しない。ティアCにも同じ順序の問題があるが、このルールは適用しない。
+1. その`defined_in`オーナーがモジュール自身または自身の`include`/`prepend`祖先の1つである（`ActiveRecord::Base`自己型メソッドや`Object`/`Kernel`メソッドは除外）。
+2. publicである。
+3. プロジェクトがそのクラス上でその名前を宣言していない ── `def`、`alias`/`alias_method`、`attr_*`、`define_method`、または`delegate`を書く任意の再オープン、あるいはクラスがinclude/prependする任意のプロジェクトモジュール（自身の`include`/`prepend`を辿り、DSL呼び出しに対する`include`の順序に関わらず名前または`::`サフィックスで一致）。辞退すると下位ディスパッチティアに委譲され、`SourceArity#project_patched?`（`call.wrong-arity`の引き下がり）がクラス自身の`def`で発火するのを防ぎます。
 
-インデックスは`--incremental`向けにダイジェストされる（`synthetic_surface_digest`、[`cache.md`](../cache/)）: これを動かす編集はプロジェクトを再解析する。
+インデックスは`--incremental`向けにダイジェストされます（`synthetic_surface_digest`、[`cache.md`](../cache/)）。
 
 ## ネストクラスティア ── `NestedClassTemplate`（`nested_class_templates:`、ADR-36）
 
-ティアCが*メソッド*を合成するのに対し、このティアはenum形状のブロックDSLで
-宣言された*ネストされたサブクラス*を合成する。動機となる形状：Mangroveの
-`variants do variant Circle, Float end`。ここで各`variant <Const>, <Type>`
-行は、`#inner : <Type>`を運ぶネストされたサブクラス`Shape::Circle < Shape`を
-鋳造する。
+enum形状のブロックDSLで宣言されたネストサブクラスを合成します（例: Mangroveの`variants do variant Circle, Float end` → `#inner : Float`を持つ`Shape::Circle < Shape`）。
 
 | フィールド | 型 | 注記 |
 | --- | --- | --- |
-| `receiver_constraint` | 空でない`String` | ブロックが認識されるために、囲んでいるクラスが`extend`しなければならないFQモジュール名（例：`"Mangrove::Enum"`）。 |
-| `block_method` | `Symbol` | 囲んでいるDSLブロック。デフォルト`:variants`。 |
-| `variant_method` | `Symbol` | ブロック内の各宣言呼び出し。デフォルト`:variant`。 |
-| `symbol_arg_position` | `Integer >= 0` | デフォルト`0`。ネストされたサブクラスを名指すリテラル定数を持つ引数のインデックス。 |
-| `inner_arg_position` | `Integer >= 0` | デフォルト`1`。型式が`#inner`リーダーの戻り値型となる引数のインデックス。定数型引数は解決される。定数でないinner形状は`Dynamic[top]`に降格する。 |
+| `receiver_constraint` | 空でない`String` | 囲むクラスが`extend`しなければならないFQモジュール名（例: `"Mangrove::Enum"`）。 |
+| `block_method` | `Symbol` | 囲むDSLブロック。デフォルト`:variants`。 |
+| `variant_method` | `Symbol` | ブロック内の宣言呼び出し。デフォルト`:variant`。 |
+| `symbol_arg_position` | `Integer >= 0` | デフォルト`0`。リテラル定数がネストサブクラスを名指す引数インデックス。 |
+| `inner_arg_position` | `Integer >= 0` | デフォルト`1`。型式が`#inner`の戻り値型となる引数インデックス（非定数は`Dynamic[top]`に降格）。 |
 | `inner_reader` | `Symbol` | 各バリアントサブクラスに合成されるペイロードリーダー。デフォルト`:inner`。 |
 
-`sealed`-親ファクト＋`is_a?`バリアント横断の網羅的ナローイング
-（ADR-36 WD3）は、先送りされたceilingである。
+`sealed`-親の`is_a?`バリアント横断網羅性（ADR-36 WD3）は先送りされたceilingです。
 
 ## 実装状況
 
 | ティア | クラス | マニフェストスロット | エンジン状況 |
 | --- | --- | --- | --- |
-| A | `BlockAsMethod` | `block_as_methods:` | 稼働中（実装済みコンシューマー：`rigor-sinatra`）。 |
-| B | `TraitRegistry` | `trait_registries:` | 稼働中（実装済みコンシューマー：`rigor-devise`）。 |
-| C | `HeredocTemplate`（＋`Emit` / `ReturnsFromArg`） | `heredoc_templates:` | 稼働中（実装済みコンシューマー：`rigor-dry-struct` / `rigor-dry-types`）。`returns_from_arg`の呼び出し箇所ごとの探索はADR-18のレイヤー。 |
-| ネストクラス | `NestedClassTemplate` | `nested_class_templates:` | 稼働中、スライスA（実装済みコンシューマー：`rigor-mangrove`）。sealed-親の網羅性は先送り。 |
-| D | `TemplateUnit` | `template_globs:` + `#template_units_for_file` | 稼働中（#392以降。実装済みコンシューマー：`spec/fixtures/template_units`のview-demoフィクスチャ、恒等変換）; ERBは#393。後述の「テンプレート単位」を参照。 |
+| A | `BlockAsMethod` | `block_as_methods:` | 稼働中（`rigor-sinatra`）。 |
+| B | `TraitRegistry` | `trait_registries:` | 稼働中（`rigor-devise`）。 |
+| C | `HeredocTemplate`（+ `Emit` / `ReturnsFromArg`） | `heredoc_templates:` | 稼働中（`rigor-dry-struct` / `rigor-dry-types`）; ADR-18に従う`returns_from_arg`。 |
+| ネストクラス | `NestedClassTemplate` | `nested_class_templates:` | 稼働中、スライスA（`rigor-mangrove`）; sealed-親網羅性は先送り。 |
+| D | `TemplateUnit` | `template_globs:` + `#template_units_for_file` | 稼働中（`#392`、`spec/fixtures/template_units`フィクスチャ;`rigor-actionpack`でのERBは`#393`）。 |
 
-[ADR-16 WD13](../../adr/16-macro-expansion/)に従い、サーフェスが生成する
-出力は**floor**（「サーフェスの影響を受けるコードはクリーンにパースされ、
-識別子が解決される」）で提供される。精密な戻り値型の発行はceilingであり、
-ティアごとにレイヤー化される（ティアCの`returns:`文字列は
-`Environment#nominal_for_name`を介して。より豊かな形式にはADR-13の
-`TypeNodeResolver`チェーンを介して）。
+[ADR-16 WD13](../../adr/16-macro-expansion/)に従い、基板出力は**floor**（クリーンなパース + 識別子解決）で出荷され、精密な戻り値型はティアごとにレイヤー化されます（`Environment#nominal_for_name`、ADR-13 `TypeNodeResolver`）。
 
 ## ドリフトピン状況
 
-public-APIドリフト仕様
-（[`spec/rigor/public_api_drift_spec.rb`](https://github.com/rigortype/rigor/blob/master/spec/rigor/public_api_drift_spec.rb)）は、
-`BlockAsMethod`、`HeredocTemplate`、`HeredocTemplate::Emit`、
-`HeredocTemplate::ReturnsFromArg`、`TraitRegistry`、
-`NestedClassTemplate`のインスタンスメソッド集合をピン留めする ──
-**publicマニフェストサーフェス上の出荷済みの値オブジェクトはすべて、いまや
-同じ偶発的変更ガードを運ぶ。**かつてピン留めされていなかった2つの
-オブジェクト（ADR-36の`NestedClassTemplate`とADR-18の
-`HeredocTemplate::ReturnsFromArg`）は、
-`PLUGIN_MACRO_NESTED_CLASS_TEMPLATE_INSTANCE`および
-`PLUGIN_MACRO_HEREDOC_TEMPLATE_RETURNS_FROM_ARG_INSTANCE`スナップショット
-定数を介してピン留めされた。`Rigor::Plugin::TemplateUnit`も
-`PLUGIN_TEMPLATE_UNIT_INSTANCE`（#392）の下でこれらに加わった。
-これらのオブジェクトはまだ`sig/rigor/*.rbs`
-シグネチャを運ばないため、RBSのsig-driftの対ではなく、ランタイムの
-インスタンスメソッドスナップショットのみによってガードされている。
+[`spec/rigor/public_api_drift_spec.rb`](https://github.com/rigortype/rigor/blob/master/spec/rigor/public_api_drift_spec.rb)は、`BlockAsMethod`、`HeredocTemplate`、`HeredocTemplate::Emit`、`HeredocTemplate::ReturnsFromArg`（`PLUGIN_MACRO_HEREDOC_TEMPLATE_RETURNS_FROM_ARG_INSTANCE`）、`TraitRegistry`、`NestedClassTemplate`（`PLUGIN_MACRO_NESTED_CLASS_TEMPLATE_INSTANCE`）、および`Rigor::Plugin::TemplateUnit`（`PLUGIN_TEMPLATE_UNIT_INSTANCE`）のランタイムインスタンスメソッド集合をピン留めします。いずれもまだ`sig/rigor/*.rbs`シグネチャを持っていません。
 
-## テンプレート単位 ── `TemplateUnit`（`template_globs:` + `#template_units_for_file`、#392）
+## テンプレート単位 ── `TemplateUnit`（`template_globs:` + `#template_units_for_file`、`#392`）
 
-復活した[ADR-16](../../adr/16-macro-expansion/)のティアD。ティアDは`external_files:`（「宣言された呼び出し箇所にその本文が貼り付けられたかのように評価され、`self`は宣言されたクラスとして型付けされるファイル」）と`bound_ivars:`を宣言していたが、[ADR-60 WD1](../../adr/60-pre-freeze-plugin-contract-consolidation/)がエンジン側のコンシューマー不在を理由に削除した。その需要がエフェクトに伴って到来し（`docs/design/20260816-effect-labels.md` § 11.3：「このリクエストは何を行うか」というレビューの問いが、`render`においてテイントで終わる）、復活した継ぎ目はティアDに欠けていた唯一のもの、すなわちパース前の**行マップを伴うソース変換**を追加する。
-
-上記の4つのティアとは異なり、テンプレートはパターンマッチされるのではなくコンパイルされるため、これは1つのマニフェスト行ではなく**クレーム（claim）＋フック**である：
+復活した[ADR-16](../../adr/16-macro-expansion/)ティアD: パースに先立って行マップ付きのソース変換を実行する**クレーム＋フック**。
 
 | サーフェス | 形状 | 役割 |
 | --- | --- | --- |
-| `Manifest#template_globs` | `Array<String>` | プラグインがクレームするプロジェクト相対のglob。絶対globと`..`セグメントはマニフェスト構築時に拒否される。何も宣言しないプラグインは呼び出されず、プラグインが何も宣言しない実行ではglob展開は行われない。 |
-| `Base#template_units_for_file(path:, source:)` | `-> Array<TemplateUnit>` | 変換フック。マッチしたファイルごとに親プロセス上で解析前に1回だけ呼び出される。`[]`はそのファイルを辞退（decline）する。 |
+| `Manifest#template_globs` | `Array<String>` | プラグインがクレームするプロジェクト相対glob（絶対globと`..`セグメントはマニフェスト構築時に拒否）。 |
+| `Base#template_units_for_file(path:, source:)` | `-> Array<TemplateUnit>` | マッチしたファイルごとに解析前に親プロセス上で1回呼び出される変換フック;`[]`はそのファイルを辞退。 |
 
-返されるユニットは、提供されたファイルを指名しなければならない（`unit.path == path`）。それ以外のものを指名するユニットは拒否される。このチェックがないと、別のプロジェクトファイルを指名する`path:`はそのファイルのソースを暗黙のうちに**置き換えてしまい**（エンジンはユニット自身のpathに対してそのバイト列を提供する）、プロジェクトルート外のものを指名する`path:`は依存記述子の行なしで解析されてしまう（いずれも1つの誤った文字列に起因する）。
-
-3つの失敗モードは脱落させずに報告され、それぞれテンプレートファイルに位置付けられた1つの`:plugin_loader` `runtime-error`診断として報告される：**例外を送出した**変換、**読み込めなかった**テンプレート、および**誤ったpathを指名した**ユニット。これは他のすべてのプラグインフックが報告に使用する隔離エンベロープと同じである（[ADR-2](../../adr/2-extension-api/) § 「プラグインの信頼とI/Oポリシー」）。ファイルはユニットに寄与せず、実行は継続し、プラグイン作者には読める情報が残る。
-
-2つのユニットが異なるpathをまたいで`logical_name`を共有してもよい。これは拒否されない：両者は個別に解析され、それらのサマリーは単一の`view:`キーの下で結合される。これは2つのファイルで再オープンされたメソッドが受ける解釈と同じである。同じ**path**に対する2つのユニットは発生し得ない ── 最初のクレームが勝ち、すでに別のプラグインがコンパイルしたファイルをクレームする2番目のプラグインは登録順序に従って脱落する。
+- **パス契約:**返されるユニットは`unit.path == path`を満たさなければなりません（MUST）（それ以外は拒否）。
+- **失敗隔離（[ADR-2](../../adr/2-extension-api/)）:**例外を送出する変換、読み取り不能なテンプレート、および不正パスのユニットはそれぞれテンプレートファイル位置で1つの`:plugin_loader` `runtime-error`診断を発行し、ユニットを寄与せず、実行を継続させます。
+- **衝突:**異なるパスをまたいで`logical_name`を共有するユニットは1つの`view:`キーの下に統合されます;重複した`path`クレームは登録順で後のプラグインを脱落させます（最初のクレームが勝ち）。
 
 ### `TemplateUnit`
 
-`Rigor::Plugin::TemplateUnit.new(logical_name:, path:, ruby_source:, line_map: {}, self_type: nil, locals: {}, ivar_seeds: {}, transform_id: nil)`。
+`Rigor::Plugin::TemplateUnit.new(logical_name:, path:, ruby_source:, line_map: {}, self_type: nil, locals: {}, ivar_seeds: {}, transform_id: nil, suppressed_rules: [])`
+
+共通の値オブジェクト契約（フリーズ、構築時`ArgumentError`検証、値同一性、`#to_h`ラウンドトリップ）を満たし、フォークプール向けに**`Marshal`クリーン**です。
 
 | フィールド | 型 | 注記 |
 | --- | --- | --- |
-| `logical_name` | 空でない`String` | ハンドラ非依存の名前（`users/show.html.erb`ではなく`users/show.html`）。これによりERB → Hamlの書き換えがリネームにならない。`view:<logical_name>`エフェクトユニットキーの綴りとなる。 |
-| `path` | 空でない`String` | ユーザーが書いたとおりのテンプレートファイル（プロジェクト相対）。すべての診断やすべての`Runner#effect_sources`行がこのpathを指名する。 |
-| `ruby_source` | `String` | コンパイルされたRuby。合成された`class … def`でラップされることなく、ファイルとしてパースおよび型付けされる。後述の位置ルールを参照。 |
-| `line_map` | `Hash<Integer, Integer>` | `{ ruby_sourceの行 => テンプレート行 }`。両側とも1始まり。いずれかの側で正でない行を指定すると例外が発生する。空のマップは恒等変換。 |
-| `self_type` | `String?` | 本文の`self`が型付けされる完全修飾クラス。ユニット内の暗黙のself呼び出しが解決されるオーナーでもある。 |
-| `locals` | `Hash<String, String>` | `{ 名前 => 型名 }` ── レンダー箇所のパラメータ。 |
-| `ivar_seeds` | `Hash<String, String>` | `{ "@name" => 型名 }` ── レンダリングするアクションが設定したassign。 |
-| `transform_id` | `String?` | コンパイラの識別情報（`"erubi-1.13"`）。デフォルトは宣言側プラグインの`id@version`。 |
-| `suppressed_rules` | `Array<String>` | #393 ── このユニットの診断に対してエンジンが破棄するルールIDプレフィックス。後述の「ルール姿勢」を参照。 |
+| `logical_name` | 空でない`String` | ハンドラ非依存の名前（例: `users/show.html`）;`view:<logical_name>`と綴られる。 |
+| `path` | 空でない`String` | プロジェクト相対のテンプレートパス;診断および`Runner#effect_sources`で使用。 |
+| `ruby_source` | `String` | ファイルとしてパースされるコンパイル済みRuby（`class ... def`でラップされない）。 |
+| `line_map` | `Hash<Integer, Integer>` | `{ ruby_source_line => template_line }`、両側1始まり（非正値は例外）。空マップ = 恒等変換。 |
+| `self_type` | `String?` | 本体の`self`および暗黙的self解決のためのFQクラス。 |
+| `locals` | `Hash<String, String>` | `{ name => type_name }`レンダー箇所パラメータ。 |
+| `ivar_seeds` | `Hash<String, String>` | レンダリングアクションからの`{ "@name" => type_name }`アサイン。 |
+| `transform_id` | `String?` | コンパイラ識別子（例: `"erubi-1.13"`）;デフォルトは`<plugin_id>@<version>`。 |
+| `suppressed_rules` | `Array<String>` | このユニットの診断に対して除外されるルールIDプレフィックス（`#393`）。 |
 
-これは4つのティアと同じ共通規約を満たす：構築時のfreeze、構築時のバリデーション（不正な形式の宣言はスキャン時ではなく変換時に`ArgumentError`を送出する）、値の等値性、およびラウンドトリップ可能な`#to_h`。さらに**`Marshal`クリーン**でもあり、フォークプールがこれに依存している。
+`self_type`、`locals`、または`ivar_seeds`内の解決不能な型名は`Dynamic[top]`に束縛されます（未束縛のまま残さず、偽の`call.unresolved-toplevel`ノイズを回避、[ADR-5](../../adr/5-robustness-principle/)）。
 
-環境が解決できない`self_type`、`locals`、または`ivar_seeds`の型名は、推測されることも**未束縛のまま残されることもなく**、`Dynamic[top]`に束縛される。この違いは`self_type:`で最も重要となる：これを未束縛のままにすることは「クレームなし」ではなく、本文がトップレベルで実行されるというクレームであり、テンプレート内のすべてのヘルパー呼び出しが`call.unresolved-toplevel`を報告することになる（これを試した最初の実際のRailsアプリにおいて、プラグインがプロジェクトにRBSのないクラス`ActionView::Base`を指名したことで、1行ごとに所見が発生した）。`Dynamic`は「レシーバーは宣言されているがアナライザーには見えない」という誠実な解釈であり（[ADR-5](../../adr/5-robustness-principle/)）、沈黙する。
+### 位置
 
-### 位置（Positions）
+- `ruby_source`は`StatementEvaluator#build_method_entry_scope`（`self_type`、`locals`、`ivar_seeds`）経由でシードされたファイルごとの`Scope`の下でそのままパースされます。
+- `locals:`名は囲む`scopes:`としてPrismに渡されるため、素のローカル参照がメソッド呼び出しではなくローカル読み取りとしてパースされます。
+- `Analysis::TemplateUnits#remap`は`line_map`を通じて診断を再指定します（ファイルパスはすでにテンプレートのもの）。`line_map`が空でない場合、列は`1`にリセットされ、マップされていない行は直前の最も近いマップされた行（なければ1行目）にアンカーされます。`line_map`が空の場合、位置はそのまま通過します。
 
-`ruby_source`はそのままパースされ、エンジンが`self_type` / `locals` / `ivar_seeds`でシードしたファイルごとの`Scope`の下に置かれる ── メソッド境界で`StatementEvaluator#build_method_entry_scope`が実行するシード処理をファイル境界に適用したもの。本文を合成された`class … def`でラップするとすべての行がシフトし、エンジン独自のマッピングをプラグインのマップと合成せざるを得なくなる。現状では、動作するマッピングはプラグインのものだけである。
+### ルール姿勢（`#393`）
 
-さらに、`locals:`の名前はパース時の囲む`scopes:`としてPrismに渡される。これがないとシードは機能しない：代入が見当たらない裸の識別子をPrismは**メソッド呼び出し**としてパースするため、テンプレート内の`size`は`CallNode`となり、`Scope#local(:size)`が参照されることはなかった。これらを宣言することは、パーシャルのlocalsをコンパイル済みメソッドのパラメータへとコンパイルする際にRails自身が行うことでもある。
-
-ユニット内で生成された診断は、実行から出る前に`line_map`を介して再指示される（`Analysis::TemplateUnits#remap`）：**pathはすでにテンプレートのもの**（パース時にそれが付与される）であるため、行のみが移動し、列は1に落ちる ── コンパイラは行を保持しつつ各行のテキストを書き換えるため、コンパイルされたRubyの列はテンプレート内の何にも対応しない。マップされていない行はその前の最も近いマップされた行にアンカーされ、存在しない場合は1行目にアンカーされるため、所見は常にファイル内に着地する。
-
-列ルールは、ユニットが空でない`line_map`を運ぶ場合は常に適用され、実際に行が移動したときだけに限定されない：たまたま行を元の位置のまま残すコンパイラであってもその行のテキストを書き換えているのであり、ERBはまさにそのケースである ── そのマップはほぼ恒等変換であり、その列はいずれにしても無意味である。空のマップを持つユニットはマッピングをまったくクレームせず、その診断はそのまま通過する。
-
-### ルール姿勢（Rule posture、#393）
-
-`suppressed_rules:`は、「このコンパイラの出力においてどの所見ファミリーが有意義か」に対する**ユニットごと**の回答である。プレフィックスはドット区切りのファミリー（`call.`）または完全なルールIDであり、マッチングは`String#start_with?`で行われ、`Analysis::TemplateUnits#remap`は実行のストリームが親プロセスを離れる前にマッチした診断を破棄する。空のリスト（デフォルト）はすべてを報告する。
-
-これは意図的に`disable:`エントリーではない：`disable:`はプロジェクトの`.rb`ファイルでもルールを抑制してしまい、テンプレートユニットプラグインが望むことの正反対である。また、意図的にエンジンポリシーでもない：自身の変換が何を出力するかを知っているのはプラグインだけであり、あるコンパイラにとっての誠実なデフォルトが別のコンパイラにとっての誠実なデフォルトとは限らない。これはユニットダイジェストに乗るため、ファミリーを再び有効にすると再解析が行われる。
-
-rigor-actionpackは、`view_type_checks:`がオフ（デフォルト）の間、`["call.", "flow."]`を宣言する。そして`docs/notes/20260917-erb-template-units.md`には、この2つのプレフィックスがそれぞれ拠って立つコーパス測定が記録されている ── レンダー箇所の`locals:`が追跡されていないときにパーシャルが書き出すオプショナルlocalプリアンブルに起因する、redmineでの3件の`flow.always-truthy-condition`偽陽性である。
+`suppressed_rules:`はドット区切りルールファミリープレフィックス（`"call."`）または完全なルールIDを列挙し、`String#start_with?`でマッチされ、親プロセスを離れる前に`Analysis::TemplateUnits#remap`によって破棄されます（デフォルト`[]`）。`disable:`とは異なり、抑制は`.rb`ファイルではなくユニットにスコープされ、ユニットダイジェストに乗ります（`rigor-actionpack`は`["call.", "flow."]`を宣言）。
 
 ### エフェクト、キャッシュ、プール
 
-- **エフェクトユニット**。テンプレートユニットは`view:<logical_name>`をキーとする単一のエフェクトユニットである ── ビューにはオーナークラスもセレクタもないため、`MethodKey`ではない。スキャナは`def`ごとに1つ生成するのではなく、ファイル本文全体をそのユニットとして受け取り（`Effects::Scanner#scan_template_unit`）、`Runner#effect_sources`はそのキーを`path`へと辿る。
-- **キャッシュ同一性**。各ユニットのダイジェストは、**`ruby_source`のバイト列 ＋ 変換ID＋ 合成バージョン**（`TemplateUnit::SYNTHESIS_VERSION`。エンジンが合成内容を変更するたびにインクリメントされる）である。3つの行がこれを運ぶ：
-  - ADR-45の実行結果**キー**は、クレームされたglobをハッシュ化した`template-units`の`configs:`スロットを獲得し（これにより、プラグインが自身の`template_globs:`を編集するとキーが移動する）、すべてのユニットダイジェストおよびすべての失敗をハッシュ化する。失敗が含まれているのは、失敗のみを生成した実行であっても回答を生成したことには変わりないためである。これらがないと、そのような実行のキーはテンプレートなしのキーと等しくなってしまい、ADR-87のboot-slimプローブが正確に再構築して（プラグインをロードしない）、テンプレートが修正または削除された後もそれらの行を提供してしまう。このスロットはいずれかのプラグインがglobをクレームしたときは常に存在する ── プローブのキーが意図的に再構築不可能であり、プローブがヒットではなくミスする条件である。
-  - 成功・失敗を問わず、実行が読み取ったすべてのテンプレートは、`:stat`ファイル行として記録される依存記述子に加わる。
-  - クレームされたすべての`template_globs:`パターンは、マッチしたかどうかに関わらず、`:names` glob行として加わる（#979のメカニズム）。glob行だけがテンプレートの**出現**を検知でき、これがないとプロジェクトの最初のテンプレートは何らかの`.rb`ファイルが変更されるまでウォーム実行から見えないままになっていた。
-
-  プラグインがglobをクレームしないプロジェクトはこれら3つのいずれも追加しないため、既存のキーや記述子は一切動かない。
-- **フォークプール**。インデックスは親プロセスで構築され、単一のpre-fork `WorkerSession`に継承されるため、ワーカーは親プロセスがコンパイルしたのとまったく同じバイト列からユニットを解析する。プールされた出力は、診断ストリームとエフェクトテーブルの両方においてシーケンシャルな出力と等しくなる。
-- **`--incremental`**。ユニットは依存クロージャに**参加しない**：ADR-46の依存グラフにおいて合成ファイルを指名するものは何もないため、ユニットをクロージャに入れるエッジは存在しない。保守的な解釈が取られ、**実行は常にすべてのテンプレートユニットを再解析する** ── これはウォームインクリメンタルパス上でテンプレートごとに1回のパースを要するが、古い回答を提供することは決してない。ユニットをファーストクラスの依存関係にすることは将来のスライスである。2つの仕組みがこれを支えている：`Runner#target_files`はまず`.rb`展開を絞り込み、次にユニットを追加する（先に追加すると`analyze_only`の選択に飲み込まれてしまう）。そして`IncrementalSession`はユニットpathを`@analyzed`から**除外**するため、ユニットがファイル別キャッシュから提供されることはなく、消失したプロジェクトファイルとして読み取られることもない。
-- **エディタモード**。単一バッファの公開（クロージャのない`buffer:`）はエディタが表示しているバッファについて回答するため、他のユニットはその解析セットに加わらない ── すべてのビューを追加すると、エディタが要求していないファイルの診断が公開されてしまう。バッファがテンプレートで**ある**場合、`.rb`バッファと同様にその単一ユニットが解析セットとなり、保存されたファイルではなく**バッファの**バイト列に対して変換が実行される（`TemplateUnits.collect`は`BufferBinding`を受け取る）。これにより、テンプレートを指名する`--tmp-file` / `--instead-of`はエディタが表示しているものを報告する。クロージャを持つ`--incremental --tmp-file`の再チェックは、すべてのユニットを解析する。
-- **インデックスの引き継ぎ（#1038）**。`Analysis::ProjectScan`はコンパイルされたインデックスを保持するため、長時間稼働する`LanguageServer::ProjectContext`はキーストロークごとにプラグイン変換を再実行しない ── ERBの場合、これは公開ごとにプロジェクト内のすべてのビューに対するErubiコンパイルであった。`prebuilt:`ランナーはスナップショットのインデックスを`TemplateUnits.collect(previous:)`に渡し、高コストなものを保持しつつ低コストなものを再実行する：クレームされたglobは実行ごとに再展開され（globのみがテンプレートの出現や消失を検知する）、生き残ったすべてのテンプレートはADR-87のstat-then-digestパック（`Cache::FileDigest.stat_fresh?`。その権威はコンテンツダイジェストであるため、touchされただけで編集されていないテンプレートは引き続き再利用され、編集されたテンプレートが再利用されることは決してない）を通じて再検証される。このパックは`Cache::FileDigest.with_run`スコープ（`ProjectPrePasses#build_template_units`）の内部に記録され、これによりADR-87の競合ガードが背後に配置される：スコープがない場合、記録の瞬間はパック自体の`File.stat`の後に取得され、競合することは決してないため、コレクタの読み取りとそのstatの間に書き換えられたテンプレートは新しいstatタプルとともに古いダイジェストとして記録され、それ以降タプルの高速パスから永遠に提供されてしまう。プラグインが**辞退した**（または変換が例外を送出した）テンプレートはユニットを生成しないため、引き継ぐべきものは何もなく、公開ごとに再提供される ── コストは辞退したテンプレートごとに1回の変換であり、ネガティブキャッシュはそれとともに`plugin_loader`の行を運ばなければならない。
-  3つの事象がインデックスを全面的に再構築する。いずれもバイト列が動いていない場合でも変換が生成する内容を変更し得るためである：異なるルート、異なるクレーム対象globの集合、異なるglobクレームプラグインの集合。さらに1つの事象が単一プラグインのクレームを全面的に再構築する（[#1047](https://github.com/rigortype/rigor/issues/1047)）：ディスク上でそのプラグインのテンプレートのいずれかが編集、追加、または削除された場合（ユニットを生成しなかった削除されたテンプレートは、この検知が見逃す唯一の変更である。それは兄弟が読めるものには何も寄与しなかった）。変換はそのプラグインの**他の**クレームされたテンプレートを読み取る可能性がある（rigor-actionpackはパーシャルをレンダリングするすべてのビューからそのlocalsをシードする）。そのため、テンプレート自体の鮮度はそのユニットを保証できず、継ぎ目はどのユニットが独立しているかを宣言するようプラグインに求めない。エディタのバッファは除外されるため、これがキーストロークのコストになることは決してなく、オーナーが無効化していないディスク上の編集でのみ影響する（保存すると`didChangeWatchedFiles`が発火し、いずれにせよコールドで再構築される）。プラグインが辞退したテンプレートは単純なstatパックとして保持されるため、変更されていないバイト列が編集として解釈されることはない。変換がそのようなファイル間状態をメモ化するプラグインは、`Plugin::Base#template_units_pass_started`を通じてパスが開始されたことを知る。これはすべてのユニットが引き継がれる場合でも、任意の`#template_units_for_file`の前にパスごとに1回呼び出される。これとは別に、インデックスの残りの部分が何を行うかに関わらず、エディタのバッファがバインドされているpathは公開ごとにバッファのバイト列から再コンパイルされ、そのユニットが共有インデックスに入ることは決してない。スナップショットはfreezeされているため、**スキャンが構築されて以降に**ディスク上で編集されたテンプレートは、オーナーが無効化するまで公開ごとに再コンパイルされる ── 変更されたテンプレートのクレーム内のテンプレートごとに1回のコンパイルであり、保存すると`workspace/didChangeWatchedFiles`が発火して無効化される。CLI実行は`previous:`を渡さず、以前とまったく同様にスクラッチからインデックスを構築する：そのプロセスは実行とともに終了するため、引き継ぐべきものは何もなく、健全性を証明すべき第2のキャッシュもない。
-- **パスの綴り（Path spellings）**。ユニットはクレームされたglobが綴るとおりにキー設定され（`Dir.glob(base:)`が返すプロジェクト相対パス）、ルックアップやクレームテストの前に他のすべての綴りはその形式へと縮約される（`Analysis::TemplateUnitPaths`）。見かけよりも多くのバリエーションが存在する：言語サーバーは絶対パスでバッファを指名し、シェルは`./app/views/x.rbx`や`lib/../app/views/x.rbx`を渡し、シンボリックリンク経由で到達した同じディレクトリは同じディレクトリである（`Dir.pwd`は常に解決される。macOSではエディタの`/var/…`とpwdの`/private/var/…`は同一の場所であり、解決は最も近い**既存の**祖先まで辿るため、エディタがまだ作成していないディレクトリ内のビューであっても解決される）。その縮約後も依然として絶対パスであるパスは**プロジェクト外**であり、アンカーのないクレーム（`**/*.rbx`）はそれに到達しない：プラグインのglobはプロジェクトに対するクレームであり、`Dir.glob`がそのパスを返すことはあり得ない。
-- **位置プローブ（Position probes）**。ロードされたプラグインの`template_globs:`がクレームするパスに対する`rigor type-of`は、実行のインデックスを構築し、ユニットの**コンパイル済み**ソースを`parse_scopes`でパースし、`seed`を通じてファイルスコープをシードし、逆マップ（`Analysis::TemplateUnitPositions`、[#1040](https://github.com/rigortype/rigor/issues/1040)）を通じて要求された**テンプレート**位置を解決する。どのプラグインもクレームしないパスはインデックスを構築せず、以前とまったく同じようにプローブする。変換が例外を送出したクレーム対象テンプレートはその失敗を報告して終了コード1で終了する。プラグインが辞退したテンプレートはその旨を述べた上で、コマンドが従来ファイルをプローブしていたとおりにプローブされる。逆マップは導出されるのではなく選択される。なぜなら、継ぎ目が出荷するものは何一つそのように動作しないからである：
-  - **行（Lines）**。`line_map`は単射ではないため、テンプレート行はその`template_line`がその行であるコンパイル済み行の**集合**を指名する（そこからの診断が報告するのと同じ集合）。
-  - **列（Columns）**。列は対応しないため、**最長一致の逐語的連続部分（longest verbatim run）**を通じて解決される：その列におけるテンプレートのバイトが、それらのコンパイル済み行上のすべての一致するバイトと照合され、バイトが一致する限り各配置が拡張され、最長の一致が勝つ。回答はマッピングされたオフセットにおける最も深いコンパイル済みノードであり、その最長の一致が**一意**であり（同点は2つの読み方 ── 曖昧として辞退される）、ノードが単一行上の連続部分の完全に内側に位置し、**他の**配置のノードが自身の連続部分の内側かつ勝利した連続部分のコンパイル済みスパンの外側に位置していない場合にのみ受け入れられる。「完全に内側」という条件はマークアップを排除する：コンパイラはテンプレートテキストを文字列リテラルにコピーし、リテラルの引用符はテンプレートのバイト列ではない。これはコンパイラがコピーではなく**書き換えた**コードも同様に排除する（rigor-actionpackの`yield` → `__rigor_yield`）。
-    対抗配置（rival-placement）条件が存在するのは、より長い連続部分がそれだけでより良い解釈とは言えないためである：コンパイラ自身の句読点がテンプレートのバイト列を結合してテンプレートには存在しなかった連続部分を作り出すため、`<%=`の`=`が`<=`、`==`、`+=`や代入の`=`と一致し、`"= v "`（4バイト、**誤った**`v`で終わる）がタグ本文`" v "`を上回ってしまう。これがないと、`<%= v %><% if 1 <= v %>`はもう一方の`v`について回答し、終了コード0で`rigor check`が不同意とする型を返していた。勝利した連続部分の**内側**での繰り返しは対抗相手とはみなされない。なぜなら、1つのタグ本文は1回コピーされ、2回目の出現はもう一方の端から見たそのコピーだからである：この例外がないと、`<%= @author.nil? ? l(:a) : l(:b, f(@author)) %>`は辞退され、実際のビューの混み合った行の回答の3分の1が失われていた。依然として辞退されるのは、**タグをまたぐ**繰り返し（`<%= v %> <%= v.to_s %>`、または文字列の`v`でプローブされた`<%= v %><%= "v" %>`）であり、これはタグがどこにあるかを知らない代償である。プラグインによってエクスポートされたタグスパンがあればこれらに回答できるようになり、このルールはその先を見据えて保守的になっている。
-  - **巻き上げられたテキスト（Hoisted text）**。このテンプレート行自身の上の最も近い**空行でない**コンパイル済み行が、こぼれ先（SPILL）ターゲットとして検索に加わり、そこで見つかった文字列リテラルのみがカウントされる。標準ライブラリのERBは行の先頭テキストを上の行に出力するため（`_erbout.<< "\nname ".freeze`）、そのテキスト内のプローブでは、結びつくべきリテラルはこのテンプレート行のコンパイル済み行にはまったく存在しない：こぼれ先がないと、HTMLの単語でプローブされた`name <%= name %>`はタグのコードとして型付けされていた。それが「テンプレート行L-1のコンパイル済み行」ではなく最も近い空行でない行である理由は、1つのテキストギャップは1つのリテラルであり、コンパイラが飲み込んだ行を空白で埋めるため、リテラルは何らかを出力した最後の行（L-1自身がタグを持っていた場合のみL-1）に位置するからである。そこにある**コード**ノードはカウントされてはならない。さもないと、連続するテンプレート行で繰り返されるすべての`<%= v %>`が辞退されてしまう。
-    「そのノードがコードのように見える配置」によるタイブレークは、同じ系統の理由で却下された：コードを優先するとテキストの単語を型付けしてしまうことになる。
-  裸の`FILE:LINE`は、そのスパンが正確な形式によってその式が始まる場所から始まるノードへと解決されるテンプレート列に逆マッピングされる、それらのコンパイル済み行上の式のみを一覧表示するため、テーブルは`FILE:LINE:COL`が辞退するような列を出力することは決してない。`--trace`のフォールバックはテンプレート行で報告され、その位置が逐語的連続部分にある場合にのみテンプレート列で報告される。このルールはERBについて何も知らない：恒等変換は1行につき1つの連続部分であり、ERBコンパイラはタグ本文につき1つである。`dump_type`ヘルパーには独自のプローブパスはない ── それは`rigor check`の診断であるため、シードされたスコープの下でコンパイル済みユニットをすでに型付けし、テンプレート行で報告する。言語サーバーのホバーはまだユニット経由でルーティングされていない。
-- **その他のファイルセット**。ユニットは**解析対象**ファイルであり、決して`source_files:`のファイルではない：環境構築時の`source_rbs_synthesizer`には`.rb`展開のみが提示される。なぜなら、テンプレートのバイト列はRBSシンセサイザーが読めるRubyではないからである。`RunStats#target_files`はユニットをカウントする。それらは実行がパースしたファイルであるためである。
-
-実装済みコンシューマー：`spec/fixtures/template_units/view_demo_plugin.rb`（#392が出荷した恒等変換）、および[#393](https://github.com/rigortype/rigor/issues/393)以降で`app/views/**/*.erb`をクレームし、解析対象プロジェクトのバンドルで解決できる場合はErubiを通じて（[ADR-90](../../adr/90-target-library-resolution-from-project-bundle/)）、そうでない場合は標準ライブラリの`ERB`を通じてそれぞれをコンパイルする**rigor-actionpack**。
-
-#392がそのコンシューマーに必要であると予想していたものの、実際には必要としなかった2つの事項：
-
-- これは`#template_units_for_file`**だけ**を変更するのではない。コンパイルされたテンプレートの型付けはまだ1行ごとの診断に値するものではないため、上記のユニットごとのルール姿勢を必要とした。また、`view:`ユニットキーが`effects.envelopes:`の対象（`Effects::MethodKey.envelope_owner` ── ビューにはオーナークラスがなく、`MethodKey.split`は`view:users/show.html`をクラス名`view:users/show`の下にグループ化してしまい、そのようなクラス名は実行で生成されたことがない）である必要があった。
-- コンパイルされたRubyが**パースできない**テンプレートは、継ぎ目の`[]`の出口を通じて、引き渡されるのではなくプラグインによって辞退される。レイアウトがその実測ケースであった：`<%= yield %>`は正当なERBであり、メソッド外では不正なRubyであるため、その代替案はRailsがレンダリングするテンプレート上のレイアウトごとに2つのパース診断が出ることだった。[#1047](https://github.com/rigortype/rigor/issues/1047)はそれを**継ぎ目の中ではなく、変換の中で**解決した ── プラグインはどちらのコンパイラを実行する前にも、`yield`キーワードを合成されたビューコンテキスト上の呼び出しへと書き換える。これはこのセクションのPositionsルールが強制する形状である：本文を合成メソッドでラップするとすべての行がシフトし、プラグインのマップに第2のマップを合成することになるため、書かれたとおりにパースされなければならない本文は書かれたとおりに書き換えられなければならない。書き換えは幅を保持するものではなく、保持する必要もない ── 空でない`line_map`を持つユニットは、構造上列1で報告される。
-- コントローラーのアクションは、レンダリングするテンプレートへとエッジで**結ばれる**（[#1048](https://github.com/rigortype/rigor/issues/1048)）。これはこの継ぎ目内の何らかを通じてではなく、アトリビューション行の`callee:`ルールを通じて行われる：テンプレートユニットがすでに保持しているユニットキーはエッジが指名するcalleeキーであるため、2つの半分は新しい解決なしにサマリーテーブルで出会う。`render`テイントは、エッジが解決されない場所（計算されたターゲット、またはどのユニットも応答しない名前）で正確に残存する。#1047以降、レイアウトはユニット**である**ため、ビュー側の`render layout:`は他のパーシャルレンダーと同様に解消される。エッジで結ばれないまま残るのは、Railsが*アクションの*テンプレートをラップするレイアウトであり、その名前はクラス本文の宣言＋慣例によるルックアップであるため、calleeルールが読めるものの範囲外である。
+- **エフェクトユニット:**ファイルごとに1つの`view:<logical_name>`ユニット（`Effects::Scanner#scan_template_unit`）、`Runner#effect_sources`経由で`path`へ遡り、`MethodKey.envelope_owner`経由で`effects.envelopes:`内で選択されます。
+- **キャッシュ同一性:**ユニットダイジェストは`ruby_source`バイト列 + `transform_id` + `TemplateUnit::SYNTHESIS_VERSION`。いずれかのプラグインがglobをクレームすると:
+  - ADR-45実行結果キーは、クレームされたglob、ユニットダイジェスト、および失敗をハッシュ化した`template-units` `configs:`スロットを追加します（これによりADR-87 boot-slimプローブは古い行を返すのではなくミスします）。
+  - 読み取られたテンプレート（成功と失敗）は`:stat`ファイル行として依存記述子に加わります。
+  - クレームされたすべての`template_globs:`パターンは`:names` glob行として加わります（`#979`、新規出現テンプレートを検知）。
+- **フォークプール:**インデックスは親プロセスで構築され`WorkerSession`に継承されるため、プール出力とシーケンシャル出力が一致します。
+- **`--incremental`:**ユニットはADR-46依存クロージャに参加せず、常に再解析されます（`Runner#target_files`はまず`.rb`ファイルを絞り込み次にユニットを追加;`IncrementalSession`は`@analyzed`からユニットパスを除外）。
+- **エディタモード:**単一バッファ公開（クロージャなしの`buffer:`）は要求されたバッファのみを解析します（バッファが`--tmp-file` / `--instead-of`経由のテンプレートである場合は`BufferBinding`バイト列を使用）;`--incremental --tmp-file`はすべてのユニットを解析します。
+- **インデックスの引き継ぎ（`#1038`、`#1047`）:** `Analysis::ProjectScan`はコンパイル済みインデックスを保持するため、`LanguageServer::ProjectContext`は`TemplateUnits.collect(previous:)`経由でそれを渡し、`Cache::FileDigest.with_run`内で`Cache::FileDigest.stat_fresh?`を使ってglobを再展開し生き残ったテンプレートを再検証します（`ProjectPrePasses#build_template_units`）。辞退/エラーとなったテンプレートはパスごとに再提供されます。ルート、glob、またはglobクレームプラグインの変更はインデックス全体を再構築します;ディスク上のクレーム済みテンプレートの編集、追加、または削除はそのプラグインのクレームを丸ごと再構築します（`rigor-actionpack`のような変換が兄弟テンプレートを読み取る可能性があるため）。`Plugin::Base#template_units_pass_started`はパスごとに1回プラグインに通知します。エディタバッファバイト列は公開時に常に再コンパイルされ共有インデックスには決して入りません; CLI実行は`previous:`を渡しません。
+- **パスの綴り:** `Analysis::TemplateUnitPaths`は絶対、`./`、`../`、およびシンボリックリンクパス（最も近い既存祖先までシンボリックリンクを辿る）をプロジェクト相対`Dir.glob(base:)`キーに正規化します;縮約後も絶対のままのパスはプロジェクト外であり辞退されます。
+- **位置プローブ（`rigor type-of`、`#1040`）:** `Analysis::TemplateUnitPositions`は逆マップ経由でテンプレート位置をコンパイル済みノードにマップします:
+  - *行:*テンプレート行はその`template_line`を持つコンパイル済み行の集合にマップされます。
+  - *列:*最深ノードが単一行上の連続部分の内側に完全に位置し、かつ対抗配置のノードが自身の連続部分の内側かつ勝利連続部分のスパンの外側に位置しない限り（勝利連続部分内での繰り返しは免除）、それらの行全体でテンプレート列のバイトに一致する一意な**最長一致の逐語的連続部分**を通じて解決されます。
+  - *巻き上げられたテキスト:*テンプレート行のコンパイル済み行の上にある最も近い空でないコンパイル済み行上の文字列リテラルを含みます（ERBの先頭テキスト巻き上げを処理）。
+  - 素の`FILE:LINE`は正確な`FILE:LINE:COL`がラウンドトリップする式に絞り込みます;`--trace`はテンプレート行にフォールバックします;`dump_type`は`rigor check`経由で報告します; LSPホバーはまだユニット経由でルーティングされていません。
+- **その他のファイルセット:**ユニットは解析対象ファイルであり（`RunStats#target_files`がカウント）、`source_rbs_synthesizer`用の`source_files:`には決して含まれません。
+- **コンシューマーパターン（`rigor-actionpack`、`#393`、`#1047`、`#1048`）:**レイアウトがトップレベルRubyとしてパースされるよう変換内で`yield`をビューコンテキスト呼び出しに書き換えます;コントローラー`render`のアトリビューション`callee:`ルールは`view:<logical_name>`へ直接エッジを張ります。

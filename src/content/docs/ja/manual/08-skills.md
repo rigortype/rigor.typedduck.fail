@@ -3,9 +3,9 @@ title: "提供スキル"
 description: "rigortype/rigor docs/manual/08-skills.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/manual/08-skills.md"
 sourcePath: "docs/manual/08-skills.md"
-sourceSha: "9e595e32d708fc9a03e90cefe36e5b502ce5428065971337917c41e715996a55"
-sourceCommit: "386dbefb78394afe8be1bc8af033dce7b64106ba"
-sourceDate: "2026-11-11T03:33:10+09:00"
+sourceSha: "a39499131c76ed832ae2740f5d7715ec2bd12cca43ad628dff93e1e3218ade45"
+sourceCommit: "0956dfc9b5afc57c839a1dbdbc6346b4f5fe16ed"
+sourceDate: "2026-12-23T01:54:02+09:00"
 translationStatus: "translated"
 sidebar:
   order: 9008
@@ -70,7 +70,7 @@ rigor skill --full <name>   # the body + every references/*.md inline (complete 
 rigor skill --path  <name>    # one-line absolute SKILL.md path, for a file-reading tool
 ```
 
-`rigor skill describe`は`rigor-next-steps`が駆動するレコメンデーションエンジンです。既定では存在の有無のみのプローブ——安価で副作用がありません。推奨を実際の解析から得たいときは`--deep`を付けてください（[CLIリファレンス](../02-cli-reference/#describe---deep)）。`rigor skill rigor-project-init`は、リポジトリを指し示すことなくエージェントにオンボーディングワークフローを手渡す正規の方法です。`list` / `print` / `path`という動詞表記は非推奨です（v0.3.0で削除）。[CLIリファレンス](../02-cli-reference/#rigor-skill)を参照してください。
+`rigor skill describe`は`rigor-next-steps`が駆動するレコメンデーションエンジンです。既定では存在の有無のみのプローブ——安価で副作用がありません。推奨を実際の解析から得たいときは`--deep`を付けてください（[CLIリファレンス](../02-cli-reference/#rigor-skill)）。`rigor skill rigor-project-init`は、リポジトリを指し示すことなくエージェントにオンボーディングワークフローを手渡す正規の方法です。`list` / `print` / `path`という動詞表記は非推奨です（v0.3.0で削除）。[CLIリファレンス](../02-cli-reference/#rigor-skill)を参照してください。
 
 ## スキルをプロジェクトにインストールする
 

@@ -3,9 +3,9 @@ title: "RBSと`RBS::Extended`"
 description: "rigortype/rigor docs/handbook/07-rbs-and-extended.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/handbook/07-rbs-and-extended.md"
 sourcePath: "docs/handbook/07-rbs-and-extended.md"
-sourceSha: "47c8cab039bf948d53c8631d38499db555db07fe967f0403821e42490855c4e1"
-sourceCommit: "093cd73e92101b3c6a1ade861ff46ef45dacbe1c"
-sourceDate: "2026-12-08T01:11:58+09:00"
+sourceSha: "4235a9cce1f47f6f687f20c92c7c2f61318dabf24d4fe5ebc50795d939a54750"
+sourceCommit: "0956dfc9b5afc57c839a1dbdbc6346b4f5fe16ed"
+sourceDate: "2026-12-23T01:50:31+09:00"
 translationStatus: "translated"
 sidebar:
   order: 1007
@@ -13,21 +13,16 @@ sidebar:
 
 Rigorの推論が型を証明できないとき、次の逃げ道はRBS（Rubyのシグネチャ言語）です。RBSが求める精密な契約（contract）を表現できないとき、`RBS::Extended`がその上に小さなアノテーション表面を追加します。
 
-この章では、通常手を伸ばす順序でその両方を扱います。
-
 ## RBSが必要なとき
 
-以下の場合にRBSファイルを追加する必要があるでしょう:
+以下の場合にRBSファイルが必要になるでしょう:
 
-- メソッド本体の戻り値型が、Rigorのバンドルされたstdlibがカバーしていない外部gemに依存している。
-- 引数シェイプ（shape）エラーに対して`call.argument-type-mismatch`を発火させたい（インソース`def`はパラメータ契約を強制しません; RBS宣言メソッドのみが強制します）。
+- メソッドの戻り値型が、Rigorのバンドルされたstdlibがカバーしていない外部gemに依存している。
+- 不正な引数に対して`call.argument-type-mismatch`を発火させたい（インソース`def`はパラメータ契約を強制しません; RBS宣言メソッドのみが強制します）。
 - 本体の推論された戻り値が宣言された戻り値からずれたときに`def.return-type-mismatch`を発火させたい。
-- 将来のRBS対応ツール（Steep、ruby-lsp）が同じファイルを読んで、契約から恩恵を受けるでしょう。
+- 別のRBS対応ツール（Steep、ruby-lsp）が同じファイルを読むことになる。
 
-以下の場合はRBSが**不要**でしょう:
-
-- メソッドがプロジェクトのプライベートで、本体が短く、Rigorがすでに正しい戻り値型を推論している。
-- メソッドがすでにシグを持つメソッドのラッパーである（Rigorは本体を辿って伝播する）。
+プロジェクトのプライベートメソッドが短く、Rigorがすでに正しい戻り値型を推論している場合や、すでにシグネチャを持つメソッドをラップしている場合は、RBSは**不要**でしょう。
 
 ## 最初のシグ
 
@@ -57,19 +52,11 @@ class Slug
 end
 ```
 
-`.rbs`ファイルを`sig/`に置けばRigorが自動的に拾います。`.rigor.yml`の変更は不要です（`signature_paths`のデフォルトは`nil`で、`sig/`を自動検出します）。
-
-その後、このコード:
-
-```ruby
-Slug.new.normalise(42)
-```
-
-は`call.argument-type-mismatch`を発火させます: `42`はIntegerで、パラメータは`String`です。
+`.rbs`ファイルを`sig/`に置けばRigorが自動的に拾います（`signature_paths`はデフォルトで`sig/`を自動検出します）。その後`Slug.new.normalise(42)`を呼び出すと`call.argument-type-mismatch`が発火します。
 
 ## RBSシェイプが広すぎるとき
 
-Slugの例のランタイムは常に非空の小文字文字列を返しますが、RBSシグは`String`としか言っていません。Rigorにより狭い事実を知らせたい場合、`RBS::Extended`アノテーションを付けます:
+`Slug#normalise`は常に非空の小文字文字列を返しますが、RBSは`String`としか言っていません。より狭い契約を表現するために`RBS::Extended`アノテーションを付けます:
 
 ```ruby
 class Slug
@@ -83,20 +70,18 @@ end
 ```ruby
 s = Slug.new.normalise("Hello World")
 # s: non-empty-lowercase-string
-s.empty?     # Constant<false>（証明済み）
-s.size       # positive-int（証明済み）
-s == "hello-world"  # bool（等値ナローイングが適用される）
+s.empty?            # Constant<false>  — proven
+s.size              # positive-int     — proven
+s == "hello-world"  # bool — equality narrowing applies
 ```
 
-`.rbs`ファイルは**依然として有効なRBS**です。`%a{...}`はRBSアノテーション構文です。Steep / typeprof / ruby-lspはコメントとして見ます; Rigorは締め付けとして見ます。
+`.rbs`ファイルは有効なRBSのままです ── `%a{...}`は標準のRBSアノテーション構文なので、Steep、TypeProf、ruby-lspはコメントとして扱い、Rigorはリファインメント（refinement、篩型とも）として読み取ります。
 
 ## ディレクティブ文法
 
-メソッド単位のディレクティブは7つあり、それらが運ぶ事実が*いつ*真になるかで分かれます: `return:`と`param:`はシグネチャそのものを型付けし直し、`predicate-if-true` / `predicate-if-false`は条件の分岐をまたいで変数をナローイング（narrowing）し、`assert` / `assert-if-true` / `assert-if-false`は呼び出しが返った後に1つをナローイングします。それぞれは、絞り込む対象の`def`の上に置く1つの`%a{rigor:v1:…}`アノテーションです;スタックでき、順序は問いません。
+メソッド単位のディレクティブは7つあり、その事実が*いつ*適用されるかで分かれます: `return:`と`param:`はシグネチャそのものを型付けし直し、`predicate-if-true` / `predicate-if-false`は分岐エッジをまたいで変数をナローイング（narrowing）し、`assert` / `assert-if-true` / `assert-if-false`は呼び出しが返った後に変数をナローイングします。それぞれは`def`の上に置く`%a{rigor:v1:…}`アノテーションで、任意の順序で重ねられます。
 
-網羅的な表 ── すべてのディレクティブ、そのペイロード構文、そして`<type>`スロットが受け入れるもの（RBSクラス名、リファインメント（refinement、篩型とも）ペイロード、パラメータ化形式と境界付き形式、そして`~T`否定が許される箇所と許されない箇所）── は[マニュアル: RBS::Extendedアノテーション](../../manual/16-rbs-extended-annotations/#メソッド単位のディレクティブ)にあります;競合・マージ・由来に関する規範的なルールは[`docs/type-specification/rbs-extended.md`](../../type-specification/rbs-extended/)です。
-
-この章の残りでは、ディレクティブを1つずつ例を挙げて説明していきます。
+完全なディレクティブ表は[マニュアル: RBS::Extendedアノテーション](../../manual/16-rbs-extended-annotations/#メソッド単位のディレクティブ)を、規範的なマージ・競合ルールは[`docs/type-specification/rbs-extended.md`](../../type-specification/rbs-extended/)を参照してください。
 
 ## リファインメント名
 
@@ -110,13 +95,13 @@ s == "hello-world"  # bool（等値ナローイングが適用される）
 | 文字列述語 | `lowercase-string`、`uppercase-string`、`numeric-string`、`decimal-int-string`、`octal-int-string`、`hex-int-string`、`literal-string` |
 | ペアになった補完 | `non-lowercase-string`、`non-uppercase-string`、`non-numeric-string` |
 | 合成 | `non-empty-lowercase-string`、`non-empty-uppercase-string`、`non-empty-literal-string` |
-| シェイプ射影 | `pick_of[T, K]`、`omit_of[T, K]`、`partial_of[T]`、`required_of[T]`、`readonly_of[T]`。これらは既存の`HashShape`/`Tuple`から新しいキャリア（carrier）を派生させます。[第4章 §「新しいシェイプを派生させる」](../04-tuples-and-shapes/#deriving-new-shapes--pick_of--omit_of--partial_of--required_of--readonly_of)を参照。 |
+| シェイプ射影 | `pick_of[T, K]`、`omit_of[T, K]`、`partial_of[T]`、`required_of[T]`、`readonly_of[T]` ── [第4章 §「新しいシェイプを派生させる」](../04-tuples-and-shapes/#deriving-new-shapes--pick_of--omit_of--partial_of--required_of--readonly_of)を参照。 |
 
 ## 適合を宣言する: `conforms-to`
 
-上記のディレクティブは`def`に付きます。もう1つは`class` / `module`宣言に付き、クラス全体が名前付きの構造的インターフェースを満たすことを表明します:
+`class`または`module`宣言に`conforms-to`を付けて、名前付きの構造的インターフェースを満たすことを表明します:
 
-```rbs
+```ruby
 %a{rigor:v1:conforms-to _RewindableStream}
 class MyBuffer
   def read: (Integer) -> String
@@ -124,15 +109,13 @@ class MyBuffer
 end
 ```
 
-`MyBuffer`が`_RewindableStream`インターフェースの要求するメソッドを欠いている場合、Rigorは`rbs_extended.unsatisfied-conformance`を報告します;インターフェースを満たすクラスは沈黙します。
-
-これに手を伸ばす理由は、Rigorが構造的インターフェースを必要とする位置に値が流れ込むところではどこでも、構造的互換性を*暗黙に*すでにチェックしているからです ── つまり、現在どこにも渡されていないクラスはまったくチェックされません。`conforms-to`はこの契約を、呼び出し箇所がそれを行使するかどうかに関わらず成り立つ設計アサーションに変えます。これは、構造的なシェイプこそが要点であるときにライブラリが求めるものです。これは純粋に追加的です: それを付けたからといって、以前に型チェックを通っていたものが通らなくなることはありません。スタックと診断のセマンティクスは[マニュアル: `conforms-to`](../../manual/16-rbs-extended-annotations/#conforms-to-チェック付きの構造的契約)にあります。
+`MyBuffer`が必須メソッドを欠いている場合、Rigorは`rbs_extended.unsatisfied-conformance`を報告します。暗黙的な構造的チェックはインターフェース型付けされたパラメータに値が渡される箇所でのみ実行されるため、`conforms-to`を使うとライブラリは呼び出し元を待たずに構造的契約を事前に表明できます。[マニュアル: `conforms-to`](../../manual/16-rbs-extended-annotations/#conforms-to-チェック付きの構造的契約)を参照してください。
 
 ## メソッドが*何をするか*を制限する: エフェクトエンベロープ
 
-ここまでのディレクティブはどれも、メソッドが何を返すかを記述します。メソッドが*何をするか*を記述するものが1つあります:
+メソッドの副作用を制約することもできます:
 
-```rbs
+```ruby
 class UserRepository
   %a{rigor:v1:effect io.db}
   def find: (Integer) -> User
@@ -142,11 +125,11 @@ class UserRepository
 end
 ```
 
-`%a{rigor:v1:effect io.db}`は「このメソッドはデータベースに触れてよいが、ボキャブラリーが名指しする他の何にも触れない」と言います。`%a{pure}`は「何もしない」と言います —— これはrbs自身の純粋性アノテーションで、Steepが既に読んでいるものなので、Rigorは同義語を発明するのではなく既存の綴りを尊重します。どちらも、メソッド自身が確保して決して外に出さないオブジェクトの変更は許容するので、`%a{pure}`のメソッドでもローカルな配列を組み立てて埋めることはできます。
+`%a{rigor:v1:effect io.db}`はメソッドをデータベースのエフェクトに限定し、`%a{pure}`（標準のRBS/Steep構文）は観測可能な副作用がないことを宣言します。どちらも、決して外に出ないローカルに確保されたオブジェクトの変更は許容します。
 
-ペイロードは、[effect-labels.md](../../type-specification/effect-labels/)のボキャブラリーから取った、素のラベルのカンマ区切りリストです（`%a{rigor:v1:effect io.db, nondeterministic.time}`）。代わりに`class`や`module`宣言にアノテーションを書けば、そのクラスのすべてのメソッドに適用されます —— 再オープンや`attr_writer`が生成したメソッドも含みますが、サブクラスには決して及びません。自前のエンベロープを持つメソッドはそれを保ちます;最も近いものが勝ちます。
+ペイロードは[effect-labels.md](../../type-specification/effect-labels/)から取ったラベルのカンマ区切りリストです。`class`や`module`にアノテーションを置くとそのすべてのメソッド（再オープンや`attr_writer`を含むが、サブクラスは除く）に適用され、メソッド単位のアノテーションがそれを上書きします。
 
-境界はメソッドの*コード*全体をカバーし、そのメソッドが呼ぶものも含みます。`io.db`と宣言された`find`がヘルパー経由でHTTPリクエストに到達すればエンベロープを超えており、Rigorはそう言います —— Rubyの`def`の位置で、たどった経路を名指しして:
+エンベロープはメソッドの推移的な呼び出しグラフをカバーします。`find`がヘルパー経由でHTTP呼び出しに到達する場合、RigorはRubyの`def`上で完全な呼び出しチェーンを報告します:
 
 ```text
 lib/user_repository.rb:12: warning: Method UserRepository#find
@@ -155,13 +138,13 @@ but is declared %a{rigor:v1:effect io.db} at sig/repo.rbs:3,
 so io.network.http exceeds the envelope.
 ```
 
-しないことが2つあります。単に*疑わしい*だけのエフェクトは決して報告しません: Rigorが解決できなかった呼び出しはサマリーを「and possibly more（そしておそらくそれ以上）」と読ませますが、「おそらく」は指摘ではありません。v0.5.0以降、エフェクトの収集はデフォルトで有効になっているため、Steepのためにシグネチャに既に置いてある`%a{pure}`は、アップグレード後の初回実行からチェックされます。`effects.check: false`を設定すれば、`rigor effects`レポートとそのスナップショットは保ったまま診断を黙らせられ、`effects: false`を設定すれば収集をオフにしてアノテーションを単なるドキュメントとして残せます。
+Rigorは未解決の呼び出しから疑わしいエフェクト（「and possibly more」）を報告することは決してありません。エフェクトチェックはデフォルトでオンになっています;診断なしで[`rigor effects`](../../manual/02-cli-reference/#rigor-effects)の報告を保つには`effects.check: false`を、収集自体を無効にするには`effects: false`を設定してください。
 
-ラベルの綴りを間違えても、アノテーションはRigorが認識した部分にナローイングされはしません —— タグ**全体**が無制限として読まれるので、タイポが正しいコードに対する指摘に化けることは決してありません。それは、あなたが持っているつもりだった契約の静かな喪失になるので、綴りが明らかにラベルのつもりである場合にはRigorはそう言います: [`effect.unknown-label`](../../manual/04-diagnostics/#rule-effect-unknown-label)を、あなたが書いた行に、最も近い実在のラベルを名指しして。ボキャブラリーの何にも似ていない語は沈黙のままです —— あなたは自前のルートを開こうとしているのかもしれないからです。
+既知のラベルの綴りを間違えると、そのタグは無制限のままになり（偽陽性を避けるため）、最も近い一致を伴って[`effect.unknown-label`](../../manual/04-diagnostics/#rule-effect-unknown-label)が報告されます;既知のラベルに似ていない未知の語は沈黙のままなので、独自のルートを定義できます。
 
-機能の全体 —— ラベルのボキャブラリー、コミット対象のエフェクトスナップショット、そして`rigor effects`自身 —— は[ADR-103](../../adr/103-effect-labels/)です;まずは[`rigor effects`](../../manual/02-cli-reference/#rigor-effects)から始めてください。
+## 実例
 
-## 実例: アサーションゲート
+### アサーションゲートと否定
 
 ```ruby
 class Validator
@@ -173,46 +156,14 @@ end
 ```ruby
 def configure(host)
   Validator.new.assert_non_empty(host)
-  # この呼び出し後、host: non-empty-string
-  host.size   # positive-int（証明済み）
+  # host: non-empty-string after this call
+  host.size   # positive-int — proven
 end
 ```
 
-ランタイム側は`assert_non_empty`が何をするかです（空のとき例外、ログなど）。Rigorはディレクティブのみを読みます。
+ペイロードは`~T`で否定でき（たとえば`%a{rigor:v1:assert x is ~nil}`）、`self`経由でレシーバーをターゲットにできます（`%a{rigor:v1:assert self is Connected}`）。PHPDocの`@phpstan-assert`を知っているなら、[付録: PHPStanから来た人へ](../appendix-phpstan/#phpstan-assertファミリー)のマッピングを参照してください。
 
-## 実例: 否定のアサート
-
-アサーションのペイロードは`~T`で否定できます。これは、どんなコードベースにも育つ「これはもう確実にnilではない」というヘルパーをモデル化する方法です:
-
-```rbs
-# sig/asserts.rbs
-class Asserts
-  %a{rigor:v1:assert x is ~nil}
-  def self.not_nil: (untyped x) -> void
-end
-```
-
-```ruby
-# lib/configure.rb
-def configure(maybe)
-  Asserts.not_nil(maybe)
-  # maybe: (~nil)、ナローイングされた型で.upcaseが解決される
-  maybe.upcase
-end
-```
-
-ターゲットはレシーバー自身にもできます ── `self`で名指しすれば、事実はメソッドが呼び出されたオブジェクトに届きます:
-
-```rbs
-class Connection
-  %a{rigor:v1:assert self is Connected}
-  def assert_connected!: () -> void
-end
-```
-
-PHPDocの`@phpstan-assert`ファミリーがこのすべてのメンタルモデルなら、読み方はほぼ一対一です;マッピング表は[付録: PHPStanから来た人へ](../appendix-phpstan/#phpstan-assertファミリー)にあります。
-
-## 実例: 型述語
+### 型述語
 
 ```ruby
 class Range
@@ -224,7 +175,7 @@ end
 ```ruby
 def double_if_int(value)
   if (1..10).integer?(value)
-    # 真値ブランチでvalue: Integer
+    # value: Integer  in the truthy branch
     value * 2
   else
     value
@@ -232,25 +183,7 @@ def double_if_int(value)
 end
 ```
 
-これは、エンジンの組み込み`is_a?` / `nil?`ルールが認識できないカスタム型述語メソッドについてRigorに教えるためのサポートされた方法です。
-
-## 実例: パラメータオーバーライド
-
-```ruby
-class Slug
-  %a{rigor:v1:param: id is non-empty-string}
-  def normalise: (String id) -> String
-end
-```
-
-これには2つの効果があります:
-
-1. **呼び出し元チェック**。`Slug.new.normalise("")`は`Constant<"">`が`non-empty-string`を満たさないため、`call.argument-type-mismatch`になります。
-2. **本体側ナローイング**。`normalise`のメソッド本体内側で、パラメータ`id`は`non-empty-string`です。したがって`id.empty?`は`Constant<false>`に還元され、`id.size`は`positive-int`に還元されます。
-
-## ランタイムが強制できないパラメータオーバーライドが必要なとき
-
-ランタイム関数が不正な入力で例外を投げない場合（nilを返す、デフォルトを返す、またはエラーを飲み込む）があります。Rigorの`param:`ディレクティブは依然として呼び出し元の契約を締め付けます:
+### パラメータオーバーライド
 
 ```ruby
 class FileLoader
@@ -259,11 +192,11 @@ class FileLoader
 end
 ```
 
-`FileLoader.new.load("")`は、ランタイムで`load`が穏やかに失敗するにもかかわらず、`call.argument-type-mismatch`を発火させます。ディレクティブは「本体が何を強制するか」ではなく**「呼び出し元が何を渡すべきか」**を表現します。
+`param:`は呼び出しサイトをチェックし（ランタイムで穏やかに`nil`を返すとしても、`FileLoader.new.load("")`は`call.argument-type-mismatch`を発火させます）、メソッド本体の内側でパラメータをナローイングします。
 
 ## アノテーションの置き場所
 
-`RBS::Extended`アノテーションは、それが絞り込む`def`と同じ`.rbs`ファイル内の同じ`def`の上に置きます。メソッドの上にグループ化します:
+`.rbs`ファイル内の`def`の上に`RBS::Extended`アノテーションをグループ化します:
 
 ```ruby
 class Slug
@@ -273,7 +206,7 @@ class Slug
 end
 ```
 
-これらは、メソッド型と同じ行のインラインRBSコメントとして**`.rb`ファイル内に**書くこともできます:
+メソッド型と同じ行のインラインRBSコメントとして**`.rb`ファイル内に**書くこともできます:
 
 ```rb
 class Slug
@@ -282,15 +215,13 @@ class Slug
 end
 ```
 
-独立した行の`# @rbs %a{…}`は`rbs-inline` gemの綴りです: Rigorがデフォルトで使うリーダーは注意を出してこれをドロップし、`reader: rbs-inline`がこれを読み取ります（下記参照）。
+`%a{}`は標準のインラインRBS構文なので、インラインRBSリーダーはすべての`RBS::Extended`ディレクティブ（`%a{pure}`や`%a{rigor:v1:effect …}`を含む）を、あたかも`sig/`に存在するかのように生成されたシグネチャにコピーします。独立行の`# @rbs %a{…}`は`rbs-inline` gemの構文です: デフォルトの組み込みリーダーは注意を出してこれをドロップし、`reader: rbs-inline`がこれを読み取ります（下記参照）。
 
-`%a{}`は*インラインRBS自身の*文法であってRigorの方言ではなく、アノテーションは通常の経路でRigorに届きます: インラインRBSリーダーがそれを生成するシグネチャへそのままコピーし、そのシグネチャはあなたの`sig/`ツリーが着地するのと同じRBS環境に合流します。つまりこれはディレクティブ単位の機能ではありません —— どのバッファから届いたものであれ、すべての`RBS::Extended`ディレクティブは同じアノテーションオブジェクトから読まれます —— 上のエフェクトエンベロープ（`%a{pure}`、`%a{rigor:v1:effect …}`）も含めて。Rigorはデフォルトで`rbs` 4.1以降に組み込まれたインラインRBSパーサでこれらを読み取り、より古い`rbs`ではインストールされている場合に`rbs-inline` gemで読み取ります（[ADR-93](../../adr/93-default-rbs-inline-ingestion/)、[ADR-141](../../adr/141-builtin-inline-rbs-reader-default/)）。
-
-Rigorが提供**しない**のはRigor専用のコメント方言です —— `# rigor:effect`ディレクティブも、ファイルプラグマもありません。`# rigor:`コメントファミリーは抑制専用（`disable`、`disable-file`）のままです。アプリケーションコードがRigor固有の構文を運ばなければならないことは決してありません（[ADR-0](../../adr/0-concept/)）;望むなら使ってよいupstreamのアノテーション形式は、要件とは別物です。
+Rigorには抑制用の`# rigor:disable` / `# rigor:disable-file`以外の独自コメント方言はありません。
 
 ## RubyソースへのインラインRBS: `rigor-rbs-inline`プラグイン
 
-バンドルされたプラグインを使うと、Rubyファイル内の`def`の直上にメソッド型を直接書けます。`rbs`と[rbs-inline](https://github.com/soutaro/rbs-inline)のインラインRBSコメント語彙を使います:
+バンドルされたプラグインを使うと、`rbs`と[rbs-inline](https://github.com/soutaro/rbs-inline)のインラインRBS構文を使って、`.rb`ファイル内の`def`の直上にメソッド型を直接書けます:
 
 ```rb
 class AscDesc
@@ -305,9 +236,9 @@ AscDesc.new.ascdesc(:bad)
 #    `ascdesc' on AscDesc: expected :asc | :desc, got :bad
 ```
 
-docスタイルの`# @rbs name: T`アノテーション、インラインメソッド型コメント`#: () -> T`、`# @rbs return: T`、属性`#:`キャスト、`# @rbs @ivar: T`のいずれも動作し、手書きの`.rbs`ファイルと同等の形でRigorのRBS環境に流れ込みます。
+`# @rbs name: T`、`#: () -> T`、`# @rbs return: T`、属性`#:`キャスト、および`# @rbs @ivar: T`はすべてRigorのRBS環境に自動的に流れ込みます ── `# rbs_inline: enabled`マジックコメントは不要です（`# rbs_inline: disabled`でファイルをオプトアウトできます）。
 
-Rigorはデフォルトで`rbs` 4.1以降に組み込まれたパーサでこれらを読み取ります。[rbs-inline](https://github.com/soutaro/rbs-inline) gemのみが読み取れるいくつかの構文 ── `# @rbs generic`、`# @rbs!`生RBS埋め込み、`# @rbs inherits`、`# @rbs override`、独立行の`# @rbs %a{…}` ── は代わりに`source-rbs-annotation-not-honoured`という注意を出してドロップされます。これらを読み取るにはgemをインストールしてプラグインのリーダーを設定してください:
+デフォルトでは、Rigorは`rbs` 4.1以降に組み込まれたインラインRBSパーサを使用します。`rbs-inline` gemのみがサポートする構文（`# @rbs generic`、`# @rbs!`、`# @rbs inherits`、`# @rbs override`、独立行の`# @rbs %a{…}`）は、`rbs-inline`をインストールして以下を設定しない限り、`source-rbs-annotation-not-honoured`という注意を出してドロップされます:
 
 ```yaml
 # .rigor.yml
@@ -317,32 +248,29 @@ plugins:
       reader: rbs-inline
 ```
 
-これは**RBS::Extendedではありません**。`# @rbs`コメントは上流インラインRBSの文法であり、プラグインがenv構築時にそれらを通常のRBSにトランスクライブします。これに対しRBS::Extendedの`%a{rigor:v1:…}`ディレクティブはRigor固有のアノテーションであり`.rbs`ファイルに記述します（その他のディレクティブについてはこの章の残りを参照）。
+2つのレイヤーの違いに注意してください: `# @rbs`および`#:`コメントは通常のRBSに転写される上流インラインRBS構文であるのに対し、`%a{rigor:v1:…}`ディレクティブは`.rbs`ファイルまたは`.rb`ファイル内のインラインRBS `#:` / `# @rbs %a{...}`コメント内に配置できるRigor固有の`RBS::Extended`アノテーションです。
 
-プラグインに設定は不要です: Rigorはリーダーが利用可能なときはいつでもこれを接続し、ファイルがアノテーションを持っているときにそのファイルを読み取ります ── `# rbs_inline: enabled`マジックコメントは不要で、`# rbs_inline: disabled`でファイルをオプトアウトできます。
+主なエッジケース:
 
-注意事項:
+- **トップレベル`def`**: インラインアノテーションを有効にするには、メソッドを`class`または`module`でラップします。
+- **パース失敗**: `source-rbs-synthesis-failed`（`:info`）として表面化し、穏やかにフォールバックします。
+- **`sig/`との重複**: 一方が他方をリファインする場合（`Symbol`対`:asc | :desc`）、より精密な方が静かにバインドします。矛盾する場合（`String`対`Integer`）、`.rbs`が勝ち、Rigorは`rbs.contradicting-signature`を報告します。Rigorが判別できない場合は、`.rbs`が勝ち、`source-rbs-annotation-not-honoured` `:info`の注意が出ます。
 
-- コアの`rigortype`アナライザーはゼロランタイム依存のまま（ADR-0）。デフォルトのリーダーはRigorがすでに依存している`rbs`の一部であり、`rbs-inline` gemが必要になるのは`reader: rbs-inline`を使う場合か、4.1より古い`rbs`上でのみです。
-- 裸のトップレベル`def`は上流rbs-inlineを通じてRBS出力を生成しません。アノテーションを有効にするには、メソッド定義をクラスまたはモジュールでラップしてください。
-- rbs-inlineのパース失敗は`source-rbs-synthesis-failed` `:info`診断として表面化し、そのファイルはインラインRBSの貢献なしにフォールバックして解析が続行されます。
-- メソッドが`sig/`とインラインアノテーションの**両方**で宣言されている場合、Rigorは2つを比較照合し、どちらか一方がバインドします。一方がもう一方をリファインしている場合 ── `sig/`では`Symbol`、インラインでは`:asc | :desc` ── より精密な方がバインドし、何も報告されません; `untyped`と`void`はあらゆるものと整合的です。それらが矛盾する場合 ── `String`パラメータに対して`Integer`パラメータなど ── `.rbs`がバインドし、実行は`sig/`の行でエラーである`rbs.contradicting-signature`を報告します（通常は古い生成済みシグネチャです）。Rigorが判別できない場合、`.rbs`がバインドし、ドロップされたインラインシグネチャは両方のファイル名を指定する`source-rbs-annotation-not-honoured` `:info`として報告されます。重複するメンバーのみが影響を受けます;ファイル内の他のすべてのアノテーションは依然としてバインドされ、クラスはそのメソッドサーフェスを維持します。rbsとSteepは2つのソースを順位付けせずにマージするため、衝突したままにしておくとクラスの定義構築が失敗し、そのクラスに対するすべての呼び出し ── 実際のメソッドもタイポも同様に ── が`Dynamic[top]`と読まれてしまいます。
-
-完全なプラグインドキュメント、設定オプション（リーダーとデフォルトリーダーがドロップするもの、および`require_magic_comment`）、キャッシュの契約については[`docs/manual/plugins/rigor-rbs-inline.md`](../../manual/plugins/rigor-rbs-inline/)を参照してください。
+完全なプラグインオプションは[`docs/manual/plugins/rigor-rbs-inline.md`](../../manual/plugins/rigor-rbs-inline/)にあります。
 
 ## `untyped`へのフォールバック
 
-メソッドのシグネチャにRBSが表現できない型が含まれる場合、保守的な対処は`untyped`です:
+シグネチャにRBSが表現できない型が含まれる場合、`untyped`を使用します:
 
 ```ruby
 def deserialize: (String) -> untyped
 ```
 
-`untyped`は契約フリーのハッチです。あらゆるメソッドがそれに存在し、あらゆる引数シェイプが受け入れられます。Rigorの診断は`untyped`レシーバーに対して沈黙します。正当に動的な境界（デシリアライズ、`eval`、プラグインエントリーポイント）に使います。失う静的解析は「これは何でもあり得る」と認めることの誠実さで補われます。
+Rigorは`untyped`レシーバーに対して沈黙を保ちます。これは真に動的な境界（`eval`、デシリアライズ、プラグインエントリーポイント）のために取っておいてください。
 
 ## RBSが助けにならないとき: プラグインの逃げ道
 
-メソッドの動作が**ランタイムでの引数のシェイプに依存する**場合（`Lisp.eval([:+, 1, 2])`はIntegerを返すが、`Lisp.eval([:<, 1, 2])`はboolを返す）、どんなRBSシグもその関係を表現できません。それがプラグインのためのものです。[第9章](../09-plugins/)と[examples/](https://github.com/rigortype/rigor/blob/master/examples/README.md)ディレクトリを参照してください。
+メソッドの戻り値型が**ランタイムでの引数のシェイプに依存する**場合（`Lisp.eval([:+, 1, 2])`対`Lisp.eval([:<, 1, 2])`）、どのRBSシグネチャもそれを表現できません。それがプラグインのためのものです ── [第9章](../09-plugins/)と[examples/](https://github.com/rigortype/rigor/blob/master/examples/README.md)を参照してください。
 
 ## 次に読むもの
 

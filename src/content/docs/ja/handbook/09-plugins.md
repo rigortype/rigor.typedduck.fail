@@ -3,8 +3,9 @@ title: "プラグイン"
 description: "rigortype/rigor docs/handbook/09-plugins.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/handbook/09-plugins.md"
 sourcePath: "docs/handbook/09-plugins.md"
-sourceSha: "9a9728a099f7c8d5b36c19462ce6a7377dac71a167b0ff6f383d8f978bf300e9"
-sourceCommit: "d19c9306f46b59d84bde8ac1a5a43f54be23c023"
+sourceSha: "07c844e94a0517fee5c2a7483ec3d8e4eb079ecb016fbfe0d3805ce7be836aec"
+sourceCommit: "0956dfc9b5afc57c839a1dbdbc6346b4f5fe16ed"
+sourceDate: "2026-12-23T01:50:31+09:00"
 translationStatus: "translated"
 sidebar:
   order: 1009
@@ -33,7 +34,7 @@ Lisp.eval([:if, true, "a", 0])  # ランタイムでString | Integer
 - **ステートマシン**: `transition_to(:foo)`は、`:foo`がどこかで宣言された`state_machine do ... end`ブロック内にある場合には有効ですが、そうでなければタイポです。
 - **カスタムバリデーター**: `validate(:email, value)`は解析時に名前付きパターンに一致しないリテラルを捕捉すべきです。
 
-これらのそれぞれに[`examples/`](https://github.com/rigortype/rigor/blob/master/examples/README.md)に実例があります。[`examples/README.md`](https://github.com/rigortype/rigor/blob/master/examples/README.md)ページは6の実例をアーキテクチャ軸（設定スキーマ、ファイルI/O、キャッシュプロデューサー、`Scope#type_of`を通じたエンジン連携、クロスプラグインファクト（fact）、戻り値型コントリビューションなど）で比較し、読む順序を推奨しています。
+これらのそれぞれに[`examples/`](https://github.com/rigortype/rigor/blob/master/examples/README.md)に実例があります。[`examples/README.md`](https://github.com/rigortype/rigor/blob/master/examples/README.md)ページは6の実例をアーキテクチャ軸（設定スキーマ、ファイルI/O、キャッシュプロデューサー、型クエリ、クロスプラグインファクト（fact）、戻り値型コントリビューションなど）で比較し、読む順序を推奨しています。
 
 ## 2つの作成パス
 
@@ -41,16 +42,14 @@ Lisp.eval([:if, true, "a", 0])  # ランタイムでString | Integer
 
 他のすべてを形づくる決定は、あなたのDSLが2つの作成パスの*どちら*に該当するかです。
 
-**宣言する**。DSLがリテラルシンボル引数を伴うクラスレベルの呼び出し ── Railsスタイルの`has_one_attached`、dry-structの`attribute`、Deviseの`devise :strategy`、Sinatraの`get "/foo" do … end` ── なら、**マクロ展開基板**（[ADR-16](../../adr/16-macro-expansion/)）はすでにその形状を知っています。呼び出しを記述するマニフェストエントリーを書けば、基板がリテラルシンボル抽出、名前補間、メソッドごとの合成を行います。このパス上のバンドルされた3つのプラグインは、ASTウォーキングをまったく伴わない60〜110行の宣言的なRubyです。基板は`ActiveSupport::Concern`の遅延された`included do … end`ブロックも理解するので、concern内に書かれたDSL呼び出しは、concernではなくそれをincludeするクラスに届きます。
+**宣言する**。DSLがリテラルシンボル引数を伴うクラスレベルの呼び出し ── Railsスタイルの`has_one_attached`、dry-structの`attribute`、Deviseの`devise :strategy`、Sinatraの`get "/foo" do … end` ── なら、**マクロ展開基板**はすでにその形状を知っています。呼び出しを記述するマニフェストエントリーを書けば、基板がリテラルシンボル抽出、名前補間、メソッドごとの合成を行います。このパス上のバンドルされた3つのプラグインは、ASTウォーキングをまったく伴わない60〜110行の宣言的なRubyです。基板は`ActiveSupport::Concern`の遅延された`included do … end`ブロックも理解するので、concern内に書かれたDSL呼び出しは、concernではなくそれをincludeするクラスに届きます。
 
 **歩く**。型が、呼び出しの形状からは分からない何か ── 引数の*値*（上記の`Lisp.eval`）、プロジェクトの別の場所でなされた宣言、またはルートテーブルやスキーマダンプのような外部ファイルの内容 ── に依存するなら、代わりにウォーカーを書きます。そしてプラグイン契約（contract）がそのためのフックを与えます: ファイルごとの出力パス、コールサイトごとの戻り値型とフローナローイング（narrowing）のコントリビューション、トラストポリシー下でのサンドボックス化されたファイルおよびHTTPS読み取り、高コストなパースのためのキャッシュされたプロデューサー、そして1つのプラグインのパースが別のプラグインのチェックを養うクロスプラグインファクト（fact）ストア。
 
 2つのパスは共存します ── 1つのプラグインが基板エントリーを宣言し*かつ*ファイルを歩けます ── そして次にどこへ進むかは、どちらが必要かによります:
 
 - [`examples/README.md`](https://github.com/rigortype/rigor/blob/master/examples/README.md): 6つのウォークスルー。それぞれが1つの契約サーフェス（surface）にスポットを当て、どの実例がどれをデモするかのマップ付き。
-- [`docs/internal-spec/plugin.md`](../../internal-spec/plugin/): 拘束力を持つプラグイン契約 ── マニフェスト、フック、サービス、レジストリ、ロード順。その兄弟[`plugin-trust.md`](../../internal-spec/plugin-trust/)と[`plugin-cache-producers.md`](../../internal-spec/plugin-cache-producers/)がI/Oとキャッシュのサーフェスを扱います。
-- [`docs/internal-spec/macro-substrate.md`](../../internal-spec/macro-substrate/): 基板のティア、各ティアが宣言するマニフェストフィールド、そして各ティアがどれだけの戻り値型の精度を回復するか。
-- [マクロ展開ライブラリサーベイ](../../notes/20260515-macro-expansion-library-survey/): どの実際のRubyライブラリがどのティアに収まり、どのライブラリが基板のスコープ外に完全に該当するか。
+- [`plugins/README.md`](https://github.com/rigortype/rigor/blob/master/plugins/README.md): 実際のgemやフレームワーク向けのバンドルされたプラグイン。
 
 ## プラグインを書くべきか？
 
@@ -60,7 +59,7 @@ Lisp.eval([:if, true, "a", 0])  # ランタイムでString | Integer
 - アプリケーションと共にプラグインgemを保守する意欲がある。
 - チームがプラグインのソースを読める。それは誰も無視できるブラックボックスではありません。
 
-これらが当てはまるなら、[`examples/README.md`](https://github.com/rigortype/rigor/blob/master/examples/README.md)が出発点です。[`rigor-deprecations`](https://github.com/rigortype/rigor/tree/master/examples/rigor-deprecations/)の例は80行未満で、「最初のプラグインを書きたい」のための推奨テンプレートです。
+これらが当てはまるなら、[`examples/README.md`](https://github.com/rigortype/rigor/blob/master/examples/README.md)が出発点です。[`rigor-deprecations`](https://github.com/rigortype/rigor/tree/master/examples/rigor-deprecations/)の例は最小限の完全な形状を備えたプラグイン（マニフェスト＋単一のファイルごとのウォーク＋いくつかの診断出力）であり、「最初のプラグインを書きたい」のための推奨テンプレートです。
 
 ## 次に読むもの
 
@@ -69,7 +68,7 @@ Lisp.eval([:if, true, "a", 0])  # ランタイムでString | Integer
 ここからは:
 
 - 通読しなおすことはほとんど有用ではありません。ほとんどの読者は疑問が生じたときに特定の章に戻ります。
-- [ハンドブック索引](../)には[`docs/type-specification/`](../../type-specification/)、[`docs/internal-spec/`](../../internal-spec/)、[`docs/adr/`](../../adr/)のより深い素材への相互参照があります。
+- [ハンドブック索引](https://github.com/rigortype/rigor/blob/master/README.md)には[`docs/type-specification/`](../../type-specification/)のより深い素材への相互参照があります。
 - [`CHANGELOG.md`](https://github.com/rigortype/rigor/blob/master/CHANGELOG.md)はいつ何が出荷されたかのリリースごとの真実です。
 
 静的Rubyを信じる小さな、成長中のコミュニティへようこそ。

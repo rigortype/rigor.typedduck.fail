@@ -3,100 +3,74 @@ title: "CLIコマンドリファレンス"
 description: "rigortype/rigor docs/manual/02-cli-reference.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/manual/02-cli-reference.md"
 sourcePath: "docs/manual/02-cli-reference.md"
-sourceSha: "2fd78d8e6933d8a697b289eaff4bd9a7a147e3de772944494e1495ddf38340a1"
-sourceCommit: "39fb67d80b97d044312c47961a9985a312dd8eba"
-sourceDate: "2026-10-26T02:45:29+09:00"
+sourceSha: "5c40fc268bb9163b89b99cc1a42dedc5a98c5b674ca0c3c2b3501833c7f030a4"
+sourceCommit: "0956dfc9b5afc57c839a1dbdbc6346b4f5fe16ed"
+sourceDate: "2026-12-23T01:50:31+09:00"
 translationStatus: "translated"
 sidebar:
   order: 9002
 ---
 
-Rigorのすべてのコマンドは単一の`rigor`実行ファイルのサブコマンドです:
+Rigorのすべてのコマンドは`rigor`のサブコマンドです:
 
 ```sh
 rigor <command> [options] [arguments]
 ```
 
-`rigor help`はコマンド一覧を表示し、`rigor version`はインストール済みバージョンを表示します。不明なコマンドや不正なオプションの場合、`64`で終了します。これは慣例的な「使用法エラー」コードです。個別コマンドのヘルプや、コマンドとフラグの機械可読な一覧については[`rigor help`](#rigor-help)を参照してください。
-
-プロジェクト設定を読み込むすべてのコマンドは、自動探索の代わりに特定の設定ファイルを指すための`--config=PATH`も受け付けます（追加の効果がある箇所でのみ後述で明示します）。
+`rigor help`はコマンド一覧を、`rigor version`はインストール済みバージョンを表示します。不明なコマンドや不正なオプションは`64`で終了します。設定を読み込むすべてのコマンドは、自動探索を上書きする`--config=PATH`を受け付けます。
 
 ## `rigor check`
 
-Rubyソースを型エラーについて解析し、診断を報告します。
-日常使いとCIで実行するコマンドです。
+Rubyソースの型エラーを解析し、診断を報告します。
 
 ```sh
 rigor check [paths...]
 ```
 
-`paths`はファイルまたはディレクトリです。省略した場合、Rigorは設定ファイルの`paths:`リストを解析します。
+`paths`を省略すると、Rigorは`.rigor.yml`の`paths:`をチェックします。明示的なパスを指定するとそれらのファイルのみが報告されますが、設定された`paths:`内の宣言（およびリテラルな`require_relative`ターゲット）も定数／メソッド解決のために引き続き読み込まれます。
 
-指定したファイルのみが報告対象となりますが、Rigorは設定された`paths:`内の宣言も読み取るため、あるファイルは別のファイルが宣言するクラスや定数を解決できます。`paths:`の外側にあるファイルは、リテラルの`require_relative "..."`でロードするファイルや、それらが順次ロードするファイルも読み取ります。それらのクラス、モジュール、定数は解決され、それらのメソッドは定義済みとして数えられますが、別のファイルがそれらを再定義する可能性があるため、Rigorはそれらのメソッドが何を返すかを推論したり、そのアリティをチェックしたりはしません。
-
-| オプション | 説明 |
+| オプション | 効果 |
 | --- | --- |
-| `--config=PATH` | 自動探索の代わりに特定の設定ファイルを使用する。存在しないパスはデフォルトでの実行ではなくエラー（終了コード64）となる。 |
-| `--format=FORMAT` | 出力形式。デフォルトは`text`。`json`（構造化ストリーム）のほか、CIネイティブな描画形式`sarif`、`github`、`gitlab`、`checkstyle`、`junit`、`teamcity`もある。[CIでのRigorの実行](../11-ci/)を参照。 |
-| `--no-ci-detect` | CIの自動検出を無効化する。デフォルトでは`text`出力は実行中のCIのネイティブなアノテーション / ヒントも出力する（`RIGOR_CI_DETECT=0`も同じ効果）。[CIでのRigorの実行 § 自動検出](../11-ci/)を参照。 |
-| `--explain` | フェイルソフトフォールバックイベントを`info`診断として表示する。 |
-| `--no-cache` | この実行では永続キャッシュをスキップする。`--incremental`と併用した場合はコールドなフル解析となる: インクリメンタルスナップショットと実行結果キャッシュは読み込みも書き込みもされないため、次回のプレーンな`--incremental`実行でも以前持っていたスナップショットがそのまま使用される。 |
-| `--incremental` | 前回の実行以降に変更されたファイルと、それに依存するファイルだけを再解析し、残りはクロスプロセスのディスクスナップショットから提供する（ADR-46）。診断結果はフル実行と同一;設定 / gem / バージョンの変更（またはファイルの追加・削除）があれば透過的にフル再解析へ切り替わる。変更がない実行は、アナライザーを起動することなくキャッシュから応答される。[キャッシュ](../12-caching/)を参照。 |
-| `--verify-incremental` | 受け入れゲート: インクリメンタルアナライザーをフルの`--no-cache`実行と突き合わせ、診断結果が集合として、かつ同一の順序で一致することを表明してから終了する（一致なら0、不一致なら1。集合の不一致の場合は異なる診断結果、集合が同一で順序が異なる場合は順序が分岐した最初のインデックスを表示）。変更のないツリーの半分を再解析し、残りの半分をキャッシュから提供するため、キャッシュマージパスはチェックしますが、編集が影響を受けるすべてのファイルを再チェックするかどうかはチェックしません。`--verify-incremental-edits`がそれを追加します。 |
-| `--verify-incremental-edits=N` | `--verify-incremental`とともに指定（かつそれを暗黙に指定）: 上記のチェックの後、解析対象リスト全体から分散された`N`個のファイルそれぞれに対して、ディスク上ではなくエディタバッファを通じて編集を再現します: ファイルを空にする;すべての本体を削ぎ落として`class`／`module`宣言だけに縮小する（それがファイルそのものである場合や宣言を持たない場合はスキップ）;および、より細かい依存関係エッジのみがリーダーを再チェックするように、`class`／`module`本体の文を1つ欠落させ残りをすべて保持したファイルのコピーを最大2つ作成する（`private`や`module_function`などの可視性呼び出しが最初に削除され、次いでファイル全体に分散した他の文が削除されます）。各編集の後、ベースラインのウォーム再チェックが編集後ツリーのフル解析と一致しなければならず、一致しない場合は編集名とファイル名を挙げて失敗します。各再現には再チェックとフル解析のコストがかかります。再チェックが辞退した（フル解析になっていたはずの）再現はOK行にカウントされ、すべての再現が辞退した場合は実行が失敗します。再現されるのは削除だけであり、追加は一切行われません。デフォルトは0。 |
-| `--clear-cache` | 実行前にキャッシュディレクトリを削除する。 |
-| `--cache-stats` | 終了時にオンディスクキャッシュのインベントリを表示する——`--format text`では標準出力へ、それ以外のすべてのフォーマットでは標準エラー出力へ出すので、機械可読な出力はパース可能なドキュメントのままである。`--clear-cache`と`--verify-incremental`の注記も同じ規則に従う。 |
-| `--[no-]stats` | 実行サマリー（ファイル数、クラス数、メモリ、経過時間）をstderrに表示する。デフォルトはオン。 |
-| `--coverage` | 型精度カバレッジのブロックを出力に追加する（`--format json`では`coverage`オブジェクト、テキストモードでは1行のサマリー）。デフォルトではオフ。解析対象ファイルに対する2度目の精度パスであり、[`rigor coverage`](#rigor-coverage)が実行するのと同じスキャンなので、オプトインである。 |
-| `--workers=N` | `N`個の並列ワーカープロセスに解析を分散する（現在はfork方式のプール、ADR-15）。デフォルトは`0`（逐次処理）。フル実行と同様に`--incremental`の再チェックにも適用される。 |
+| `--config=PATH` | 特定の設定ファイルを使用（存在しないパスは`64`で終了）。 |
+| `--format=FORMAT` | `text`（デフォルト）、`json`、またはCIネイティブの`sarif`、`github`、`gitlab`、`checkstyle`、`junit`、`teamcity`（[CI](../11-ci/)）。 |
+| `--no-ci-detect` | CI自動検出を無効化（`RIGOR_CI_DETECT=0`も同様）。 |
+| `--explain` | fail-softフォールバックイベントを`info`診断として表面化。 |
+| `--no-cache` | 永続キャッシュとインクリメンタルスナップショットの読み書きをスキップ。 |
+| `--incremental` | 変更されたファイルとその依存先のみを再解析し、残りはスナップショットから返す（[キャッシング](../12-caching/)）。 |
+| `--clear-cache` | 実行前にキャッシュディレクトリを削除。 |
+| `--cache-stats` | 実行終了時にキャッシュのインベントリを表示（`text`以外のフォーマットではstderrへ）。 |
+| `--[no-]stats` | 実行サマリー（ファイル数、クラス数、メモリ、経過時間）をstderrに表示。デフォルトはオン。 |
+| `--coverage` | 型精度カバレッジブロックを追加（2度目のパス;デフォルトではオフ）。 |
+| `--workers=N` | ファイルごとの解析を`N`個の並列ワーカープロセスで実行（デフォルト`0`）。 |
 | `--baseline=PATH` | 設定を上書きしてベースライン（baseline）ファイルを読み込む。 |
-| `--no-baseline` | 設定されたベースラインを無視する。 |
-| `--baseline-strict` | ベースラインのドリフトで実行を失敗させる。CIゲートとして使用。 |
-| `--fail-on=SEVERITY` | ベースラインフィルタリングを通過して残った診断が`SEVERITY`（デフォルトは`error`、または`warning`、`info`）以上である場合に非ゼロで終了する ── `--format json`の`success` / `error_count`フィールドを変更することなく、それを必要とするCIゲートのために終了ステータスの基準をデフォルトの`:error`のみの読み取りから引き上げる。 |
-| `--treat-all-as-inline-rbs` | `rigor-rbs-inline`に対する明示的な`plugins:`設定（`require_magic_comment: true`または`enabled: false`）を上書きし、`# @rbs` / `#:`アノテーションを持つファイルを`# rbs_inline: enabled`なしで読み取る（ADR-32）。v0.5.0以降、インラインリーダーが利用可能な場合、`rigor-rbs-inline`は既定で`require_magic_comment: false`で自動配線されている。 |
-| `--bleeding-edge[=ids]` | この実行に対してbleeding-edgeオーバーレイを採用し、設定された[`bleeding_edge:`](../03-configuration/)の選択を上書きする（ADR-50 § WD2）。引数なしではキューに積まれたすべてのfeatureを採用し、`--bleeding-edge=a,b`は名指ししたfeature idのみを採用する。[`rigor show-bleedingedge`](#rigor-show-bleedingedge)で検査する。 |
-| `--no-bleeding-edge` | この実行に対して設定された`bleeding_edge:`の選択を無視する（何も採用しない）。 |
-| `--no-tolerated-effects` | [`effects.tolerated:`](../03-configuration/)が空であるかのようにエフェクトエンベロープをチェックする —— あなたの解消ポリシーの監査スイッチ（ADR-103）。裁定のみ: ラン、収集内容、キャッシュエントリーはどちらでも同一なので、これが再解析のコストになることはない。 |
-| `--tmp-file=PATH --instead-of=PATH` | エディタモード: `--tmp-file`のバッファを使って`PATH`を解析する。両方必須で、実行ごとに1回のみ指定可能（繰り返すと使用法エラー）。単独ではバッファ自身のファイルしか診断を出さない。プロジェクト全体を対象にするには`--incremental`を足す（下記参照）。 |
+| `--no-baseline` | 設定されたベースラインを無視。 |
+| `--baseline-strict` | ベースラインのドリフトがあれば失敗。 |
+| `--fail-on=SEVERITY` | `error`（デフォルト）、`warning`、または`info`以上の診断がベースラインフィルタを通過したときに`1`で終了。 |
+| `--treat-all-as-inline-rbs` | `# rbs_inline: enabled`なしでも`rigor-rbs-inline`に`# @rbs` / `#:`を読み取らせる。 |
+| `--bleeding-edge[=ids]` | 次期メジャーでキューに積まれた機能を採用（すべて、またはカンマ区切りの`ids`; [`rigor show-bleedingedge`](#rigor-show-bleedingedge)を参照）。 |
+| `--no-bleeding-edge` | この実行では設定された`bleeding_edge:`を無視。 |
+| `--no-tolerated-effects` | `effects.tolerated:`が空であるかのようにエフェクトエンベロープを判定。 |
+| `--tmp-file=PATH --instead-of=PATH` | エディタモード: `--tmp-file`内のバッファを使って`PATH`を解析（1回の実行につき1度のみ;重複または片側のみの場合は`64`で終了）。 |
 
-エラー重要度の診断がない場合は`0`で終了、診断がある場合は`1`で終了、使用法エラーの場合は`64`で終了します。`--fail-on`は、より厳密な読み取りを望む呼び出し元（CIゲート、`make check`）のために、その基準を`warning`または`info`に引き上げます。
+`--fail-on`（デフォルト`error`）を満たす診断がなければ`0`、あれば`1`、使用法エラーは`64`で終了します。
 
-### エディタモードの対象範囲
+### エディタモードのスコープ
 
-`--tmp-file` / `--instead-of`単体では、バッファのファイル**のみ**を解析します。`--instead-of`の論理パスは、これまで通り`paths:`の外側にあっても解析されます。`rigor check FILE`と同様にプロジェクトの残りの宣言（他のファイルが定義するクラスやメソッド）は引き続き読み取りますが、未保存の編集がプロジェクトの残りの部分に及ぼす影響については何も報告しません。
-
-`--incremental`を加えると、**バッファを差し替えたプロジェクト全体**が解析されます —— 編集されたファイルとそれに依存するファイルが再解析され、残りはインクリメンタルスナップショットから提供されます。対象テンプレートのバッファは、そのテンプレートユニットとして1回だけ解析されます。したがってメソッドの戻り値型に対する未保存の変更は、編集中のファイルだけでなくその呼び出し元にも表面化します。
-
-知っておくべきこと:
-
-- 再利用できるスナップショットが必要です。`rigor check --incremental`を一度実行しておけば（これは通常のターミナルでのチェックでも使うべきものです）、以降のエディタからの起動はプロジェクト全体を対象にできます。スナップショットがない場合、Rigorはstderrにその旨を伝え、バッファ単独で解析します。
-- エディタモードの実行がスナップショットを書くことはありません —— バッファのバイト列はあなたのエディタの中にしか存在せず、それを記録すると次の通常実行が、実際には存在しなかった状態のファイルをすでに解析したと信じ込んでしまうからです。
-- バッファのファイルはまだディスク上に存在している必要はありません: 新規ファイルはパス引数の有無にかかわらず追加されたファイルとして解析されます。
-- エディタモードは1回の実行につき1つのバッファをバインドします。`--tmp-file`または`--instead-of`を繰り返すと使用法エラー（終了コード`64`）となり、前のペアを暗黙に置き換えることはありません。
-
-`--verify-incremental`はバッファを拒否します。これはディスク上のファイルのフル解析と突き合わせるものであり、バッファは構造上それと矛盾するからです。
+`--tmp-file` / `--instead-of`単独では、そのバッファのファイル（`paths:`外であっても）の診断のみを報告します。`--incremental`を追加すると、既存のスナップショットに対するプロジェクト全体の再チェックにバッファを差し替える（スナップショットへの書き込みは行わない）ため、呼び出し元は未保存の戻り値型の変更を確認できます。新規／未保存ファイルもサポートされます。スナップショットがない場合、Rigorはstderrにその旨を記してバッファのみを解析します。
 
 ## `rigor init`
 
-スターター設定ファイルを書き出します。
+スターター用の`.rigor.dist.yml`を書き出します。
 
 ```sh
 rigor init [--path=PATH] [--force] [--no-plugins]
 ```
 
-デフォルトでは`.rigor.dist.yml`を書き出します。`--path`で別のターゲットを指定し、`--force`で既存ファイルを上書きします。`--force`なしでファイルが存在する場合は`1`で終了します。ディレクトリが存在しないか書き込みできない`--path`は使用法エラーです: stderrに`rigor init: cannot write PATH: REASON`を1行出力して`64`で終了します。ディレクトリは作成されません。
-
-作業ディレクトリに`Gemfile.lock`がある場合、`rigor init`はロックファイルが宣言しているgemのバンドル済みプラグインを提案します（[`rigor doctor`](#rigor-doctor)のプラグインギャップチェックと同じ読み取りです）。提案は`plugins: []`の下にコメントアウトされた形で含まれるため、明示的に有効化するまで何もロードされません: `plugins:`行の`[]`を削除し、必要なエントリーのコメントを解除して、`rigor plugins --strict`を実行してください。Railsプロジェクトの`rails`はRailsファミリーも引き込むため、リストが長くなることがあります。ロックファイルがない場合や、ロックされたgemにバンドル済みプラグインがない場合は、テンプレートに提案は含まれません。
-
-有効化ではなく提案にとどめるのはADR-96基準2に従っています: ロックファイルの存在それ自体によって、プロジェクトがプラグインのコードにオプトインすることはありません。
-
-Railsアプリケーション（作業ディレクトリに`config/application.rb`がある場合）では、`rigor init`は存在するソースディレクトリである`app`と`lib`も提案します。有効な`paths:`は`lib`のままです;提案はその下にあるコメントアウトされた`paths:`行であり、検出された名前が記述されます。上の`paths:`リストを削除して下の行のコメントを解除するまで、引数なしの`rigor check`は`lib`のみを解析します。他のレイアウトではディレクトリの提案は行われません。
-
-`--no-plugins`は、ロックファイルが存在する場合でもプラグインの提案を含めずにテンプレートを書き出します。
+`--path=PATH`は別のターゲットを選択し、`--force`は既存ファイルを上書きします（なければ`1`で終了）。書き込み不可／親ディレクトリ欠落のターゲットはディレクトリを作成せず`64`で終了します。`Gemfile.lock`が存在する場合（`--no-plugins`がなければ）、一致するバンドル済みプラグインが`plugins: []`の下にコメントアウトされて提案されます。Railsアプリ（`config/application.rb`）では、`app`と`lib`がコメント付き`paths:`として提案されます。
 
 ## `rigor annotate`
 
-ソースファイルを再表示し、各行に評価される式の推論型を末尾の`#=>`コメントとしてタグ付けします（xmpfilter / seeing_is_believingの規約に準拠）。[推論型の検査](../05-inspecting-types/)を参照してください。
+評価された各行に末尾`#=> <type>`コメントを（`def`ヘッダーには戻り値型を）付けて`FILE`を再出力します。[推論型の検査](../05-inspecting-types/)を参照してください。
 
 ```sh
 rigor annotate [options] FILE
@@ -104,59 +78,35 @@ rigor annotate [options] FILE
 
 | フラグ | 用途 |
 | --- | --- |
-| `--config=PATH` | `.rigor.yml`へのパス。自動検出を上書き。 |
-| `--format=FORMAT` | 出力フォーマット（`text`または`json`）。デフォルト: `text`。 |
-| `--[no-]color` | ANSIカラーの強制または無効化（デフォルト: ttyの場合は自動検出、`NO_COLOR`を尊重）。 |
-| `--[no-]bat` | [`bat`](https://github.com/sharkdp/bat)によるシンタックスハイライトの強制または無効化（デフォルト: カラーが有効で`PATH`上に`bat`が存在する場合に有効）。 |
+| `--config=PATH` | 設定探索を上書き。 |
+| `--format=FORMAT` | `text`（デフォルト）または`json`（`{ "schema_version": 1, "annotations": { "<line>": "<type>" } }`）。 |
+| `--[no-]color` | ANSIカラーを強制または無効化（`NO_COLOR`を尊重）。 |
+| `--[no-]bat` | `bat`によるシンタックスハイライトを強制または無効化（カラー有効かつ`PATH`に`bat`があるときデフォルトでオン）。 |
 
-位置引数`FILE`は必須です。各行について、コマンドはその行で評価された最後の式を特定し（例: `1; 2; 3`の最後の文は`3`を報告し、条件文ヘッダー`if nil`はその条件を報告する）、`#=> <type>`でアノテーションします。メソッド定義ヘッダー（`def`）では、行にはヘッダー式ではなくメソッドの推論された戻り値型がアノテーションされます。
-
-アノテーションは冪等です: `rigor annotate`を再実行すると、既存の`#=>`コメント（および旧形式の`#=> dump_type:`コメント）にマッチし、コメントを積み重ねる代わりにインプレースで置き換えます。
-
-カラーが有効で`bat`がインストールされている場合、出力は`bat --language=ruby --style=plain --paging=never`を通じてシンタックスハイライトされます。`--no-bat`を渡すと、`bat`連携が無効化され、Rigor組み込みのPrismカラライザーが使用されます。`--bat`は、`bat`が`PATH`上に見つからない場合にstderrに警告を出力し、組み込みのカラライザーへフォールバックします。
-
-`--format=json`では、スキーマバージョン1に準拠した、行番号を型文字列にマッピングするJSONオブジェクトを出力します:
-
-```json
-{
-  "schema_version": 1,
-  "annotations": {
-    "1": "Integer",
-    "2": "String | nil"
-  }
-}
-```
-
-成功時は`0`、ファイルが存在しないかPrism構文エラーを含む場合は`1`、使用法エラー（`FILE`引数の欠落など）の場合は`64`で終了します。
+再実行すると既存の`#=>`（およびレガシーな`#=> dump_type:`）コメントがその場で置き換えられます。成功時は`0`、ファイル欠落や構文エラー時は`1`、使用法エラー時は`64`で終了します。
 
 ## JSONドキュメント
 
-Rigorが定義するトップレベルがオブジェクトであるすべての`--format=json`ドキュメントは、後述する3つの例外を除き、整数の`schema_version`（現在は`1`）で始まります。どのドキュメントを出力するかをフラグで選択する場合、それに続いて`mode`が含まれます: `rigor coverage`は`precision`、`protection`、`mutation`、`protection-fused`のいずれかを出力し、`rigor plugins`は`status`または`capabilities`を出力します。キーのセットはv1.0.0以降のコントラクトです: マイナーリリースでキーを追加することはありますが、キーの削除やリネームにはメジャーバージョンが必要です。
-
-`rigor lens`（独自の`schema` / `revision`）、`rigor baseline dump`（`version`）、`rigor check`のCIフォーマット（`sarif`、`gitlab`など）は独自のマーカーを維持します。`rigor type-of`、`rigor explain`、`rigor trace`は例外であり、現在のトップレベルの形状（配列、`type-of`の場合はフラットなオブジェクトまたは`{ results }`、`explain <skip-reason>`の場合はフラットなオブジェクト）を維持して出力します;次のマイナーリリースで`{ "schema_version": 1, "results" | "rules" | "skip_reasons" | "events": [...] }`に切り替わります。それまでは、それぞれがstderrに注意書きを出力し、対応するMCPツールも同様の注意書きを追加のテキストブロックとして追記します。
+すべての`--format=json`オブジェクトドキュメントは`"schema_version": 1`（コマンドに複数モードがある場合はさらに`"mode"`）で始まります。ただし`rigor lens`（`schema` / `revision`）、`rigor baseline dump`（`version`）、CIフォーマット（`sarif`、`gitlab`、…）、および`rigor type-of`、`rigor explain`、`rigor trace`のレガシー形状（stderrに非推奨通知を出力）を除きます。
 
 ## `rigor type-of`
 
-1つ以上のソース位置の推論型を表示します。
+1つ以上のソース位置で推論された型を表示します。
 
 ```sh
 rigor type-of [options] FILE:LINE[:COL] [FILE:LINE[:COL] ...]
 rigor type-of [options] FILE LINE COL
 ```
 
-コロン形式は繰り返し可能で、引数の順序を保ちながら各ファイルのパースとスコープのインデックス化を1回だけ行います。`COL`を省くと、その行から始まる最大40個の式の表を、1始まりの各列で外側のものから順に表示します;さらに式が省略された場合、表はその旨を示します。旧来の3引数形式は厳密な位置を1つだけ受け付けます。
+繰り返し可能なコロン形式では`COL`を省略するとその行の最大40個の式を一覧表示します（最も外側の式が先）。`--format=text|json`、`--trace`（fail-softフォールバックを追記）、`--config=PATH`、および`--tmp-file` / `--instead-of`を受け付けます。
 
-`--format=json`は結果が1つなら元のフラットなオブジェクトのまま保ち、複数の結果は`results`配列で包みます。行のクエリでは`line_enumerations`配列が加わり、その`shown`と`total`のカウントが切り詰めを明示します。`--trace`はフェイルソフトフォールバックを記録し、テキスト出力では行の表の各行の後に置かれます。`check`と同様にエディタモードの`--tmp-file` / `--instead-of`ペアも受け付け、フラグを繰り返すとそこでも使用法エラー（終了コード`64`）になります。
-
-素の`rigor check --incremental`がプロジェクトのスナップショットを残している場合、別のプロジェクトファイルが宣言しているクラスや定数は、`rigor check`が型付けする通り（`singleton(User)`）に読み取られます: `type-of`はそのスナップショットのファイルごとのバンドルからクロスファイルの宣言を畳み込み、それ以降にバイト列が変更されたファイルを再読み込みしますが、スナップショットを書き込むことは決してありません。再利用可能なスナップショットがない場合（まだ存在しない、あるいは設定、ロックファイル、`sig/`、`pre_eval:`ファイル、必要な機能の変更、エンジンのアップグレード、他のルート用に書き出されたスナップショットなどによって再利用不能になった場合）、プローブはその1つのファイルを単独で型付けするため、そのような名前は`Dynamic[top]`として読み取られ、それについて何も出力されません。`parameter_inference: true`の場合、`check`がアノテーションのないパラメータに対して推論する型は同じスナップショット（その記録されたコールサイトテーブル）から取得されるため、`@v = v`は`check`が型付けする通りに読み取られます。ただし、これはスナップショット以降にプロジェクトファイルが変更されていない間のみです（スナップショットとバイト列が異なるエディタバッファは変更としてカウントされます）。いずれかのファイルが異なる場合、あるいは設定がオフの場合やスナップショットがない場合は、それらの型は共有されません。
-
-プラグインがRubyへコンパイルするテンプレート（`rigor-actionpack`配下のERBビュー）は、`rigor check`がそれを解析するのと同じ方法でプローブされます: コンパイルされたRubyは、ビューの宣言された`self`、ローカル変数、インスタンス変数の下で型付けされ、`LINE:COL`はテンプレート自身のものになります。列位置は、コンパイラが逐語的にコピーしたRuby（`<%= @user.name %>`における`@user.name`）の中にあり、かつコンパイルされた式をちょうど1つ指す場合にのみ応答します。HTMLテキスト内の列、プラグインが書き換えたコード（レイアウトの`<%= yield %>`）、あるいは複数の場所にコピーされたバイト列の中の列は、その理由とともに`no expression found at …`を出力して`1`で終了します;コマンドが代わりに近傍のノードについて応答することは決してありません。同じものを指す2つのタグ（`<% if "a" <= v %>`の横の`<%= v %>`、または`<%= v %> <%= v.to_s %>`）も同様の理由で拒否されます;単一のタグ内で繰り返される名前は引き続き応答します。素の`FILE:LINE`はテンプレートの列へ逆マッピングされる式のみを一覧表示します。`--trace`のフォールバックはテンプレート行で報告され、JSONのフォールバックは位置がテンプレート列へ逆マッピングされる場合にのみ`column`を持ちます。プラグインがコンパイルを拒否したテンプレートは`plugin declined the template; probing its bytes as Ruby`と出力し、パースエラーを含めて素のRubyとしてプローブされます。
-
-4つのプローブコマンド ── `type-of`、`type-scan`、`trace`、`annotate` ── は、呼び出しごとに環境をゼロから構築し、永続キャッシュの読み取りも書き込みも行いません（上記の、プロジェクトの宣言のために`type-of`が行う読み取り専用のスナップショット参照を除く）。そのため、これらのいずれも`--no-cache`を受け付けません。スキップすべきキャッシュが存在しないからです。したがって、プローブは`rigor check --no-cache`が解析を行う環境に対して型付けを行います。キャッシュを使用する（デフォルトの）`rigor check`が構築する環境は同一であることが意図されており、Rigorは2つの構築を互いに照合してゲートしています ── ただし、プローブと`check`実行の間の不一致を追跡している場合、`rigor check --no-cache`と比較することでその変数を排除できます。
+- **クロスファイルコンテキスト:**プロジェクトファイルが変更されていない場合、既存の`rigor check --incremental`スナップショットから宣言（および`parameter_inference`コールサイト型）を読み取り専用で読み込みます。そうでなければファイルを単独で型付けします（外部定数は`Dynamic[top]`）。
+- **テンプレート:**列が一意に逐語コンパイル済みRubyにマッピングされる場合、テンプレートの`LINE:COL`でプラグインがコンパイルしたテンプレート（例: `rigor-actionpack`下のERB）をプローブします。そうでなければ`1`で終了します（`no expression found at …`）。
+- **環境:**プローブコマンド（`type-of`、`type-scan`、`trace`、`annotate`）は永続キャッシュを使わずに環境を新規構築します（`rigor check --no-cache`に相当）。
 
 ## `rigor lens`
 
-1つ以上のファイルの宣言を、それらの型および型の由来（provenance）とともにマップします（実験段階）。[推論型の検査](../05-inspecting-types/)を参照してください。
+型と由来を伴うファイル宣言マップを出力します（実験段階）。[推論型の検査](../05-inspecting-types/)を参照してください。
 
 ```sh
 rigor lens [options] FILE...
@@ -164,40 +114,16 @@ rigor lens [options] FILE...
 
 | フラグ | 用途 |
 | --- | --- |
-| `--config=PATH` | `.rigor.yml`へのパス。自動検出を上書き。 |
-| `--format=FORMAT` | 出力フォーマット（`text`または`json`）。デフォルト: `text`。 |
-| `--workers=N` | コールド実行時のワーカープロセス数。 |
-| `--claims=REQUEST` | 手書き契約に対してドキュメントの型クレームをチェック。`--format=json`が必要。 |
+| `--config=PATH` | 設定探索を上書き。 |
+| `--format=FORMAT` | `text`（デフォルト）または`json`（`lens/v0`ドキュメント）。 |
+| `--workers=N` | コールド実行用のワーカープロセス数。 |
+| `--claims=REQUEST` | 作成された契約に対してドキュメントの型主張をチェック（`--format=json`のみ;無効／古いリクエストは`64`で終了）。 |
 
-`rigor lens`は`rigor check --incremental`と同じインクリメンタル解析を実行し、そのキャッシュ（`.rigor/cache`）を共有します。ファイルに対する最初の実行にはフルチェックのコストがかかりますが、以降の実行では記録されたキャッシュが再利用されます。
-
-`--claims=REQUEST`は、同じ実行内で手書き契約に対してドキュメントの型クレームをチェックします。`--format=json`と、[クレーム契約](../../internal-spec/lens-claims/)に従うUTF-8 JSONリクエストが必要です。`claims`セクションは各クレームの判定結果を報告します;競合があっても終了ステータスは変わりません。無効または古いリクエストは、ドキュメントを出力せずに`64`で終了します。クレームは解析、診断、またはキャッシュされた型を変更しません。
-
-### テキスト表現
-
-テキスト出力では、各宣言の前にアンカー識別子がリストされます:
-
-```text
-lib/shop.rb  xxh3-64:845f7426b6acfe12  (2 omitted)
-  4:7c90  class Shop
-  8:e37e  Shop#label: (::Integer n) -> ::String  [contract inline]
-  14:ce93  Shop#total: () -> Integer  [single_site inferred]
-  16:182b  Shop#fetch  [contested; also lib/legacy_shop.rb:2]
-  omitted constant Shop::LIMIT (line 5)
-```
-
-- **`LINE:HASH`**: 宣言を識別する安定したアンカーハッシュ。宣言シグネチャまたは先行する型コメントが変更されたときに変わりますが、地の文のコメント編集では変わりません。
-- **`provenance`**: 角括弧内の型の起源（例: `[contract sig]`、`[contract inline]`、`[single_site inferred]`、`[plugin <name>]`）。
-- **`contested`**: プロジェクト内に複数の定義が存在するメソッド（例: ファイル間で再オープンされたクラス）を示します; Rigorは実行時ディスパッチを推測するのではなくシグネチャを出力しません。
-- **`omitted`**: lensでまだモデル化されていない構文（定数、`alias`、`define_method`）は、破棄されるのではなく明示的に省略（omitted）として記録されます。
-
-`--format=json`では、コマンドは`lens/v0` JSONドキュメントを出力します（[lens出力契約](../../internal-spec/lens/)で規定）。
-
-少なくとも1つの入力ファイルが正常に解析された場合（`status: "ok"`）は`0`、いずれのターゲットも`status: "ok"`を達成しなかった場合は`1`（JSONドキュメントは依然としてstdoutに出力される）、使用法エラー（`FILE`引数の欠落や読み取り不可能な`--config`パスなど）の場合は`64`で終了します。解析されたファイル内に存在する診断は終了コードに影響しません。
+`rigor check --incremental`と`.rigor/cache`インクリメンタルキャッシュを共有します。テキスト出力は`LINE:HASH`アンカー、`[provenance]`タグ、複数定義メソッド用の`[contested]`マーカー、未モデル化構造用の`omitted`行を出力します。少なくとも1つのファイルが`status: "ok"`なら`0`、そうでなければ`1`、使用法エラーは`64`で終了します。
 
 ## `rigor trace`
 
-エンジンがファイルをどのように型付けしたかを、対話的なターミナルアニメーションとして一歩ずつリプレイします。推論エンジン上で動作する教育・デバッグ用プローブです。[推論型の検査](../05-inspecting-types/)を参照してください。
+`FILE`の型推論をステップバイステップでリプレイします。[推論型の検査](../05-inspecting-types/)を参照してください。
 
 ```sh
 rigor trace [options] FILE
@@ -205,32 +131,17 @@ rigor trace [options] FILE
 
 | フラグ | 用途 |
 | --- | --- |
-| `--config=PATH` | `.rigor.yml`へのパス。自動検出を上書き。 |
-| `--delay=SECONDS` | 各ステップ間に`SECONDS`秒の遅延を入れてフレームを自動再生（デフォルト: キー押下で手動ステップ）。 |
-| `--line=N` | ソース範囲が行`N`から始まる推論イベントのみをリプレイ。 |
-| `--verbose` | すべての式の`enter`および`result`フレームを含める（デフォルト: 教育上有用な推論のマイルストーンのみ）。 |
-| `--format=FORMAT` | 出力フォーマット: `text`（対話型ターミナルアニメーション）または`json`（生のイベントストリーム）。デフォルト: `text`。 |
+| `--config=PATH` | 設定探索を上書き。 |
+| `--delay=SECONDS` | 自動再生間隔（デフォルト: キー押下でステップ送り; `q`で終了）。 |
+| `--line=N` | 行`N`から始まるイベントのみをリプレイ。 |
+| `--verbose` | すべての`enter`および`result`フレームを含める（デフォルト: `bind`、`union`、`dispatch`のマイルストーン）。 |
+| `--format=FORMAT` | `text`（デフォルト、TTYアニメーション）または`json`（生のイベント配列）。 |
 
-### 推論イベント
-
-デフォルトでは、リプレイは現在のローカル変数環境とともに評価中のAST式をハイライトし、3つのコアな推論イベント種別を表示します:
-- **`bind`**: ローカル変数の束縛がアクティブなスコープに入る。
-- **`union`**: 異なる制御フロー分岐からの型がユニオン型に合流する。
-- **`dispatch`**: メソッド呼び出しがレシーバーに対して解決されるか、または`Dynamic[top]`へフォールバックする。
-
-`--verbose`を指定すると、すべてのASTノードのエントリーと評価された型の結果がフレームとしてキャプチャされます。
-
-### インタラクティブなナビゲーション
-
-ターミナルTTYでは、アニメーションはキー押下ごとに1フレーム進みます。`q`を押すと再生を途中で終了します。`--delay=SECONDS`を指定すると、ハンズフリーの自動再生が有効になります。
-
-`--format=json`では、外部ツールや教材連携のために、イベントオブジェクトの生のストリームがトップレベルのJSON配列として出力されます。`rigor explain`と同様に、今後の`schema_version: 1`エンベロープ移行に関する非推奨警告がstderrに出力されます（[JSONドキュメント](#jsonドキュメント)を参照）。
-
-再生またはストリーム出力が成功した場合は`0`、ファイルが存在しないか構文エラー（Prismパースエラー）を含む場合は`1`、使用法エラー（`FILE`の欠落、複数ファイルの指定、無効なフラグなど）の場合は`64`で終了します。
+成功時は`0`、ファイル欠落や構文エラー時は`1`、使用法エラー時は`64`で終了します。
 
 ## `rigor type-scan`
 
-パス全体の`Scope#type_of`推論カバレッジを報告します ── 対象ソースが`Dynamic[top]`にフォールバックすることなくどれだけ直接型付けされているかを測定するエンジン診断です。
+`PATH...`全体の`Scope#type_of` ASTカバレッジを報告します（エンジンの`Dynamic[top]`へのフォールバックに対する診断）。
 
 ```sh
 rigor type-scan [options] PATH...
@@ -238,776 +149,311 @@ rigor type-scan [options] PATH...
 
 | フラグ | 用途 |
 | --- | --- |
-| `--config=PATH` | `.rigor.yml`へのパス。自動検出を上書き。 |
-| `--format=FORMAT` | 出力フォーマット（`text`または`json`）。デフォルト: `text`。 |
-| `--limit=N` | テキストモードで表示する未認識の例の最大数。デフォルト: `10`。 |
-| `--show-recognized` | サマリーテーブルに未認識ビジットが0件のASTノードクラスを含める。 |
-| `--threshold=RATIO` | 未認識ノードの割合（`unrecognized / visits`）が`RATIO`（浮動小数点数）を超えた場合にゼロ以外（`1`）で終了。 |
+| `--config=PATH` | 設定探索を上書き。 |
+| `--format=FORMAT` | `text`（デフォルト）または`json`（`schema_version: 1`）。 |
+| `--limit=N` | テキストモードでの未認識例の最大数（デフォルト`10`）。 |
+| `--show-recognized` | 未認識ビジットが0のノードクラスを含める。 |
+| `--threshold=RATIO` | `unrecognized / visited`が`RATIO`を超えたら`1`で終了。 |
 
-少なくとも1つの`PATH`引数が必要です。コマンドは指定されたパス全体のすべてのPrismノードを走査し、ディスカバリーによってシードされたプロジェクト環境に対して`Scope#type_of`を問い合わせます（`rigor coverage`と同様）。
-
-### 出力フォーマット
-
-テキストモードでは、`rigor type-scan`はサマリーブロック、クラス別の内訳、および未認識の例を出力します:
-
-```text
-Type-of scan: 1 file
-  - lib/user.rb
-
-Summary:
-  files processed:   1
-  parse errors:      0
-  AST nodes visited: 165
-  unrecognized:      14 ( 8.5%)
-
-Coverage by node class (unrecognized/visits):
-  Prism::CallNode              12/120 ( 10.0%)
-  Prism::ConstantReadNode       2/ 45 (  4.4%)
-
-Unrecognized examples (showing 10 of 14):
-  Prism::CallNode  @  lib/user.rb:14:5
-```
-
-`--show-recognized`を渡すと、クラス内訳に未認識ビジットが0件のノードクラスが含まれます。`--limit=N`は未認識イベントセクションに表示される例の総数を制限します。
-
-`--format=json`では、スキーマバージョン1に準拠したJSONドキュメントを出力します:
-
-```json
-{
-  "schema_version": 1,
-  "files": [ "lib/user.rb" ],
-  "summary": {
-    "files_processed": 1,
-    "parse_errors": 0,
-    "visited": 165,
-    "unrecognized": 14,
-    "unrecognized_ratio": 0.0848
-  },
-  "by_class": {
-    "Prism::CallNode": { "visits": 120, "unrecognized": 12 }
-  },
-  "events": [
-    { "file": "lib/user.rb", "node_class": "Prism::CallNode", "family": "call", "line": 14, "column": 5 }
-  ],
-  "parse_errors": []
-}
-```
-
-未認識の割合が`--threshold`以内であり（またはしきい値が設定されておらず）、かつパースエラーが発生しなかった場合は`0`で終了します。割合が`--threshold`を超えた場合、またはスキャンされたファイルのいずれかにパースエラーが含まれる場合は`1`で終了します。パスが指定されていない場合、指定されたパスが存在しない場合、またはフラグが無効な場合は`64`で終了します。
+しきい値以内でパースエラーがなければ`0`、しきい値超過やパースエラー時は`1`、欠落／無効なパスやフラグ時は`64`で終了します。
 
 ## `rigor effects`
 
-各メソッドが何を返すかではなく*何をするか* —— そのエフェクトラベル —— を報告し、ドリフトをゲートするコミット対象の**エフェクトスナップショット**を管理します。オプトインかつ観測的です: ここにあるものは何も診断を発しませんし`rigor check`の出力も変えません。非ゼロで終了するのは`rigor effects check`だけです。これらの動詞群を取り巻くワークフロー —— ラベルのボキャブラリー、規模が大きくなったときのレポートの読み方、レビューループとCIステップ —— は[エフェクトラベル](../19-effect-labels/)にあります。
+推移的なメソッドエフェクトラベル（`proven`および`≤ [declared]`レーン）を報告し、コミットされた`.rigor-effects.yml`スナップショットを管理します。ワークフローとボキャブラリーについては[エフェクトラベル](../19-effect-labels/)を参照してください。
 
 ```sh
-rigor effects [PATH...]                       # the report
-rigor effects {update,check,diff,explain}     # the snapshot
+rigor effects [PATH...]                       # report (analyses configured paths:; PATH filters output)
+rigor effects {update,check,diff,explain}     # snapshot management
 ```
 
-パスなしなら、レポートは設定済みの`paths:`を解析します。v0.5.0以降は収集がデフォルトでオンであり、`.rigor.yml`に`effects: false`と書かれていてもレポートは収集を有効にして走ります;そのようなアドホックなランは`rigor check`とキャッシュを共有しません。そのキャッシュから供給されるランは何も収集していなかったはずだからです。
+| オプション | 対象 | 効果 |
+| --- | --- | --- |
+| `--config=PATH` | すべて | 設定探索を上書き。 |
+| `--format=text\|json` | すべて | 出力フォーマット（`json`は起点ごとの直接サマリーを追加）。 |
+| `--full` | すべて | デフォルトで省略される純粋／空のメソッドを含める。 |
+| `--label=LABEL` | report | `LABEL`または子ラベルを持つメソッドに絞り込む。 |
+| `--limit=N` | report | 表示行数を制限。 |
+| `--why` | report | 未解決理由とプラグイン由来行を展開。 |
+| `--pure` | report | `%a{pure}`に適した純粋な網羅的メソッドを一覧表示。 |
+| `--list-labels` | report | アクティブなラベルボキャブラリーを表示して終了。 |
+| `--baseline=PATH` | `check`, `diff`, `explain` | 別のスナップショットファイルと比較。 |
+| `--strict-tolerated` | `check`, `diff`, `explain` | `effects.tolerated:`内に限定されたドリフトでも失敗とする。 |
+| `--no-tolerated-effects` | すべて | `effects.tolerated:`が空であるかのように判定（reportは常に未免除）。 |
+| `--symbol=KEY` | `explain` | 変更されたエントリーではなく特定の1シンボルを説明。 |
 
-パスを渡すことはどのファイルを解析するかではなくどのメソッドを出力するかをフィルタします —— `rigor effects`は推移的なラベルが完全なままになるよう常に設定済みの`paths:`を解析します（下記のパスフィルタの注記を参照）。
-
-各行はメソッド1つで、キー順にソートされます:
-
-```
-Tracer::Reporter#report: [io.output.stdout, nondeterministic.time]
-Tracer::Gateway#fetch: [] …?
-    dynamic-receiver (external_gem_without_rbs)
-```
-
-ラベルは**推移的**なフットプリントです —— メソッド自身のものに加えて、到達するすべてのプロジェクトメソッドのもの。` …?`サフィックスはリストが網羅的でないことを意味します: どこかの呼び出しが解決できなかったので、読み方は「これらのエフェクト、そしておそらくそれ以上」です。インデントされた行がその理由を述べます。汚染は決して指摘ではありません。
-
-ラベルの後の` ≤ [...]`節は**宣言**レーンです: Rigorが信頼はするが検証はしていないソースが、そのメソッドがすると*主張する*ものです。これには2つのソースが流れ込みます —— あなたが有効化したプラグイン（フレームワークアプリケーションではその大半を占めます。`rails.session.write`をはじめとする`rails.*`はあなたのではなくAction Packの行です）と、何もモデル化していないgemメソッドについてあなたが書いた`effects.attribution:`テーブルです。証明されたラベルとは別に印字され、決してその中に畳み込まれません。2つは異なる問いに答えるからです。証明されたラベルとまったく同じに呼び出しエッジをたどるので、帰属付きgem呼び出しの2ホップ上のコントローラーは「おそらくそれ以上」だけでなく主張を運びます;証明済みリストが既にカバーする宣言ラベルは二重には印字されません。
-
-```
-Gateways::Client#fetch: [] ≤ [io.network.http] …?
-    plugin-attribution (Acme::Http.get)
-```
-
-省略されるメソッドは2種類あります: どのラベルも証明せず、何も主張しないもの —— 自身のフレームが確保して決して外に出さないオブジェクトの変更はラベルを持たない —— と、どちらのレーンにもラベルがなく、その下の何かが未解決だったと記録するためだけに存在するものです。`--full`は両方を列挙します。`--pure`は最初のグループを名指しで要求します。これは`%a{pure}`をアノテーションする価値のある集合です。
-
-`--label=LABEL`は、どちらかのレーンで`LABEL`またはその配下のラベルを運ぶメソッドだけを印字します。`--limit=N`は行数に上限を設けます。`--why`は、デフォルトでは件数に畳まれている、各行の未解決理由と各宣言ラベルの背後にあるプラグインの行を展開します。レポートは2つのレーンを別々に数えるフッターで締めくくられます。2つは異なる力を持つからです: 証明されたラベルはビルドを失敗させられますが、宣言されたラベルにはできません（[ADR-103](../../adr/103-effect-labels/) § WD17）。
-
-`PATH`引数はどのメソッドが**印字される**かを選ぶのであって、どれが解析されるかを選ぶことは決してありません: Rigorはどちらにせよ設定済みの`paths:`を解析するので、選択された行はプロジェクト全体のランが与えるのとまったく同じラベルを運び、stderr上の注記が全体のうち何件を見ているかを伝えます。`paths:`の外のパスもそれらと同様に解析されるので、設定がカバーしていないツリーにこのコマンドを向けてもちゃんと動きます。
-
-`--format=text|json`は出力形式を選びます;JSONペイロードは追加で、各メソッドの*直接*サマリーを起点ごとに分解して運びます。`--config=PATH`は設定ファイルを選びます。`--no-tolerated-effects`はサブコマンドとの対称性のために受け付けられますが、ここでは何もしません: レポートは観測であり、観測は解消されないものだからです。
-
-何が収集され、どう伝播するかは[エフェクトサマリー内部仕様](../../internal-spec/effect-summaries/)にあります。`--list-labels`は、このプロジェクトが名指せるボキャブラリー —— 出荷されるすべてのラベルとそのルートの意味、加えてあなたのプラグインと`effects.labels:`が開いたもの —— を印字し、何も解析せずに終了します。同じ表は[エフェクトラベル § ラベルのボキャブラリー](../19-effect-labels/)にあり、文法はgemには同梱されないエフェクトラベル仕様で規範的に定められています: <https://rigor.typedduck.fail/type-specification/effect-labels/>。
-
-### エフェクトスナップショット
-
-4つのサブコマンドが、Rigorが観測したエフェクトのコミット対象の記録 —— `.rigor-effects.yml`、`db/schema.rb`のエフェクト版 —— を管理します:
-
-```sh
-rigor effects update    # write the snapshot; commit it
-rigor effects check     # 0 fresh, 1 drift — the CI gate
-rigor effects diff      # the same comparison, never gating
-rigor effects explain   # why an entry point reaches a label
-```
-
-レポートと違い、サブコマンドはパスを取りません: スナップショットはプロジェクト全体を記録するもので、サブセットに対して書かれたものは他のすべてのメソッドが消えたプロジェクトとして読めてしまいます。すべて`--config=PATH`・`--format=text|json`・`--full`を受け付けます;`check`・`diff`・`explain`は追加で`--baseline=PATH`（設定されたもの以外のファイルと比較する —— botでの`--baseline <(git show origin/main:.rigor-effects.yml)`）、`--strict-tolerated`、`--no-tolerated-effects`を受け付けます。`explain`はさらに、変更されたユニットの代わりに特定の1つのユニットを説明するための`--symbol=KEY`を受け付けます。
-
-`update`は`effects.snapshot.path:`（既定は`.rigor-effects.yml`）に書き込みます。ディレクトリが存在しないパス、または書き込めないパスは使用法エラーです: stderrに`rigor effects: cannot write PATH: REASON`の1行を出力し、終了コード`64`で終了します。ディレクトリは自動作成されません。
-
-ファイルは2つのテーブルを記録します。`methods:`は各メソッドの**直接**サマリー —— ブロックリテラルとカタログ化された呼び出し先を含む、自身の本体がすること。ただし呼び出すプロジェクトメソッドがすることは含まない —— を保持します。これは意図的です: エントリーは自身の行が変わったときにだけ動くので、diffはそれを引き起こしたプルリクエストに帰属可能なままです。`reach:`は`effects.snapshot.reach:`が名指しするエントリポイントにおける**推移的**フットプリントを保持し、そこではリーフの変更が扇状に広がることになっています —— その扇状の広がりが影響範囲です。
-
-```yaml
-# .rigor-effects.yml — generated by `rigor effects update`. Commit it; review its diff.
-schema: 2
-rigor: "0.3.5"
-vocabulary: 2
-config_digest: "9ec82bfc…"
-methods:
-  "PaymentGateway#charge":
-    effects: ["io.network.http", "telemetry"]
-  "Reports::Nightly#perform":
-    effects: ["io.db.read"]
-    exhaustive: false
-    unresolved: 1
-reach:
-  "OrdersController#create":
-    effects: ["io.db.read", "io.network.http", "job.enqueue"]
-```
-
-メソッドは、網羅的でどのラベルも証明しないとき、サマリーが合成されたアクセサのものであるとき、そしてどちらのレーンにもラベルを運ばないときに省かれます —— 「網羅的ではない、理由はこれ」としか言わない行は、コミット対象の記録よりも`rigor effects`と`rigor effects explain`のほうがうまく答えるものです。`--full`はすべてを記録します。ヘッダーはRigorとボキャブラリーのバージョン、そしてあなたの`effects:`ブロックのダイジェストを運ぶので、アップグレードやポリシーの編集は、静かな再解釈ではなく*再生成イベント*として現れます。
-
-`methods:`の下では、宣言レーンはそのメソッド自身の本体が主張するものです;`reach:`の下では、隣の証明済みラベルと同様、推移的な主張です。
-
-`check`は差異1つにつき1行を印字します: 証明レーンには`+ label` / `- label`、宣言レーンには`≤+` / `≤-`、宣言ラベルが証明済みになれば`materialised`、誰かがRigorのたどれない呼び出しを持ち込めば`exhaustive → not`、そしてメソッドの出現・消失には`+symbol` / `-symbol`（リネームはそれぞれ1つずつで、フッターで数えられます）。もはや網羅的でないサマリーから読み取った削除は、留保付きで印字されます —— 「おそらくそれ以上」は不在を証明できません。
-
-`effects.snapshot.gate:`が何を失敗とするかを決めます。`symmetric`（デフォルト）はあらゆるドリフトで失敗します: エンキューをやめたジョブもニュースです。`additions`はラチェットです —— 増加だけが失敗します。`effects.tolerated:`は裁定時に適用され、書き込み中には決して適用されません: 許容ラベルに閉じた差異は`tolerated:`見出しの下に印字され、`--strict-tolerated`を渡さない限りゲートを失敗させません。`--no-tolerated-effects`はリストが空であるかのように裁定します;`update`では何も変えません。記録自体が解消されないものだからです。
-
-解消はラベルごとではなく**起点ごと**に働きます。`Logger#info`は`io`と`telemetry`を一緒に運ぶので、`tolerated: [telemetry]`はロギングに伴ってきた`io`を免除し —— そして2行下の`File.read`に由来する`io.files.read`はそのままの位置に残します。追加されたラベルは、それを持ち込むすべての起点が解消されたときにだけ解消されます。
-
-### エフェクトドリフトのレビュー
-
-初日に`rigor effects update`を走らせ、結果をコミットしてください。あなたがコミットするdiffはチームの最初の地図です: どのコントローラーがネットワークに到達し、どのジョブが書き込み、どのプレゼンターがクエリするか。
-
-CIに`rigor effects check`を追加してください。それ以降、コードが*すること*を変えるプルリクエストは、理由を明記してこれを失敗させます:
-
-```
-Effect drift against .rigor-effects.yml:
-
-methods:
-  PaymentGateway#charge  + io.network.http  (app/services/payment_gateway.rb:18)
-
-reach:
-  OrdersController#create  + io.network.http  (app/controllers/orders_controller.rb:7)
-
-Run `rigor effects explain` to see what caused this, and `rigor effects update` to accept it.
-```
-
-各行はそのメソッドがどこで定義されているかを名指すので、レビュアーはメソッドを探し回るのではなくレポートを読めば済みます。
-
-作者は`rigor effects explain`を走らせて経路を見て ——
-
-```
-reach:
-  OrdersController#create → OrderService#place → PaymentGateway#charge → Net::HTTP.get [io.network.http]
-```
-
-—— それから`rigor effects update`を走らせ、再生成されたファイルをコミットします。**意図は再生成されたスナップショットをコミットすることで表明されます**。コードにアノテーションを付けることによってではありません;レビュアーはコード変更と並べて2行のdiffを読み、うなずくか押し返すかします。自前のコードdiffなしにエフェクトを動かすバンドル更新も同じように働き、まさに見る価値のあるケースです。
-
-これらのどれも診断ではありません。`rigor check`の出力と終了コードはスナップショットを使おうと使うまいと同一で、ドリフトは決して指摘ではありません: それが*重要か*どうかはレビュアーの判断であり、それがこれをレビュー成果物たらしめています。
+`rigor effects update`は`effects.snapshot.path:`に書き込みます（書き込み不可なら`64`で終了）。`rigor effects check`は最新なら`0`、ドリフト時は`effects.snapshot.gate:`（`symmetric`または`additions`）に従って`1`で終了します。その他のモードはすべて成功時`0`で終了します。
 
 ## `rigor explain`
 
-診断ルールのカタログエントリーを表示します。引数なしで呼び出すとすべてのルールを一覧表示します。
+ルール、ファミリー、または`sig-gen`スキップ理由のカタログエントリーを表示します（引数なしで呼び出すと全ルールを一覧表示）。
 
 ```sh
-rigor explain [options] [<rule>]
+rigor explain [--format=text|json] [<rule>|<family>|<skip-reason>]
 ```
 
-| フラグ | 用途 |
-| --- | --- |
-| `--format=FORMAT` | 出力フォーマット（`text`または`json`）。デフォルト: `text`。 |
+- **引数なし:**すべてのルールと`sig.skipped.*`理由を一覧表示（`json`はルール配列のみを出力）。
+- **`<rule>` / `<family>`:**完全なエントリーを表示（プロファイル別重要度、エビデンスティア、発火規則、抑制構文、ドキュメントリンク）; `--format=json`はJSON配列を出力。
+- **`<skip-reason>`:** `rigor sig-gen`のスキップトークン（例: `sig.skipped.untyped-return`）を説明; `--format=json`は単一オブジェクトを出力。
 
-### 呼び出しモード
-
-| 形式 | 用途 |
-| --- | --- |
-| （指定なし） | 完全なルールカタログインデックス（ルールIDと1行サマリー）を表示し、続いてすべての`rigor sig-gen`スキップ理由を表示。 |
-| `<rule>` | 正式なルールID（例: `call.undefined-method`）またはレガシーエイリアス（例: `undefined-method`）の完全なカタログエントリーを表示。 |
-| `<family>` | ファミリーワイルドカード（`call`、`flow`、`def`、`assert`、`dump`、`global`、`suppression`、`static`、`effect`）。そのプレフィックス配下のすべてのルールを表示。 |
-| `<skip-reason>` | 正確な`rigor sig-gen`スキップ理由トークン（例: `sig.skipped.untyped-return`）の説明と推奨される次のアクションを表示。ワイルドカードは受け付けない。 |
-
-ルールエントリーには、サマリー、レガシーエイリアス、著者が定めた深刻度、設定プロファイル（`lenient`、`balanced`、`strict`）にマッピングされた深刻度、エビデンス階層、`Fires when:`（発火条件）、`Does not fire when:`（発火しない例外）、インライン抑制構文（`# rigor:disable <rule>`）、ドキュメントリンク、およびそのルールが導入されたRigorリリースが含まれます。
-
-`<skip-reason>`トークンは、`rigor sig-gen`がシグネチャの書き出しを控えた理由（動的な戻り値や境界のないブロックなど）を説明し、代わりに対処すべき内容を提案します。スキップ理由はコード内の指摘ではなく書き出されなかったシグネチャを報告するため、深刻度を持たず、抑制すべき対象もありません。
-
-`--format=json`では、診断ルールは（単一ルールID、レガシーエイリアス、ファミリーワイルドカード、引数なしのいずれで要求された場合でも）常にカタログエントリーオブジェクトのJSON配列を出力します。これに対して、個々の`<skip-reason>`の問い合わせは単一のJSONオブジェクトを出力します。引数なしのインデックスモードでは、`--format=json`は診断ルール配列のみを出力します;個々のスキップ理由はトークンで問い合わせる必要があります。トップレベルのJSON形状は現在、将来のエンベロープ移行に関するstderr非推奨警告を出力します（[JSONドキュメント](#jsonドキュメント)を参照）。
-
-成功時は`0`、不明なルール名または無効なオプションの場合は`64`で終了します。
+成功時は`0`、不明なルール／オプションは`64`で終了します。
 
 ## `rigor diff`
 
-現在の診断を保存済み`rigor check --format=json`の結果と比較し、差分を報告します。
+現在の診断を保存済みの`rigor check --format=json`スナップショットと比較します（`+ NEW`リグレッション、`- FIXED`進捗）。
 
 ```sh
-rigor diff [options] <rigor-check.json> [paths...]
+rigor diff [--current=PATH] [--config=PATH] [--format=text|json] <rigor-check.json> [paths...]
 ```
 
-| フラグ | 用途 |
-| --- | --- |
-| `--current=PATH` | 新規の`rigor check`実行を行う代わりに、保存された診断JSONファイルと比較。 |
-| `--config=PATH` | 暗黙の`rigor check`実行に転送されるカスタム`.rigor.yml`設定。`--current`が指定されている場合は無視される。 |
-| `--format=FORMAT` | 出力フォーマット（`text`または`json`）。デフォルト: `text`。 |
+同一性は`(path, line, column, rule, source_family, message)`です（重要度の変更は記録されません）。`--current=PATH`は`rigor check`を実行する代わりに保存済みJSONファイルを比較します（`[paths...]`は無視）。`--format=json`は`{ "schema_version": 1, "baseline", "baseline_count", "current_count", "new", "fixed" }`を出力します。
 
-位置引数`<rigor-check.json>`ファイルは必須です。ADR-126 § WD1に基づき、このファイルは保存された`rigor check --format=json`の結果またはJSONスナップショットであり、`rigor baseline`で管理されるルールバケット`.rigor-baseline.yml`とは異なります。
-
-`[paths...]`が指定された場合、それらのソースパスのみが暗黙のチェックによって評価されます。`<rigor-check.json>`がリポジトリ全体をカバーしている場合、暗黙のチェックをパスのサブセットに制限すると、省略されたファイル内のすべての診断が`- FIXED`として報告されることに注意してください。`--current=PATH`が指定されている場合、`[paths...]`は無視されます。
-
-### 同一性の判定
-
-診断の同一性は以下の6要素のタプルによって決定されます:
-
-```
-(path, line, column, rule, source_family, message)
-```
-
-保存されたタプルと一致する診断は既存のものとみなされます。保存されたスナップショットに存在しない現在の診断は`+ NEW`（リグレッション）として分類されます。現在の実行に存在しない保存された診断は`- FIXED`（進捗）として分類されます。コードを別の行に移動したりメッセージを変更したりすると、1つのfixedエントリーと1つのnewエントリーが生成されます。深刻度は同一性タプルの一部ではありません;位置を移動せずに診断の深刻度を変更しても差分としては登録されません。
-
-### 出力フォーマット
-
-テキスト出力は差分ヘッダー、行ごとの追加と削除、およびサマリー件数を報告します:
-
-```text
-# diff against rigor-check.json (10 baseline / 9 current)
-+ NEW   lib/user.rb:14:5 [call.undefined-method] Method `full_name` does not exist on `User`
-- FIXED lib/auth.rb:22:9 [call.argument-type-mismatch] Expected `String`, got `Integer`
-
-1 new, 1 fixed
-```
-
-`--format=json`では、スキーマバージョン1に準拠した出力になります:
-
-```json
-{
-  "schema_version": 1,
-  "baseline": "rigor-check.json",
-  "baseline_count": 10,
-  "current_count": 9,
-  "new": [ ... ],
-  "fixed": [ ... ]
-}
-```
-
-### CI連携
-
-`rigor diff`は、すべてのレガシーな診断を最初に修正することを要求せずに新しく導入された診断を捕捉することで、Rigorを段階的に導入しているリポジトリでのリグレッションゲートを可能にします。
-
-標準的なCIワークフローでは、`rigor check --format=json > rigor-check.json`で生成された保存済みスナップショットをツリー内にコミットします（例: `rigor-check.json`）。CIでは次を実行します:
-
-```sh
-rigor diff rigor-check.json
-```
-
-マルチステップのジョブで動的なベースブランチと比較する場合（ベースブランチでの`rigor check`が既存の診断のためにゼロ以外で終了する可能性がある場合）、`set -e`のもとで終了コードをガードします:
-
-```sh
-# ベースブランチ上（またはgit show / アーティファクト経由）
-rigor check --format=json > /tmp/base-check.json || true
-
-# PRブランチ上
-rigor diff /tmp/base-check.json
-```
-
-新しい診断が現れない場合は`0`で終了します（`fixed`にエントリーが含まれていても、`new`が空であればよい）。任意の深刻度（`error`、`warning`、または`info`）の新しい診断が現れた場合は`1`で終了します。いずれかのJSONファイルが見つからないか無効なJSONを含む場合、またはコマンドの使用法が誤っている場合は`64`で終了します。
+`new`が空なら`0`、新しい診断があれば`1`、JSONの欠落／無効または使用法エラーは`64`で終了します。
 
 ## `rigor sig-gen`
 
-Rubyソースから推論したRBSシグネチャを出力します。分類モデルと`--params`ポリシーについては[ハンドブック第11章](../../handbook/11-sig-gen/)を参照してください。
+Rubyソースから推論されたRBSシグネチャを出力します。分類、インラインRBSの扱い、`--params`の詳細については[ハンドブック第11章](../../handbook/11-sig-gen/)を参照してください。
 
 ```sh
-rigor sig-gen [paths]
+rigor sig-gen [options] [paths...]
 ```
 
-| オプション | 説明 |
+| オプション | 効果 |
 | --- | --- |
-| `--print` | RBSをstdoutに書き出す。デフォルト。 |
-| `--diff` | 既存RBSに対するunified diffを書き出す。 |
-| `--write` | RBSを`sig/<path>.rbs`ファイルに書き出す。 |
-| `--check` | 何も書き出さない。同じオプションの`--write`が何を変更するかを表示し、変更がある場合は`1`で終了する。CIでの鮮度ゲート。 |
-| `--overwrite` | より厳密な戻り値の更新、および`sig/`と不一致のインライン宣言でユーザー作成のRBSを置き換えることを許可する。 |
-| `--include-private` | privateおよびprotectedメソッドも出力する。 |
-| `--params=untyped\|observed\|observed-strict` | パラメータ型付けポリシー。デフォルトは`untyped`。 |
-| `--observe=PATH` | コールサイト観察のために`PATH`をスキャンする。繰り返し可能。デフォルト: 設定された`test_paths:`（未設定: `spec/`と`test/`のうち存在する方）。 |
-| `--new-files` / `--new-methods` / `--tighter-returns` | その分類のみ出力する。 |
-| `--effect-envelopes` | エフェクトを持つメソッドに対しても`%a{rigor:v1:effect …}`を出力する。`.rigor.yml`に`effects:`ブロックが書かれている必要がある。 |
-| `--no-cache` | 解析キャッシュを読み書きしない。エフェクト収集のみがこれを使用する。 |
-| `--format=text\|json` | 出力形式。 |
+| `--print` | RBSを標準出力へ書き出す（デフォルト; `--diff`、`--write`、`--check`と排他）。 |
+| `--diff` | 既存のRBSに対するunified diffを出力。 |
+| `--write` | `sig/<path>.rbs`にRBSを書き込む（裸のジェネリックヘッダーを修復;ユーザー作成メンバーはスキップ）。 |
+| `--check` | `--write`のドライラン;変更または拒否されるものがあれば`1`で終了（CIゲート）。 |
+| `--overwrite` | より狭い戻り値や食い違うインライン宣言による既存`sig/`の上書きを許可。 |
+| `--include-private` | privateおよびprotectedメソッドも出力。 |
+| `--params=untyped\|observed\|observed-strict` | パラメーター型付けポリシー（デフォルト`untyped`）。 |
+| `--observe=PATH` | コールサイト観測パス（繰り返し可能;デフォルトは`test_paths:`）。 |
+| `--new-files` / `--new-methods` / `--tighter-returns` | 出力される提案を分類で絞り込む。 |
+| `--effect-envelopes` | エフェクトを持つメソッドに`%a{rigor:v1:effect …}`を出力（`.rigor.yml`に明示的な`effects:`ブロックが必要）。 |
+| `--no-cache` | エフェクト収集キャッシュをスキップ。 |
+| `--format=text\|json` | 出力フォーマット（`json`は`skip_reason` / `refused`付きの`candidates`を含む）。 |
 
-存在しない、またはディレクトリでも`.rb`ファイルでもない`paths`引数は、`rigor check`と同様の方法で報告されます: stderrに`path:1:1: error: …`として、あるいは`--print`および`--diff`のJSON出力では`diagnostics`配下に報告されます。読み取れる引数が1つもない場合、`--write`や`--check`を含め、すべてのモードで終了コード`1`となります。設定されたデフォルトの`paths:`も対象となるため、`lib/`ディレクトリが存在しない場合の`paths: [lib]`は`1`で終了します。ファイルが存在しない、ディレクトリである、または空である`--config`は使用法エラーであり、`64`で終了します。
-
-`--print`、`--diff`、`--write`、`--check`は相互排他です。`--check`は`--write`がファイルを作成・変更・拒絶するまさにそのタイミングで失敗するため、`--overwrite`なしで`--write`が見送るより厳密な戻り値では失敗しません。`--check --overwrite`は1件としてカウントします。[ハンドブック第11章](../../handbook/11-sig-gen/#ciでsigを最新に保つ)を参照してください。
-
-`--write`は、書き込み先のシグネチャディレクトリ（プロジェクトルート配下で最初の`signature_paths:`エントリーの最後のパスコンポーネントと同じ名前のディレクトリ。デフォルトは`sig/`であり、その配下のvendoredまたは生成された`.rbs`を含む）配下の任意のファイルにおいて、`class Array`や`class Hash`のようなジェネリッククラスを型パラメータなしでオープンしているヘッダー（以前のリリースが書き出したもの）も修復し、`repaired N generic header(s)`と報告します。そして書き込まれるまで`--check`は失敗します。`--format=json`では、実行時のどのメソッドもマップされないファイルの行は`"source": null`となります。クラスはそのすべてのベアヘッダーで修復されるか、まったく修復されないかのいずれかです: それらのいずれかの本体がパラメータと同じ綴りの型を名指している場合（パラメータがそれをキャプチャしてしまう`def old: () -> E`など）、またはそれらの1つが`--write`が決して書き換えない別の`signature_paths:`エントリーにある場合、どれも修復されません。`generic header left bare`行（`--format=json`では`left_bare`）がファイル名とその理由を報告し、`--check`はそれによって失敗することはありません。名前を`::E`と書くか、別のファイルを修正して修復を通してください。
-
-`--write`はスキップした各提案（`sig/`がすでに宣言しているメンバー（`alias`を含む）、またはそれがそこで宣言されているかもしくはそのクラスがそこに存在するために書き込みを行わないシグネチャパスにルーティングされるメンバー）を個別の`skipped Class#method (reason)`行に出力します;終了ステータスは変わりません。[ハンドブック第11章](../../handbook/11-sig-gen/#安全性---writeが行うことと行わないこと)を参照してください。
-
-`--write`が書き込めない`sig/`ターゲット —— パーミッション拒否、`.rbs`を置くべき場所にあるディレクトリ、または通常ファイルである親パス —— は使用法エラーです: stderrに`rigor sig-gen: cannot write PATH: REASON`の1行を出力し、終了コード`64`で終了します。存在しない親ディレクトリは従来どおり作成されます。実行は最初の失敗で停止し、すでに書き込まれたターゲットはそのまま残ります。
-
-`# @rbs` / `#:`でインライン宣言されたメソッドは、その本体が推論した内容ではなくその宣言として書き出されます。パラメータのみのアノテーションはパラメータを保持し戻り値を本体から取得し、`initialize`は常に`-> void`です。`sig/`がすでにそのメソッド（`def`または`attr_*`）を宣言しており、型として両者が不一致の場合（パラメータ名やユニオンの綴りは問わず、オーバーロードの順序は問う）、sig-genはどちらも変更しません: メソッドは拒絶され（`sig.skipped.inline-differs`、`--format=json`の`refused`にリスト）、両者を一致させるか`--overwrite`（`sig/`のメンバー全体をインライン宣言で置き換える）を渡すまで`--write` / `--check`は`1`で終了します。パラメータのみのアノテーションではパラメータのみが比較され、戻り値は通常の提案規則に従います。インラインでジェネリックにされたクラスは、`sig/`が同じ型パラメータで宣言していない限り書き出されません。Steepが同じアノテーションを読み込むプロジェクトでは、`.rigor.yml`で`sig_gen.inline_declared: skip`を設定してそれらのメソッドを`sig/`から除外します。[ハンドブック第11章](../../handbook/11-sig-gen/#インラインで宣言されたメソッド)を参照してください。
-
-`.rigor.yml`に`effects:`ブロックがある場合、sig-genはエフェクトサマリーが**網羅的（exhaustive）**（到達するすべての呼び出しが解決されている）、**未免責（undischarged）**（そのフットプリント内のいかなるものも`effects.tolerated:`の指定のみによって不可視化されていない）、**宣言済み（claimed）**（すべての呼び出し先がカタログ行、プラグイン、エンベロープ、またはプロジェクト定義によって記述されている）であり、自身の手書きの境界を持たず、`≤`レーンに残存ラベルがないメソッドの上に`%a{pure}`も書き込みます。それ以外のメソッドにはアノテーションが付与されず、`--effect-envelopes`はフットプリントを持つメソッドに対してRigor自身のラベル付き表記を追加します。`effects:`ブロックが書かれていない場合、[収集はデフォルトでオンになっています](../03-configuration/#エフェクトラベル)が出力は以前とバイト単位で同一です: sig-genは`.rigor.yml`自身がブロックを書いている場合にのみアノテーションを出力します。[ハンドブック第11章](../../handbook/11-sig-gen/#emitting-effect-annotations)を参照してください。
-
-各シグネチャは出力される前にパースされます。生成されたRBSがパースできないメソッドは**スキップ**され（`sig.skipped.unrenderable-rbs`）、書き出される代わりにstderrへ報告されます——パースできない`.rbs`は`rigor check`によって*丸ごと*隔離されるため、1つの不正な行がファイル内の他のすべての型を道連れにしてしまうからです。`--write`では、組み立てたコンテンツがパースできないファイルは**拒否され**（既存のファイルは変更されないまま残ります）、コマンドは`1`で終了します。書き込みを求めたのに得られなかった、というわけです。このようなスキップはあなたのコードではなくRigorのRBSレンダリングのバグです——報告してください。そもそも最初からRBSとしてパースできず、かつsig-genが書き込み先とする既存のターゲットファイルも同様に拒絶され、パース位置とともにstdoutに`REFUSED`と表示されます（JSONのアクションは`skipped_unparseable`）; `--check`も同様に失敗するため、そのようなターゲットが最新であると報告されることは決してありません。出力可能な候補がマップされないパース不能な`sig/`ファイルは拒絶されず、依然として`--check`を通過します。その構文エラーを修正して再実行してください。
-
-他のいかなる理由であれジェネレータが拒絶（decline）したメソッド（`untyped`しか証明できないボディ、上書きしないユーザー作成の宣言など）は、決して黙って欠落することはありません: `--format=json`では`candidates`配列の`skipped`行となり`skip_reason`にその`sig.skipped.*`識別子が入り、テキストモードでは1行のstderrサマリーが理由ごとのスキップされたメソッド数をカウントします。`rigor explain sig.skipped.untyped-return`（またはその他のスキップ識別子）を実行すると、その理由が何を意味し、それに対して何をすべきかが説明されます。
+`--write`と`--check`は書き込み前にRBSパーサで生成されたRBSを検証し、パース不能なファイルを拒否します（終了コード`1`）。成功時は`0`、読み取り可能なパスがない・`--check`がドリフトを検出・インライン／パース拒否が発生した場合は`1`、無効な`--config`や書き込み不可の出力パスは`64`で終了します。
 
 ## `rigor lsp`
 
-stdioで言語サーバーを実行します。[エディタ統合](../09-editor-integration/)を参照してください。
+stdio上で言語サーバーを実行します。[エディタ統合](../09-editor-integration/)を参照してください。
 
 ```sh
 rigor lsp [--transport=stdio] [--log=PATH] [--config=PATH]
 ```
 
-`stdio`はv1で唯一のトランスポートです。`--log=PATH`はPATHにLSPワイヤーログを追記します: クライアントが送信した各JSON-RPCメッセージ（`<-`）とサーバーが書き込んだ各メッセージ（`->`）がタイムスタンプ付きで1メッセージ1行で記録され、さらにサーバループの開始から終了までのサーバーのデバッグ出力も記録されます。ファイルはサーバー起動前に追記モードで開かれるため、書き込み不可能なPATHを指定すると使用法エラーで終了します。ループ外へエスケープした例外はバックトレースとともにファイルへ書き込まれます。ループ開始前に書き込まれた出力（設定の読み込みやサーバーのセットアップ）およびループ外でのクラッシュは引き続きstderrに出力され、セッション途中でファイルが書き込み不能になった場合のサーバー出力も同様です。JSONエンコーダが拒絶したメッセージ（生の不正なUTF-8）はスクラブされた形式でログ出力されます。`--log`がない場合、ワイヤーログは書き出されず、サーバーのデバッグ出力はstderrへ送られます; stdoutはプロトコルのみを流します。
+`stdio`が唯一のトランスポートです。`--log=PATH`はJSON-RPCワイヤーメッセージ（`<-` / `->`）とサーバーデバッグ出力を追記します（`PATH`が書き込み不可なら`64`で終了）。`--log`なしではデバッグ出力はstderrへ向かいます。
 
 ## `rigor baseline`
 
-診断ベースラインを管理します。ファイル形式とワークフローについては[ベースライン](../06-baseline/)を参照してください。
+診断ベースラインを管理します。[ベースライン](../06-baseline/)を参照してください。
 
 ```sh
 rigor baseline <generate|regenerate|dump|drift|prune> [options]
 ```
 
-| サブコマンド | 目的 |
+| サブコマンド | 用途 |
 | --- | --- |
-| `generate` | 現在の診断から新しいベースラインを書き出す。`--force`なしで上書きを拒否する。 |
-| `regenerate` | 無条件にベースラインを書き直す。品質改善後に使用する。 |
-| `dump` | ベースラインの内容を表示する。`--rule`と`--file`でフィルタリング可能。 |
-| `drift` | 各バケットのドリフトを監査する。`--only=within\|over\|cleared\|reducible`でフィルタリング。 |
-| `prune` | 診断に一致しなくなったバケットを削除する。`--dry-run`でプレビュー。 |
+| `generate` | 新しいベースラインを書き出す（上書きするには`--force`）。 |
+| `regenerate` | ベースラインを無条件に書き直す。 |
+| `dump` | ベースラインの内容を表示（`--rule`、`--file`、`--format=text\|json`）。 |
+| `drift` | バケットのドリフトを監査（`--only=within\|over\|cleared\|reducible`）。 |
+| `prune` | 解消されたバケットを削除（`--dry-run`でプレビュー）。 |
 
-`generate`と`regenerate`は`--output=PATH`と`--match-mode=rule|message`を受け付けます。`dump`・`drift`・`prune`は非既定のベースラインファイルを読むための`--baseline=PATH`を受け付けます。`dump`は機械可読な出力のための`--format=text|json`も受け付けます。
-
-書き込み先 —— `generate`と`regenerate`の`--output`、または`prune`が書き直す`--baseline`ファイル —— のディレクトリが存在しない場合、または書き込めない場合は使用法エラーです: stderrに`rigor baseline: cannot write PATH: REASON`の1行を出力し、終了コード`64`で終了します。ディレクトリは自動作成されません。
-
-位置引数のパスを取るサブコマンドはありません: `generate`と`regenerate`は設定された`paths:`を解析し、`drift`と`prune`はそれらを監査し、`dump`はベースラインファイルを読み込んで`--rule`/`--file`でフィルタリングします。パス引数は使用法エラー（終了コード`64`）です。対象スコープを絞り込むにはコマンドラインではなく設定の`paths:`で行ってください。
+`generate` / `regenerate`は`--output=PATH`と`--match-mode=rule|message`を、`dump` / `drift` / `prune`は`--baseline=PATH`を受け付けます。位置パス引数や書き込み不可のターゲットは`64`で終了します。
 
 ## `rigor triage`
 
-生のリストをダンプする代わりに、診断ストリームを要約します。すなわち、ルール分布、**クラス／メソッドセレクタ**、ファイルごとのホットスポット、ヒューリスティックな「なぜ」のヒントです。[ベースライン](../06-baseline/)を参照してください。
+ルール分布、集約されたクラス／メソッド`selectors`、ファイルごとのホットスポット、ヒューリスティックヒントによって診断を要約します。[ベースライン](../06-baseline/)を参照してください。
 
 ```sh
-rigor triage [paths]
+rigor triage [--top=N] [--hints-only|--selectors-only|--no-hints] [--include-info] [--format=text|json] [paths]
 ```
 
-`--top=N`はホットスポット数を設定し（デフォルト10）、`--hints-only`、`--selectors-only`、`--no-hints`は表示するセクションを選択します。`triage`は参考情報であり、実行されれば`0`で終了します。ビルドをゲートすることはありません（使用法エラーは`64`で終了します）。
-
-デフォルトでは、distribution・selectors・hotspotsセクションは**actionable**な診断（`error` + `warning`）のみをカウントします。`info`診断はこれらのボリュームビューから除外されます。Railsプロジェクトではプラグインのrecognition trace（`Account.find resolves to Account`、`users_path → GET /users`）が大半を占め、それらは「Rigorが解決した」という肯定的な記録であって、本来のシグナルを埋もれさせ、hotspotランキングを最も働いているコードを持つファイルへと歪めてしまうためです。サマリー行は完全な`info`カウントを報告し続け、ヒューリスティックのヒントは依然すべての診断を見ます（そのため`gem-without-rbs`のnoticeは生き残ります）。`--include-info`を渡すと`info`もボリュームビューに含めます。
-
-**`selectors`**セクションは（クラス,メソッド）軸です。診断が運ぶ構造化された`receiver_type` / `method_name`フィールドを`{receiver, method, count, files, rules}`の行に集約するので、メッセージ本文を解析することなく「どのメソッドに診断が集中しているか？」を問えます。`--format json`では、正規化されたレシーバークラス（リテラルはそのクラスに畳み込まれる）をキーとして全リストが出力され、`jq`クエリにそのまま使えます:
-
-```sh
-# methods with diagnostics spread across ≥ 3 files (systemic clusters)
-rigor triage --format json | jq '.selectors[] | select(.files >= 3)'
-# everything Rigor flagged on String receivers, by method
-rigor triage --format json | jq '[.selectors[] | select(.receiver == "String")]'
-```
-
-同じ`receiver_type` / `method_name`フィールドは`rigor check --format json`の各診断にも載っており、（集約ではなく）サイトごとのグルーピングに使えます。
+デフォルトでは`error` + `warning`をカウントします（`--include-info`で`info`も含める）。`--format=json`は`{receiver, method, count, files, rules}`（リテラルはクラスに畳み込み）を持つ`selectors`を出力します。助言コマンドであり、完了時は`0`、使用法エラー時は`64`で終了します。
 
 ## `rigor unused`
 
-到達可能な何ものも参照していないプロジェクト定数を報告します —— デッドコード削除の出発点です。
+到達不能なプロジェクトクラスおよびモジュールをデッドコードレビューキューとして報告します。ルートソース、プラグイン統合、`cannot decide`の扱いについては[デッドコードの削除](../18-removing-dead-code/)を参照してください。
 
 ```sh
-rigor unused [paths] --entry-point='lib/cli.rb'
+rigor unused [--entry-point=GLOB...] [--limit=N] [--format=text|json] [--config=PATH] [paths]
 ```
 
-**出力は欠陥リストではなくレビューキューとして読んでください**。手で裁定したコーパスターゲットでは、**本当に未使用だった行はわずか7%**で、残りは静的解析には見えない手段で到達可能でした。だからこれは別コマンドであり、決して`rigor check`の診断ではありません —— [ADR-102](../../adr/102-unused-code-reachability-report/)を参照。
+| オプション | 効果 |
+| --- | --- |
+| `--entry-point=GLOB` | 繰り返し可能なルートファイルのglob（ファイルレベル参照およびプラグインルートと並ぶ）。 |
+| `--limit=N` | テキストモードで出力リストを切り詰める。 |
+| `--format=text\|json` | 出力フォーマット（`json`はreachable、test-only、undecidable、unusedバケットを持つ`schema_version: 1`を出力）。 |
+| `--config=PATH` | 設定探索を上書き。 |
 
-`rigor unused`は黙ってフルパスを実行するのではなく、`--incremental`を拒否して0以外のステータスで終了します。到達可能性はプロジェクト全体の実行においてのみ健全です: 増分キャッシュからファイルが提供されると、それを参照するファイルが再スキャンされなかったというだけで定数が未使用として報告されてしまいます。フラグを外して再実行してください。
-
-到達可能性は参照を数えるのではなく**ルート**から計算されるので、互いにしか参照し合わないクラスのクラスタも依然として報告されます。ルートは、`--entry-point=GLOB`（繰り返し可）にマッチするファイル内の宣言、非テストコードがファイルレベルで参照する何か、そしてプロジェクトの**プラグイン**が貢献する何かです。
-
-プラグイン供給のルートは、フレームワークの知識が入ってくる場所です。Railsのコントローラーはリクエスト時に名前で到達されるので、プロジェクトの何もそれを参照せず、参照インデックスは生きたコントローラーと死んだものを区別できません。`rigor-rails-routes`は`config/routes.rb`を静的に読み、ディスパッチ先のすべてのコントローラーを名指しすることでこれを塞ぎます —— Railsの起動はなく、条件分岐の下に書かれたルート（`get "/beta", to: "beta#index" if ENV["BETA"]`）も、起動済みアプリのルートテーブルなら示さないところで見えます。2つのRailsコーパスターゲットでは、これが候補リストの56%と84%を取り除きました。
-
-`rigor unused`は`rigor check`のランが使うのと同じ`plugins:`をロードし、そこから来たルートの数を印字します:
-
-```
-  roots:                    404 (288 from plugins, 0 matched no declaration)
-```
-
-`matched no declaration`は、プラグインが主張したがこのプロジェクトが宣言していない数です —— 通常は`Rails::HealthController`のようなフレームワーククラス。ゼロから離れて増えていく数字は、ルートソースがコードと歩調を外れてドリフトしたことを意味し、それが重要なのは、過剰に主張するルートソースは死んだコードを黙って*隠す*からです。Rigorがプラグインを持たないフレームワークはルートを供給しないので、そのコントローラーは依然として候補として読めます。
-
-`rigor-pundit`は第2の種類のルートを供給します: ポリシークラスは`authorize @post`から`PostPolicy`として到達されますが、この名前はソースのどこにも現れません。これは、あなたの認可呼び出しが実際に名指しするポリシーを公開します —— `app/policies`配下のすべてのクラスではありません。ファイルの場所は、何かがそれを認可の対象としている証拠ではないからです。
-
-`rigor-sidekiq`は、ルートソースが持つ価値のあるものであるためにどれほど狭くなければならないかを示します。cronスケジュールで`class: "NightlyReportWorker"`と名指しされたワーカーはYAMLからエンキューされるので、その名前はコードのどこにも現れず死んでいるように読めます —— その名前がルートになります。同じ`sidekiq.yml`のキューリストはなりません: キュー名はクラス名ではなく、それをワーカー名へ活用変化させれば命名の偶然でクラスをルートにしてしまいます。
-
-プラグインはルートではなく**参照**を貢献することもでき、`rigor-factorybot`がこの区別の存在理由です。`factory :user, class: "Admin::User"`は走査に見えない文字列でクラスを名指ししているので、それは使用の本物の証拠です —— しかしファクトリーはテストツリーに住んでいます。`test`ロールを運ぶ参照として供給されれば、そのクラスは候補リストを離れ*テストコードからのみ到達可能*の下に現れます;ルートとして供給されていたら本番到達可能に昇格し、より興味深い指摘が消えていたでしょう。
-
-バンドルされたプラグインの大半は意図的に何も貢献しません。`MyJob.perform_later`、`MyMailer.welcome`、`MyWorker.perform_async`、`RSpec.describe User`はどれもクラス名を通常の定数として書いており、レポートはそれを既に記録しています —— specの場合は、上のセクションを可能にする`test`ロール付きで。各プラグインのページが、どちらを選びなぜそうしたかを述べています。
-
-レポートがマージせずに分離するものが3つ:
-
-- **テストコードからのみ到達可能**は独自のセクションを持ちます —— 自身のspecからのみ使われるクラスは、生きたテストを持つ死んだ本番コードで、どちらのバケツ単独よりも実行に移しやすい指摘です。
-- **何かがランタイムに名指しできる定数**は理由付きで`cannot decide`セクションへ降格され、決して未使用とは主張されません。`"Foo".constantize`は`Foo`をちょうど名指しするので通常の参照として数えられます;`"Foo::#{key}".constantize`は代わりに`Foo`配下のすべてを決定不能とマークします。`.yml`・`.json`・テンプレートファイル内に文字列として現れるクラス名も同じように降格されます —— それは定数参照より弱い証拠なので、使用の証明でも死んでいると呼ぶ根拠でもありません。
-- 生きたコードを包む**名前空間モジュール**は除外され数えられます。何も中間の名前空間そのものを参照しないからです。中身が*すべて*到達不能な名前空間は依然として報告されます。
-
-そもそも報告されるのはクラスとモジュールの定数だけです;値定数はファイルをまたいで解決されないので省かれます。
-
-参照は解析対象パスより広いファイル集合から収穫されます —— `.rake`タスク、`config/`、spec、プロジェクト自身の`sig/`はすべて参照として数えられます —— Rakeタスクや`bin/`スクリプトからのみ使われる定数は死んでいないからです。ここでいうRubyファイルとは、参照コーパスがRubyとして読み込むファイルです: 拡張子`.rb`、`.rake`、`.ru`、`.gemspec`、`.thor`、`.jbuilder`、`.builder`、`.rabl`、`.rbi`を持つもの、ファイル名`Rakefile`、`Gemfile`その他の`*file` DSL（`Guardfile`、`Capfile`、`Vagrantfile`、`Podfile`、…）、およびドットファイルを除き1行目がRubyのshebang（`#!/usr/bin/env ruby`）である拡張子を問わないその他のファイルが該当します。定数を名指しするシェルスクリプトは参照になりません。
-
-拡張子やファイル名による種別は設計上カウントされます: `.rbi`、`.builder`、`.jbuilder`、`.gemspec`、あるいは`*file` DSLでのみ名指しされるクラスも到達可能として維持されます。これはプロジェクト自身の`sig/`と同様、誤った候補を出すよりも死んだクラスの見逃し（偽陰性）の側へ倒すためです。
-
-`--format json`は同じデータを発します;`--limit=N`は印字されるリストを切り詰めます。`--incremental`は拒否されます: 到達可能性はプロジェクト全体のランに対してのみ健全だからです。
+到達可能性にはプロジェクト全体の走査が必要なため`--incremental`を拒否します（非ゼロ終了）。完了時は`0`、使用法エラー時は`64`で終了します。
 
 ## `rigor coverage`
 
-> `--protection`ティアの価値提案とワークフローガイドについては、[型保護カバレッジ](../15-type-protection-coverage/)を参照してください。本セクションはフラグリファレンスです。
-
-型精度カバレッジ（精密な型に解決する呼び出しサイトと`Dynamic`へフォールバックする呼び出しサイトの比率）を報告します。「Rigorが実際にどれだけ推論しているか」の品質ゲートです。
+型精度、型保護、ミューテーション有効性カバレッジを報告します。ティアの詳細とワークフローについては[型保護カバレッジ](../15-type-protection-coverage/)を参照してください。
 
 ```sh
-rigor coverage [paths]
+rigor coverage [options] [paths]
 ```
 
-`paths`はファイルまたはディレクトリです;省略すると、Rigorは設定ファイルの`paths:`リスト（デフォルト`lib`）を使います。[`rigor check`](#rigor-check)と同じです。
+| オプション | 効果 |
+| --- | --- |
+| `--config=PATH` | 設定探索を上書き。 |
+| `--format=text\|json` | 出力フォーマット（`json`は`mode`を`precision`、`protection`、`mutation`、または`protection-fused`に設定）。 |
+| `--threshold=RATIO` | アクティブな比率が`RATIO`（`0.0`–`1.0`）を下回った場合`1`で終了。 |
+| `--protection` | レシーバー保護比率と「ここに型を追加」ターゲットを報告。 |
+| `--mutation` | （`--protection`と併用）実際のキルレートを測定するためにディスパッチ箇所を変異（デフォルトはgit変更された`.rb`ファイル）。 |
+| `--with-tests` | （`--protection --mutation`と併用）型生存者に対してテストを実行（`type-protected` / `test-protected` / `unprotected`）。 |
+| `--test-command=CMD` | `--with-tests`用のテストランナーコマンド（デフォルト`bundle exec rake`;シェルなしで実行）。 |
+| `--include-dynamic` | `--with-tests`下で`Dynamic`レシーバー箇所を含める。 |
+| `--limit=N` / `--seed=N` | ファイルごとに`N`個のミューテーションを決定的にサンプリング（`--seed`のデフォルト`1`）。 |
+| `--workers=N` | `--protection` / `--mutation`を並列化（`--with-tests`下では無視）。 |
+| `--no-cache` | ファイルごとのミューテーション測定キャッシュを無視。 |
 
-`--format=text|json`が出力形式を選び、`--config=PATH`が設定探索をオーバーライドします。`--threshold=RATIO`は精度比率が`RATIO`（`0.0`〜`1.0`）を下回ると`1`で終了し、CIゲートになります。
-
-精度レポートは**呼び出しサイト（call site）**も集計します: すべてのメソッド呼び出しノード（`recv.m(...)`、`m(...)`、演算子、インデックス読み取り、および属性書き込み; `a.b += 1`や`a[i] ||= x`などの複合書き込み、`super`、および`yield`は数えません）、そしてそのうち結果が`Dynamic`（型全体またはユニオンの最悪メンバーのいずれか）になるものです。テキスト出力ではサマリーに両方の件数を出力します。`--format=json`は`summary`に`call_sites`、`dynamic_call_count`、および`dynamic_call_ratio`を含め、各`by_file`行に`call_sites`および`dynamic_call_count`を含めます。`--threshold`はこれらを読み取りません。
-
-`--protection`は**型保護カバレッジ（type-protection coverage）**に切り替えます。「自分の型がどれだけ精密か」ではなく「バグを混入させたとき、Rigorがそれを捕捉できるか」を報告します。各ディスパッチサイト（明示的なレシーバーを持つ呼び出し）は、レシーバーが具象クラスに解決するとき（Rigorの呼び出しルールが誤ったメソッドや引数を捕捉できるサイト）*保護されている（protected）*とみなされ、レシーバーが`Dynamic`のとき*保護されていない（unprotected）*とみなされます。レポートはまず保護された比率を示し、続いてランク付けされた「ここに型を追加せよ（add a type here）」リスト（型のないレシーバーで最も多く呼ばれているメソッド）、そして最も保護されていないファイルを示します。`--threshold`と`--format=json`は同じように機能します。これは実際の保護に対する健全な上界です。具象的なレシーバーは診断が発火するための必要条件ですが、十分条件ではありません。`--workers=N`は保護スキャン（パラメータ推論の事前パスとファイルごとのスキャンの両方）をforkで並列化し、出力は逐次実行とバイト同一です;ワーカー数は`check`と同じ方法で解決されます —— `--workers` › `RIGOR_RACTOR_WORKERS` › [`parallel.workers:`](../03-configuration/) › `0`（逐次デフォルト）。
-
-`--protection`に加えて`--mutation`を付けると、**有効性**ティアに切り替わります。「ここでRigorがバグを捕捉できるか」ではなく、Rigorが*実際に捕捉するか*を計測します。各ディスパッチサイトに型から見える破壊を導入し（呼び出し引数を`nil`に落とす、その型を入れ替える、呼び出しを存在しないメソッドへ改名する）、ミューテーションされたソースをクリーンなベースラインと突き合わせて再解析し、キルレート（捕捉された破壊）を報告します。デフォルトではgitで変更された`.rb`ファイルを対象とし（プロジェクト全体は数分かかる;広げるには明示的なパスを渡します）、まず有効性比率を示し、続いてRigorが見逃した破壊（「ここに型を追加せよ（add a type here）」）、そして最も有効性の低いファイルを示します。`--threshold`は有効性比率でゲートし、`--format=json`は`mode`、`killed`、`survived`、`effectiveness_ratio`、ファイルごとの行、そして`add_a_type_here`を運びます。これは静的な`--protection`プロキシの背後にある真実のティアであり、多数の解析というコストを伴います。対話的なチェックではなく、オプトインのCI深掘りです。`--workers=N`はこのティアもforkで並列化します（プロジェクト全体の事前パスは親で一度だけ支払われ、ファイルごとの計測がワーカーに分散されます）。優先順位の連鎖は同じで、出力もバイト単位で同一です。
-
-```sh
-rigor coverage --protection --mutation [paths]
-```
-
-`--protection --mutation`に`--with-tests`を加えると、それは**融合静的∪動的（fused static∪dynamic）**ビューになります。型チェッカーが捕捉*しない*破壊ごとに、あなたのテストスイートを実行して**テスト**がそれを捕捉するかを確かめます。各サイトはその後、`type-protected`（型チェッカーが捕捉した）、`test-protected`（型チェッカーが見逃したものをテストが捕捉した）、`unprotected`（どちらも捕捉しない、実行可能な「ここに型**または**テストを足せ」リスト）に分類され、レポートはより安価な欠落軸を指摘します。型でキルされたミュータントはスイートに到達しない（漸進的短絡）ので、コストは保護穴に比例します。`--format=json`は`mode`（`protection-fused`）、`type_killed`、`test_killed`、`unprotected`、`protected_ratio`、ファイルごとの行、そして`add_protection_here`を運びます;`--threshold`は融合比率でゲートします。このティアは常に逐次実行です —— スイートのフックがあなたのテストランナーへシェルアウトし、並行実行は1つの作業ツリーを取り合ってしまうため —— したがって`--workers`は適用されず、明示的に指定された場合はstderrで無視した旨が報告されます。
-
-`--test-command=CMD`はランナーフックです（デフォルトは`bundle exec rake`）。スイートはまずクリーンなコードでパスしなければならず、さもなければ実行は中断します。素のパス／フェイルのランナーへ向けてください（パスするスイートでも非ゼロ終了するカバレッジフロアがこれに引っかかります）。これはBundlerの環境を取り除いて実行されるので、Rigor自身がそれ自体のbundleの下で起動されたときでも、`bundle exec`コマンドはあなたのプロジェクトのbundleを解決します。環境ラッパーは不要です。コマンドは**シェルなし**で実行され（argvに分割されて直接実行される）、シェル構文は解釈されません（インラインの`BUNDLE_GEMFILE=… `プレフィックスを含めて）。デフォルトでないGemfileには、`bundle config set --local gemfile PATH`で設定する（`.bundle/config`に永続化されます）か、コマンドを`bash -c '…'`で包んでください。
-
-`--include-dynamic`はオーバーレイを`Dynamic`レシーバー（型のない）サイトへ拡張します。そこではテストが唯一可能な保護です。マップを、Rigorが型チェックできるサイトだけでなく*すべての*ディスパッチサイトへと完成させます。そのようなサイトはどれも型生存者なので、スイートをはるかに多く実行します;明示的なオプトインです。
-
-`--limit=N`（`--seed=N`付き、デフォルトは`1`）は計測をファイルごとの`N`個のミューテーションの決定的なサンプルに上限し、大きなファイルでのコストを抑えます。ファイルごとの比率はその後推定値となり、`--format=json`のstdoutがクリーンに保たれるようstderrに注記されます。
-
-再実行は、あるファイルの数値を変えうるものが何も動いていない限り、ファイルごとの計測キャッシュから提供されます: そのファイル自身、それが読み取っていると記録されたファイル、解決済みの設定、`sig/`、gemのセット、エンジンのバージョン、`--limit` / `--seed`、そして採用されたbleeding-edgeフィーチャーです。これは`rigor check --incremental`の実行が記録するクロスファイルのエッジを読むので、プロジェクトごとに一度ウォームしておいてください。使えるスナップショットがない場合は全ファイルが計測されます —— 黙って提供されることは決してありません。`--no-cache`はすべてを最初から計測します。そのどちらが起きたかは1行のstderrレポートが伝えます —— [型保護カバレッジ](../15-type-protection-coverage/)を参照してください。
-
-```sh
-rigor coverage --protection --mutation --with-tests \
-  --test-command "bundle exec rspec" --include-dynamic [paths]
-```
+`--threshold`以内（または未設定）なら`0`、しきい値失敗または`--with-tests`下でのクリーンスイート失敗は`1`、使用法エラーは`64`で終了します。
 
 ## `rigor mcp`
 
-RigorのMCP（Model Context Protocol）サーバーをstdio上で実行し、AIコーディングアシスタントがRigorツールを直接呼び出せるようにします。[MCPサーバー](../10-mcp-server/)を参照してください。
+stdio上でピュアRubyのJSON-RPC 2.0 MCPサーバーを実行し、`rigor_check`、`rigor_type_of`、`rigor_triage`、`rigor_lens`、`rigor_annotate`、`rigor_sig_gen`、`rigor_explain`、`rigor_coverage`を公開します。[MCPサーバー](../10-mcp-server/)を参照してください。
 
 ```sh
 rigor mcp [--transport=stdio] [--config=PATH] [--no-skills]
 ```
 
-`stdio`が唯一のトランスポートです。サーバーは純Ruby製のJSON-RPC 2.0実装で、8つの読み取り専用ツール（`rigor_check`、`rigor_type_of`、`rigor_triage`、`rigor_lens`、`rigor_annotate`、`rigor_sig_gen`、`rigor_explain`、`rigor_coverage`）を公開します。`rigor_lens`は`rigor check --incremental`が書き込むインクリメンタルキャッシュのみを書き込みます。
+## `rigor lsp` vs `rigor mcp`
 
-## `rigor lsp`対`rigor mcp`
-
-`lsp`はエディタへLanguage Server Protocolを話し;`mcp`はAIアシスタントへModel Context Protocolを話します。両方ともstdio上で動き、同じ解析エンジンをラップします。
+`lsp`はエディタ向けにLSPを話し、`mcp`はAIアシスタント向けにMCPを話します。どちらもstdio上で動作し、同じエンジンをラップします。
 
 ## `rigor plugins`
 
-`.rigor.yml`に設定された各プラグインの有効化状態（ロード済み、ロードエラー（理由付き）、各プラグインの宣言した拡張サーフェス（surface））を報告します。[プラグイン](../07-plugins/)を参照してください。
-
-ロードされた各プラグインの行は、解決された実際のロード元ファイルも報告します（テキストでは`path:`の行、JSONでは`"path"`キー）。そのため、古いインストール済みgemが新しいチェックアウトのバンドル済みプラグインコピーを覆い隠している場合、その不一致が一目で分かります。
-
-`per_invocation_classes:`または`per_invocation_non_action_macros:`（[ADR-125](../../adr/125-per-invocation-classes/)）を宣言しているプラグインは、テキストではそれぞれに対する行が、JSONではキー（何も宣言していない場合は空配列）が与えられます。
+設定されたプラグインの有効化ステータスと解決されたロードパスを報告します。[プラグイン](../07-plugins/)を参照してください。
 
 ```sh
 rigor plugins [--format=text|json] [--strict] [--capabilities] [--config=PATH]
 ```
 
-`--strict`なしでは常に`0`で終了し、`--strict`では1つでもプラグインのロードに失敗すると`1`で終了します（CIゲート）。
-
-`--capabilities`は**拡張プロトコルカタログ**（[ADR-37](../../adr/37-plugin-interface-segregation/)）に切り替えます。これは、ロードされた各プラグインが何を提供するか（その`node_rule`がマッチするASTノード型、その`dynamic_return`がゲートするレシーバークラス、その`narrowing_facts`がナローイングするメソッド、そしてそれが`produces`／`consumes`するファクト）を集約した、焦点を絞った機械可読なマップです。ツール連携のために`--format=json`と組み合わせます（AIエージェントはプラグインのソースを1行も読まずに、すべてのプラグインの振る舞いを列挙できます）。同じ狭いサーフェスはデフォルトのフルレポートにも現れます。単数形の`rigor plugin`と混同しないこと。
+`--strict`はいずれかのプラグインのロードに失敗すると`1`で終了します（そうでなければ`0`）。`--capabilities`は拡張プロトコルマップ（`node_rule`、`dynamic_return`、`narrowing_facts`、`produces`/`consumes`、`per_invocation_classes`、`per_invocation_non_action_macros`）を出力します。
 
 ## `rigor plugin`
 
-ツールチェーンにバンドルされたプラグインのオンディスクのソースをブラウズし、自前のプラグインを著作する際に本物の動作するプラグインを作業例として読めるようにします。
+gem内に同梱されたバンドル済みプラグインとサンプルソースを閲覧します。
 
 ```sh
 rigor plugin [<name>] [--path <name>] [--list] [--root]
 ```
 
-位置引数のスロットはプラグイン*名*です;代替出力はフラグであり、`rigor skill`や`rigor docs`と同じ文法です。
-
-| 形式 | 目的 |
-| --- | --- |
-| `rigor plugin`、`--list` | バンドルされたすべてのプラグインとサンプル、名前 + 絶対ディレクトリパスの表（デフォルト）。 |
-| `<name>` | ヘッダー（dir / lib / sig / READMEパス）に続けてプラグインの主ソース本体をインライン展開。 |
-| `--path <name>` | プラグインのディレクトリへの1行の絶対パス。 |
-| `--root` | `rigortype` gemルートとその主要サブディレクトリ。 |
-
-以前の動詞`list`、`path <name>`、`print <name>`、`root`はv0.5.0で削除されました。それぞれが現在はプラグイン名として読まれるため、`rigor plugin list`は未知のプラグインを報告します;代わりに`--list`、`--path <name>`、`<name>`、`--root`を使ってください。
-
-パスはgemの場所から実行時に解決されます（コンテナ / クロスファイルシステム構成では文書化された注意点）。
+デフォルト / `--list`はテーブルを表示し、`<name>`はプラグインのメインソースをインライン表示し、`--path <name>`はそのディレクトリを表示し、`--root`はgemルートを表示します。（レガシー動詞`list`、`path`、`print`、`root`はv0.5.0で削除されました。）
 
 ## `rigor playground`
 
-ローカルブラウザプレイグラウンド（リアルタイムのRigor診断と型検査を備えたCodeMirrorエディタ）を起動します。
+ローカルのブラウザプレイグラウンドを起動します（`rigor-playground` gemが必要）。
 
 ```sh
-rigor playground [options]
+rigor playground [--port=PORT] [--no-open]
 ```
 
-| フラグ | 用途 |
-| --- | --- |
-| `--port=PORT` | プレイグラウンドHTTPサーバーをバインドするポート（デフォルト: `9393`）。 |
-| `--no-open` | 起動時にデフォルトブラウザでプレイグラウンドURLを自動で開かない。 |
-
-プレイグラウンドには個別のコンパニオンgemである`rigor-playground`が必要です。アクティブなRuby環境にそのgemがインストールされていない場合、コマンドはstderrにインストールヒントを出力して`64`（`CLI::EXIT_USAGE`）で終了します:
-
-```text
-rigor playground requires the rigor-playground gem.
-Install it with: gem install rigor-playground
-```
-
-インストールされている場合、コマンドはローカルWebサーバーを起動し、Rubyコードを記述、編集、即時フィードバック付きで解析できるインタラクティブなブラウザプレイグラウンドを開きます。
-
-クリーンなシャットダウン時は`0`、サーバー起動失敗時（ポートが既に使用中など）は`1`、`rigor-playground`が存在しないか使用法エラーの場合は`64`で終了します。
+デフォルトポートは`9393`。クリーンシャットダウンで`0`、サーバーバインド失敗で`1`、`rigor-playground`欠落または使用法エラーで`64`で終了します。
 
 ## `rigor skill`
 
-`rigortype` gemの内部に出荷されたバンドル済みAgent Skillsを一覧・出力し、Rigorと並んでインストールされたAIコーディングエージェントが、プロジェクト側のソースチェックアウトなしにそれらを発見・追従できるようにします。[スキル](../08-skills/)を参照してください。
-
-位置引数は常にスキル*名*です。別形式の出力はフラグで指定するので、スキルが動詞に隠されることはありません。
+`rigortype` gemに同梱されたバンドル済みエージェントスキルを一覧表示または出力します。[提供スキル](../08-skills/)を参照してください。
 
 ```sh
 rigor skill [<name>] [--full <name>] [--path <name>] [--list] [--describe]
 rigor skill describe [--deep]
 ```
 
-| 形式 | 目的 |
-| --- | --- |
-| （なし）/ `--list` | バンドルされた各スキルの名前 + 絶対パスの表。 |
-| `<name>` | `SKILL.md`本体をstdoutへ出力。スキルの`references/`ディレクトリを指すヘッダー付き。 |
-| `--full <name>` | `SKILL.md`本体に**続けてすべての`references/*.md`をインラインで**出力する——完全でバージョン最新の手順を1回の呼び出しで。これはスキルの「まず: バージョン最新のコピーを読み込む」ディレクティブが指す先であり、プロジェクトにベンダリングされたコピー（例: `npx skills add`経由）が凍結されたコピーに従う代わりに、インストール済みgemから現行の手順を再取得できるようにする。 |
-| `--path <name>` | 1行の絶対`SKILL.md`パスを出力。ファイル読み取りツールへの入力に適する。 |
-| `--describe` | プロジェクトの状態（設定 / ベースライン / `sig/` / CI、存在の有無のみで、`rigor check`は決して実行しない）をプローブし、次に実行すべきスキルを推奨する。`describe`とも書け、トップレベルでは後述の[`rigor describe`](#rigor-describe)として前面に出してある。 |
-| `describe --deep` | 同じレポートだが、まず**`rigor check`を実行**し、その結果に基づいて先頭の推奨をルーティングする。オプトイン方式である。完全な解析のコストがかかり`.rigor/cache`へ書き込むためで、フラグなしの形式は存在の有無のみで副作用がないままにしてある。 |
-
-### `describe --deep`
-
-既定では推奨は存在の有無のみのプローブから得られるので、プロジェクトが設定を*持っている*ことは分かっても、解析が健全かどうかは分かりません。`--deep`はチェックを代わりに実行し、その結果に先頭の推奨を選ばせます。ルーティングは`## For the agent`セクションがすでに教えているものと同じです:
-
-| ディープチェックの結果 | 先頭の推奨 |
-| --- | --- |
-| RBS環境が0クラスにビルドされた、または`configuration-error`診断がある | `rigor-doctor`——セットアップが直るまで解析は空虚。 |
-| 呼び出し箇所がプロジェクト自身の定義（再オープンされたコア / gemクラス）に解決し、それがエラーの少なくとも3分の1を占める | `rigor-monkeypatch-resolve`——`pre_eval:`に列挙すればまとめて解消される。 |
-| 残りのエラー診断がある | `rigor-baseline-reduce`。共通する、下記の証明済みモンキーパッチ箇所もここで引き続き報告されるので、先頭がより大きな問題に留まっても所見は残る。 |
-| クリーン、またはプロジェクトにまだ設定がない | 変更なし——存在の有無のみの推奨がそのまま立つ。 |
-
-チェックが**まったく実行できない**場合（設定がない、読み込めないプラグイン、不正な設定）、`--deep`は失敗せず、プロジェクトがクリーンだと偽ることもしません。何が問題だったかを報告し、存在の有無のみの推奨にフォールバックし、`rigor doctor`を案内します。弱いシグナルでのルーティングは意図的に*行いません*——「フレームワークの呼び出しが`Dynamic`として型付けされる」は依然としてあなたとあなたのエージェントに委ねられた判断です。
-
-```sh
-rigor skill describe --deep   # also: rigor describe --deep
-```
-
-`rigor skill list` / `print <name>` / `path <name>`という動詞表記は**v0.3.0で削除されました**——位置引数はスキル名を表すスロットなので、これらは今や未知のスキルとして読まれます。上記の形式を使ってください。`describe` / `--describe`は引き続き第一級です。
+- `(none)` / `--list`: バンドル済みスキルのテーブル。
+- `<name>` / `--full <name>` / `--path <name>`: `SKILL.md`（`--full`では`references/*.md`をインライン化）、またはそのパスを表示。
+- `--describe` / `describe`: 次のスキルを推奨する存在確認のみのプロジェクトプローブ（[`rigor describe`](#rigor-describe)も参照）。
+- `describe --deep`: まず`rigor check`を実行し、`rigor-doctor`（壊れたRBS / 設定エラー）、`rigor-monkeypatch-resolve`（1/3以上のプロジェクト定義エラー）、または`rigor-baseline-reduce`（残りのエラー）へルーティングします。
 
 ## `rigor describe`
 
-[`rigor skill describe`](#rigor-skill)のトップレベルエイリアス ── プロジェクトの状態を評価し、次に実行すべきスキルを推奨するオンボーディングのエントリーポイントです（[ADR-73](../../adr/73-skill-driven-user-experience/) § WD2）。
+[`rigor skill describe`](#rigor-skill)のトップレベルエイリアスです。
 
 ```sh
 rigor describe [--deep]
 ```
 
-| フラグ | 用途 |
-| --- | --- |
-| `--deep` | 先に`rigor check`を実行し、診断結果に基づいて先頭の推奨をルーティング。 |
-
-### 監査モード
-
-デフォルトでは、`rigor describe`は`.rigor.yml`、`.rigor-baseline.yml`、`sig/`ディレクトリ、およびCI設定の存在を確認する存在確認のみのプローブを実行します。このデフォルトモードは読み取り専用で高速、副作用はありません ── `rigor check`を決して実行せず、`.rigor/cache`を読み書きすることもありません。
-
-`--deep`を渡すと、推奨を生成する前に`rigor check`を実行することにオプトインし、解析の健全性に基づいてルーティングします:
-- **`rigor-doctor`**: RBS環境が0クラスでビルドされた場合、またはいずれかの`configuration-error`診断が発生した場合に選択。
-- **`rigor-monkeypatch-resolve`**: 残るエラー診断の少なくとも3分の1が、プロジェクト側で再オープンされたコアまたはgemの定義に解決される呼び出しに起因する場合（`pre_eval:`を通じて対処可能）に選択。
-- **`rigor-baseline-reduce`**: 残るエラー診断が存在する場合に選択。
-- **存在確認のみの推奨**: 解析が完全にクリーンであるか、設定がまだ存在しない場合に維持。
-
-出力は`rigor skill describe`と同一です。完了時は`0`、無効なオプションの場合は`64`で終了します。
+デフォルトは読み取り専用かつ存在確認のみです。`--deep`はまず`rigor check`を実行して解析の健全性に基づいてルーティングします。完了時は`0`、無効なオプション時は`64`で終了します。
 
 ## `rigor docs`
 
-`rigortype` gemに同梱されたドキュメントを**オフラインで**出力します。これにより、Rigorさえインストールされていれば、SKILL駆動のUXが案内するRigorを駆動するためのガイダンスを、AIコーディングエージェント（やあなた自身）がネットワークなしで読めます（[ADR-74](../../adr/74-offline-doc-access-and-llms-txt/)）。これは[`rigor skill`](#rigor-skill)のドキュメント版にあたります。gemは`docs/install.md`、`docs/UPGRADE.md`、`docs/llms.txt`、そしてユーザー向けの[マニュアル](../)と[ハンドブック](../../handbook/)一式を同梱しますが、貢献者向けのADR / 仕様 / 開発ノートのコーパスはサイト上のWeb限定のままです。
-
-位置引数はドキュメント*名*です。別形式の出力はフラグで指定します。
+`rigortype` gem内に同梱されたドキュメントをオフラインで出力します。
 
 ```sh
 rigor docs [<name>] [--path <name>] [--list [<category>]]
 ```
 
-| 形式 | 用途 |
-| --- | --- |
-| （なし） | 同梱の`llms.txt`オフラインドキュメント索引（`rigor docs <name>`が提供できるものの一覧）を出力する。 |
-| `<name>` | ドキュメントページを来歴コメント付きでstdoutに出力する。カテゴリー修飾パス（`handbook/03-narrowing`）、章のプレフィックス付き名（`02-cli-reference`）、短縮名（一意なときは`cli-reference`）、`install`、または`upgrade`を受け付ける; `docs/`プレフィックスや`.md`サフィックスも、それらを取り除いた名前が1ページを指す場合は受け付けられる。 |
-| `--path <name>` | ドキュメントの絶対パスを1行で出力する。ファイル読み取りツールへの入力に適する。 |
-| `--list [<category>]` | 同梱されたすべてのドキュメントの表（名前＋絶対パス）。`manual`または`handbook`で絞り込める。 |
-
-`rigor docs list` / `path <name>`という動詞表記は**v0.3.0で削除されました**——位置引数はドキュメント名を表すスロットなので、これらは今や未知のドキュメントとして読まれます。`--list` / `--path`を使ってください。
-
-索引の正典となるWeb版は<https://rigor.typedduck.fail/llms.txt>です。`rigor docs`はインストール済みのgemから同じページをHTTPリクエストなしで提供します。
+引数なしは`llms.txt`を出力し、`<name>`はページ（例: `02-cli-reference`、`handbook/03-narrowing`、`install`、`upgrade`）を出力し、`--path`はそのパスを出力し、`--list [manual|handbook]`はバンドル済みページを一覧表示します。
 
 ## `rigor show-bleedingedge`
 
-**ブリーディングエッジオーバーレイ**（次のメジャーに向けてキューに積まれた変更のRigor管理セット。[ADR-50](../../adr/50-release-engineering-and-stability-strategy/) § WD2）を表示し、そのうちどれをプロジェクトの[`bleeding_edge:`](../03-configuration/)設定が採用しているかを報告します。読み取り専用です。アクティブな選択を解決するために`.rigor.yml`を読み込みますが、解析は実行しません。
+次期メジャーでキューに積まれた機能（および卒業した機能）を表示し、`.rigor.yml`の`bleeding_edge:`がどれを採用しているかを示します。
 
 ```sh
 rigor show-bleedingedge [--config PATH] [--format text|json]
 ```
 
-| フラグ | 目的 |
-| --- | --- |
-| `--config PATH` | 自動探索の代わりにこの`.rigor.yml`を使用する。 |
-| `--format text\|json` | 出力形式。デフォルトは`text`。 |
-
-キューに積まれた各フィーチャーは、その安定したid、その**種別**（`severity`または`behaviour`）、そしてあなたの設定がそれを採用しているかどうかとともに現れます。`severity`フィーチャーはそれが課すルール → 重要度の差分も出力します。`behaviour`フィーチャーは、どのルールの重要度も動かさずに測定・アルゴリズム・デフォルトを変えるので、そうした差分を持たず、そのサマリーが説明のすべてです。ブリーディングエッジが安定性モデルにどう収まるかは[`docs/compatibility.md`](../../compatibility/)を参照してください。
-
-現在キューに積まれているもの:
-
-| Feature id | 種別 | 変わる内容 |
-| --- | --- | --- |
-| `reject-unparseable-signatures` | severity | 壊れたRBSセットは、暗黙に劣化させる代わりに**実行を失敗させます**: `signature_paths:`配下のパースできない`.rbs`（`rbs.coverage.quarantined-signature` → `error`）、解決時に衝突して環境全体を破綻させる宣言（`rbs.coverage.environment-build-failed` → `error`）、および1クラスのメソッドサーフェスを破綻させる重複メソッド定義（`rbs.coverage.definition-build-failed` → `error`）。 |
-| `use-of-void-value` | severity | 作者が宣言した`-> void`の戻り値から復元された値を値コンテキストで使うことが、`static.value-use.void`（`warning`）として報告されます。 |
-| `plugin-api-surface` | severity | プラグインソース（`Rigor::Plugin::Base`を継承するクラス）において、`Rigor::Plugin`インターフェイス値（フックの`scope`、`scope.environment`など）に対するインターフェイスが宣言していないメンバーへの呼び出しが`plugin.api-surface`（`warning`）として報告されます。 |
-| `discovery-seeded-mutation-sites` | behaviour | [`rigor coverage --protection --mutation`](../15-type-protection-coverage/)が、ティア1がすでに使っているのと同じクロスファイルのプロジェクトディスカバリーに対して計測します —— サイトを選ぶときも、破壊が捕捉されたかを判定するときも —— そのため*兄弟*ファイルで宣言されたプロジェクトクラスへの呼び出しが、捨てられる代わりに計測され、そこでの破壊が実際に捕捉されうるようになります。**分母にサイトを足すので、報告される有効性比率が動きます** —— 採用前に、CIで固定している`--threshold`と突き合わせて確認してください。 |
-| `dependent-closure-kill-oracle` | behaviour | [`rigor coverage --protection --mutation`](../15-type-protection-coverage/)が、破壊を捕捉されたとみなす条件を、ミューテーションされたファイル**またはそれに依存するファイル**のどこかに診断が現れることに広げます（従来はミューテーションされたファイル内のみ）—— メソッドの戻り値の変更が、エラーがその呼び出し元に現れたときに捕捉としてカウントされます。キルを**足す**ことしかできないので比率は上がるか変わらないかのどちらかです。ミュータント1つあたりの実時間コストが約3分の1増え、これを有効にして計測した比率は、無効で計測したものとは比較できません。 |
-
-フィーチャーが**卒業**する —— メジャーでデフォルトになる（[ADR-50](../../adr/50-release-engineering-and-stability-strategy/) § WD7）—— と、キューのリストを離れて`Graduated`の下に現れます。これは`bleeding_edge:`でそれを名指ししてももう何も起きないことの確認です: その挙動は全員に対して有効になっています。何も卒業していない間、このセクションは現れません。これまでの卒業済み: v0.5.0での`effects-on-by-default` —— [`effects:`](../03-configuration/#エフェクトラベル)キーを持たない設定でもエフェクトを収集します（[ADR-103](../../adr/103-effect-labels/) § WD15、§ WD18によりv0.4.0から移動）。`--format json`では同じ情報が`graduated`配列であり、`overlay`（キューに積まれたすべてのフィーチャー。それぞれ`kind`付き）・`active`・`unknown_selected`と並びます。
+キューに積まれた機能: `reject-unparseable-signatures`、`use-of-void-value`、`plugin-api-surface`、`discovery-seeded-mutation-sites`、`dependent-closure-kill-oracle`。卒業済み: `effects-on-by-default`（v0.5.0）。[`docs/compatibility.md`](../../compatibility/)を参照してください。
 
 ## `rigor doctor`
 
-セットアップの問題をクリーンな実行と区別して分類し、対処すべき次のアクションへ振り分けます（[ADR-77](../../adr/77-doctor-and-upgrade-commands/) WD1）。
+プロジェクトのセットアップを監査し、問題とクリーンな実行を分類してルーティングされた次のアクションを提示します。
 
 ```sh
 rigor doctor [--config PATH] [--format text|json]
 ```
 
-| フラグ | 目的 |
-| --- | --- |
-| `--config PATH` | 自動探索の代わりにこの`.rigor.yml`を使用する。 |
-| `--format text\|json` | 出力形式。デフォルトは`text`。 |
+チェック項目:
+- **設定監査** — 未解決の`signature_paths:`、不明な`libraries:`、無効な`disable:` / `severity_overrides:`トークン。
+- **RBS環境の健全性** — RBSクラスユニバースが構築されているか確認（クラス数が非ゼロ）。
+- **プラグインロードエラー**＆**プラグインインストールスキュー** — 設定されたプラグインがエンジンと同じ`rigortype`インストールからロードされたかチェック（スキューは警告）。
+- **ベースラインドリフト** — 現在の診断を保存済みベースラインと比較。
+- **プラグインギャップ** — `Gemfile.lock`の`DEPENDENCIES`を`plugins:`と比較（欠落しているバンドル済みプラグインごとに警告; gemモデル化プラグインが1つもリストされていない場合は失敗; `.rigor.yml` / `.rigor.dist.yml`がない場合はスキップ）。
+- **Gemfileインストール** — `Gemfile.lock`で`rigortype`が`GEM`リモートから解決されている場合に警告／失敗（`PATH` / `GIT`は許可）。
+- **バンドルレイアウト** — `Gemfile.lock`のバンドルが`bundler.bundle_path:`、`.bundle/config`、`vendor/bundle`、またはグローバルBundler設定経由で見つからない場合に警告。
+- **サーフェス書き込み** — 非境界の動的な`define_method` / `include` / `class_eval`箇所に対する情報用`[PASS]`行（`unbounded_surface_write`、および`test_paths:`向けの`unbounded_surface_write_in_tests`サマリー）。
 
-スコープを絞った解析を実行し、以下を監査します:
-
-- **設定監査** — 未解決の`signature_paths:`、未知の`libraries:`、無効な`disable:` / `severity_overrides:`トークン。
-- **RBS環境の健全性** — RBSクラス宇宙が正常に構築されたかどうか（`0`クラスは壊れたセットアップを意味します）。
-- **プラグインのロードエラー** — 設定されたすべてのプラグインがロードされたかどうか。
-- **ベースラインドリフト** — 現在の診断が保存済みベースラインからドリフトしているかどうか。
-- **プラグインのギャップ** — プロジェクトの直接の依存関係（`Gemfile.lock`の`DEPENDENCIES`セクション、および直接の`rails`が表すRailsコンポーネント）にbundledプラグインがモデル化しているgem（Rails、Devise、Pundit、Sidekiqなど）が含まれているにもかかわらず、`plugins:`にそのプラグインが列挙されていないかどうか（[ADR-96](../../adr/96-plugin-target-gems/)）。`enabled: false`のエントリーも列挙済みとしてカウントされます。プラグインをあえて除外している可能性もあるため、欠落した各プラグインは警告となります。`plugins:`がgemをモデル化するbundledプラグイン（`target_gems:`を宣言しているもの）を1つも列挙していない場合にのみ失敗となります。カレントディレクトリに`.rigor.yml`も`.rigor.dist.yml`も発見されない場合はスキップされます。
-- **Gemfileへのインストール** — Rigor自身がプロジェクトの依存関係の1つとして解決されるかどうか。これは[Rigorのインストール](../01-installation/)がしないよう指示していることです。**GEM**リモートから解決された`rigortype`だけがカウントされます。`PATH`や`GIT`ソースは意図的にRigorを開発またはベンダリングしていることを意味し、Rigor自身のリポジトリはまさにそのように見えます。
-- **プラグインインストールのずれ** — Rigorがバンドルするプラグインが、エンジンとは別の`rigortype`インストールからロードされていないかどうかを、両方のパスを示して報告します。エンジンとそのバンドル済みプラグインはまとめてバージョン管理されているため、別のインストールからのコピーはエンジンを不一致のプラグインで動かしかねません。失敗ではなく警告です;自分自身のバンドルに含まれるサードパーティプラグインが対象になることはありません。
-- **バンドル配置** — カレントディレクトリの`Gemfile.lock`がインストールされたbundleをRigorが特定できるかどうか。特定できない場合（典型的にはアクティブなRubyのデフォルトgem homeにあるgem）、gem提供の`sig/`探索は行われません。Rigorはプロジェクトがbundleを記録している場所でのみそれを見つけます。`.rigor.yml`内の`bundler.bundle_path:`は単独で使用され、存在していなければなりません。これがない場合（かつ`bundler.auto_detect: false`でない場合）、Rigorは`.bundle/config`の`BUNDLE_PATH`、次にツリー内の`vendor/bundle`、そしてグローバルのBundler設定を順に読み取ります。失敗ではなく警告です: デフォルトの配置は正常であり、ほとんどのgemは`sig/`を出荷していません。
-- **サーフェス書き込み** — 解析対象ファイル内で、どのメソッドに呼び出しが到達するかを変えうる箇所（ファイル内の何も束縛しないレシーバー上で、かつリテラルが書き込み内容を固定しない箇所）につき1つの`[PASS]`行を出力します: 計算された名前でメソッドが定義・削除・エイリアス・private化される箇所（`def install(t, n) = t.define_method(n) { }`）、定数でないモジュールがミックスインされる箇所（`t.include(n)`）、または文字列や渡されたブロックからコードが評価される箇所（`t.class_eval(src)`、`t.class_exec(&blk)`）です。各行はその箇所の`path:line`を示します（id `unbounded_surface_write`、[ADR-137](../../adr/137-surface-writes/) WD6）。`test_paths:`配下のファイルは除外され、除外された箇所の件数を示す独自のidを持つ1行（`unbounded_surface_write_in_tests`）が出力されます。これは情報提供用であり、現時点ではこのような箇所に対して何も行わず、実行を失敗させることはなく、該当箇所がないプロジェクトでは行を出力しません。
-
-テキスト出力はチェックごとに`[PASS]`・`[FAIL]`・`[WARN]`と、振り分けられたヒント（例:「`rigor baseline regenerate`を実行してください」）を表示します。JSON出力は安定した契約です:
-
-```json
-{
-  "status": "issues_found",
-  "checks": [
-    { "id": "config_audit", "status": "fail", "message": "...", "hint": "..." }
-  ]
-}
-```
-
-いずれかのチェックが失敗すると`1`で終了し、すべてパスすると`0`で終了します。
+テキスト出力はヒント付きで`[PASS]`、`[FAIL]`、`[WARN]`を表示し、JSONは`{ "status": ..., "checks": [{ "id", "status", "message", "hint" }] }`を出力します。いずれかのチェックが失敗すると`1`、すべてパスすると`0`で終了します。
 
 ## `rigor upgrade`
 
-メジャーバージョンの移行および互換性を破る変更のためのマイグレーションコマンドの骨格です（[ADR-50](../../adr/50-release-engineering-and-stability-strategy/) § WD7）。
-
-```sh
-rigor upgrade
-```
-
-### 設計と将来の役割
-
-`upgrade`コマンドは、メジャーバージョンの移行や破壊的変更が発生したときにプロジェクトのマイグレーションを自動化するよう設計されています:
-- **ベースラインの再生成**: 強化されたデフォルトルールやプロファイルに対して`rigor baseline regenerate`を再実行する。
-- **抑制の更新**: リネームまたは非推奨になったインラインの`# rigor:disable`ルールを表面化し更新する。
-- **bleeding-edgeの統合**: `bleeding_edge:`設定から卒業した機能を報告し削除する。
-
-### 現在のステータス
-
-後方互換性のないリリースがアクティブなマイグレーションターゲットを提供するまで、このコマンドはプレースホルダーとして機能します。現在のRigorバージョンを表示し、マイグレーションがキューに積まれていることを報告します:
-
-```text
-rigor upgrade: No migration target available yet (ADR-50 WD7, queued).
-Current version: <version>
-```
-
-完了時は`0`で終了します。
+将来のメジャーバージョンにおける破壊的変更向けのプレースホルダー移行コマンドです。現在のバージョンを表示して`0`で終了します。
 
 ## `rigor help`
 
 ```sh
-rigor help                  # コマンド一覧
-rigor help <command>        # `rigor <command> --help`と同じ
-rigor help --format=json    # すべてのコマンド、そのフラグとフォーマット
+rigor help                  # command list
+rigor help <command>        # same as `rigor <command> --help`
+rigor help --format=json    # machine-readable CLI surface (`schema_version: 1`)
 ```
 
-`rigor help --format=json`はCLIサーフェス全体を1つのJSONドキュメントとして出力します。ヘルプテキストをパースするツールやエージェント向けです:
-
-```json
-{ "schema_version": 1, "version": "…", "commands": [ … ] }
-```
-
-`commands`の各エントリーは以下を持ちます:
-
-| キー | 値 |
-| --- | --- |
-| `name` | コマンド名。 |
-| `summary` | `rigor help`が出力する1行の説明。 |
-| `usage` | 使用法の一行（`Usage: rigor …`）。 |
-| `flags` | コマンド自体のスイッチ。各要素は`{ "name", "arg", "optional", "desc" }`。`arg`は引数名で、引数を取らないスイッチでは`null`。引数を省略可能な場合（`--bleeding-edge[=LIST]`）は`optional`が`true`。`--[no-]x`は`--x`と`--no-x`の2つのフラグとしてリストされます。 |
-| `formats` | コマンド自体の`--format`が受け付ける値。持たない場合は空。フラグを持つサブコマンドのみがあるコマンド（`baseline`）はここでは何もリストしません。 |
-| `subcommands` | サブコマンド（`baseline dump`、`effects check`、`skill describe`）ごとに1つの`{ "name", "usage", "flags", "formats" }`オブジェクト。上記と同じ意味を持ち、サブコマンドにリストするものがない場合は空の配列。 |
-| `mcp_tool` | コマンドに対応する[MCP](../10-mcp-server/)ツール、または`null`。 |
-
-一覧は上記の各コマンドに加えて`help`と`version`を網羅します。テキストのヘルプも同じリストからレンダリングされます。
-
-`rigor help <command>`は1つのコマンドを取ります: 2つ目の単語（`rigor help baseline drift`）は終了コード`64`で拒絶され、不明なコマンドも`64`で終了します。コマンド名の後のフラグはパースされずに無視されます。
+上記のすべてのコマンドに加えて`help`と`version`を含みます。不明なコマンドや余分な語は`64`で終了します。
 
 ## 環境変数
 
-ほとんどの振る舞いはフラグと`.rigor.yml`で制御されますが、いくつかの運用上のつまみは代わりに環境変数を読みます。
-
 | 変数 | 効果 |
 | --- | --- |
-| `NO_COLOR` | 色付き出力を無効化する（`rigor annotate`が尊重する;`--no-color`も同じ）。 |
-| `RIGOR_CI_DETECT=0` | CI自動検出をオフにする。`--no-ci-detect`と同じ。[CIでのRigor実行 § 自動検出](../11-ci/)を参照。 |
-| `RIGOR_RACTOR_WORKERS=N` | 並列解析のワーカー数。優先順位ではCLIフラグと設定キーの間に位置する: `--workers=N` > `RIGOR_RACTOR_WORKERS` > `parallel.workers:` > `0`（逐次）。 |
-| `RIGOR_POOL_BACKEND=ractor` | アクティブなforkベースのプールの代わりに、（デフォルトでオフの）Ractorワーカープールに戻す（[ADR-15](../../adr/15-ractor-concurrency/)）。非ゼロのワーカー数のとき、かつエフェクトを収集せず`--incremental`でもない実行に対してのみ関係する: それらはファイルごとに記録を行い常にforkプールを使用するため、エフェクトがデフォルトでオンになったv0.5.0以降、この変数は`effects: false`の下でのみ適用される。サポートされるバックエンドはforkプールである。 |
-| `RIGOR_LSP_POOL_MIN_BATCH=N` | [`rigor lsp`](#rigor-lsp)のバッチが、インプロセスで実行されるのではなくワーカープールへ解析をディスパッチされるために運ばなければならない最小のバッファ数（デフォルト`16`）。プロジェクトのファイルごとの解析が十分に高価で、プーリングがより早く見合うなら下げる。 |
-| `RIGOR_PLUGIN_ISOLATION=none\|process\|ruby_box` | プラグインがターゲットライブラリへ行う直接呼び出しをどう隔離するか。`plugins_isolation:`設定キーをオーバーライドします。デフォルトは`process`。[プラグインの使用 § 隔離戦略](../07-plugins/)を参照。`RIGOR_BOX`は`ruby_box`のレガシーエイリアス。 |
-| `RIGOR_STRICT_VALIDATION=1` | 1回の実行に対してフルコンテンツのキャッシュ検証を強制する（`cache.validation: digest`と同じで、それより優先する）——各ファイルのstatメタデータを信用する代わりに、その内容を毎回再ハッシュする。ファイルシステムのタイムスタンプやinode番号が信用できない場合に使用する。[キャッシュ § ファイルの変更確認方法](../12-caching/)を参照。 |
-| `RIGOR_DISABLE_YJIT=1` | Rigorの遅延YJIT有効化をオプトアウトする。Rigorはあらゆる長時間の実行の途中でYJITを有効化するので、短い実行はJITのウォームアップコストを一切払わない;この変数はYJITを完全にオフのままにする。診断結果とアロケーションはどちらの場合も同一で、影響は実行時間のみ。 |
-| `RIGOR_YJIT_DEADLINE=<seconds>` | 上級者向け: 遅延YJITが有効化されるまでに実行がどれだけ続く必要があるかを調整する（デフォルト`5.0`）。実行が長くYJITをもっと早く欲しいなら下げ、短い実行を保護したいなら上げる。`RIGOR_DISABLE_YJIT=1`が設定されているか、YJITが利用できない場合は無視される。 |
+| `NO_COLOR` | カラー出力を無効化（`rigor annotate`）。 |
+| `RIGOR_CI_DETECT=0` | CI自動検出を無効化（`--no-ci-detect`と同じ）。 |
+| `RIGOR_RACTOR_WORKERS=N` | ワーカー数（`--workers=N` > `RIGOR_RACTOR_WORKERS` > `parallel.workers:` > `0`）。 |
+| `RIGOR_POOL_BACKEND=ractor` | forkの代わりにRactorプールにオプトイン（`effects: false`かつ非`--incremental`でのみ適用）。 |
+| `RIGOR_LSP_POOL_MIN_BATCH=N` | ワーカーへディスパッチする前の`rigor lsp`最小バッチサイズ（デフォルト`16`）。 |
+| `RIGOR_PLUGIN_ISOLATION=none\|process\|ruby_box` | `plugins_isolation:`を上書き（`RIGOR_BOX`は`ruby_box`のレガシーエイリアス）。 |
+| `RIGOR_STRICT_VALIDATION=1` | 1回の実行で`cache.validation: digest`を強制。 |
+| `RIGOR_DISABLE_YJIT=1` | 遅延YJIT有効化を無効化。 |
+| `RIGOR_YJIT_DEADLINE=<seconds>` | 遅延YJITが有効化されるまでのしきい値（デフォルト`5.0`）。 |
 
-さらに3つの変数（`RIGOR_BUDGET_TRACE`、`RIGOR_HEAP_PROFILE`、`RIGOR_HEAP_TRACE`）は、Rigor自身の推論カットオフとメモリに関する開発者向けの診断を有効にします。[トラブルシューティング § 高度な診断](../13-troubleshooting/#高度な診断)を参照してください。
+開発者向けの診断変数（`RIGOR_BUDGET_TRACE`、`RIGOR_HEAP_PROFILE`、`RIGOR_HEAP_TRACE`）は[トラブルシューティング](../13-troubleshooting/#advanced-diagnostics)に文書化されています。
 
 ## 終了コード
 
 | コード | 意味 |
 | --- | --- |
-| `0` | 成功（終了しきい値以上の診断なし。デフォルトは`error`; `rigor check --fail-on=SEVERITY`で`warning`または`info`に引き下げられる）。 |
-| `1` | しきい値以上の診断あり、またはコマンド固有のエラー（パースエラー、ファイル不在、`diff`での新規診断、`effects check`でのエフェクトドリフト）。 |
-| `64` | 使用法エラー（不明なコマンド、不正なフラグ、不正な引数、またはローダーが処理を進められない`.rigor.yml`内の値）。 |
-| `70` | 致命的な内部エラー —— 解析内部での`SystemStackError`または`NoMemoryError`。Rigorは実行を完了できなかったため、ディスク上のレポートはクリーンではなく空になります。 |
-
-`rigor triage`は例外で、参考情報であり完了まで実行されれば常に`0`で終了します。ファイルが存在しない`--config`などの使用法エラーは引き続き`64`で終了します。
-
-設定の誤りは、キーを名指す`rigor:`行を1行だけ印字し、それ以外は何も出しません —— バックトレースなしで、どのコマンドでも:
-
-```
-$ rigor effects update
-rigor: effects.attribution key is not a method key (`Owner#method` / `Owner.method`): "Net::HTTP get"
-```
+| `0` | 成功（`--fail-on`以上の診断なし、または助言コマンドが完了）。 |
+| `1` | しきい値以上の診断あり、またはコマンド失敗（パースエラー、ファイル欠落、`diff`リグレッション、`effects check`ドリフト、`doctor`失敗）。 |
+| `64` | 使用法エラー（不明なコマンド、不正なフラグ、無効な`.rigor.yml`、書き込み不可の出力パス）。 |
+| `70` | 内部致命的エラー（`SystemStackError`または`NoMemoryError`）。 |

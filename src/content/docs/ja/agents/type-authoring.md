@@ -3,9 +3,9 @@ title: "型作成の契約"
 description: "rigortype/rigor docs/agents/type-authoring.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/agents/type-authoring.md"
 sourcePath: "docs/agents/type-authoring.md"
-sourceSha: "de900a5a37e07d0b5da20edcb4857248ea0e0191e669d74bbca44ac72e07c178"
-sourceCommit: "f6764bdb6e31ef848e10dccabd863adf0de6f519"
-sourceDate: "2026-11-11T03:33:10+09:00"
+sourceSha: "3007d7167b6a95fba23b442df29b38478120c60174f430967327b4920fead49b"
+sourceCommit: "0956dfc9b5afc57c839a1dbdbc6346b4f5fe16ed"
+sourceDate: "2026-12-23T02:04:38+09:00"
 translationStatus: "translated"
 sidebar:
   order: 9050
@@ -39,9 +39,9 @@ Rigorが生成または検査していない型を書き留めてはなりませ
 
 メソッドのパラメータに型を付けることで、sig-genはその戻り値および呼び出し元の戻り値をレンダーできるようになります。パラメータに型を付けて戻り値を`untyped`のままにする宣言は、ゲートが検査できない主張を一切行わないため、ファイルのピンに対してカウントされません。その行は免除ではなく監視対象です: レポートはファイルごとおよび合計の`parameter_only`件数を出力し、`SIG_PROVENANCE_PARAMETER_ONLY`はファイルごとにマークあり行とマークなし行を分けて双方向にピン留めします。`void`、`bool`、`[untyped, untyped]`、`Array[untyped]`、`untyped?`、および`untyped`とのユニオンは戻り値を述べているため残余のままとなり、型を述べていない宣言（`(untyped x) -> untyped`、`(untyped? x) -> untyped`、`(top x) -> untyped`、`(?) -> untyped`、すべて`untyped`のブロック）も同様です。コンテナ（`Array[untyped]`、タプル、レコード、proc）は型として数えられます。`untyped`に展開されるエイリアスは展開されないため、これも1つとして数えられます。
 
-**抜け道は戻り値を宣言することです**。 sig-genが戻り値をレンダーできるようになるとその行はこのクラスを離れ、その時点では`tighter_return`（宣言された`untyped`が生成された型より緩い）、または本体が`nil`のみを証明する場合には`declared_divergent`残余として読まれます（sig-genは宣言された`untyped`に対して素の`nil`を提案することを辞退するため）。いずれにせよ著者が戻り値を宣言し、ゲートがそれを確認します。メソッド自身の宣言された戻り値に依存する戻り値は、自力ではレンダー可能になりません: 宣言された`untyped`が再帰呼び出しを`untyped`として読ませるため、sig-genは自己再帰メソッドや互いに呼び出し合う2つの`parameter_only`メソッドをスキップし続けます。それを宣言してください: `def depth(xs, n); return n if xs.empty?; depth(xs.drop(1), n + 1); end`に対する`(Array[Integer] xs, Integer n) -> Integer`は`parameter_intent`として確認されます。
+**抜け道は戻り値を宣言することです**。sig-genが戻り値をレンダーできるようになるとその行はこのクラスを離れ、その時点では`tighter_return`（宣言された`untyped`が生成された型より緩い）、または本体が`nil`のみを証明する場合には`declared_divergent`残余として読まれます（sig-genは宣言された`untyped`に対して素の`nil`を提案することを辞退するため）。いずれにせよ著者が戻り値を宣言し、ゲートがそれを確認します。メソッド自身の宣言された戻り値に依存する戻り値は、自力ではレンダー可能になりません: 宣言された`untyped`が再帰呼び出しを`untyped`として読ませるため、sig-genは自己再帰メソッドや互いに呼び出し合う2つの`parameter_only`メソッドをスキップし続けます。それを宣言してください: `def depth(xs, n); return n if xs.empty?; depth(xs.drop(1), n + 1); end`に対する`(Array[Integer] xs, Integer n) -> Integer`は`parameter_intent`として確認されます。
 
-**`parameter_only`行にマーカーを付けてはなりません**。 `# sig-gen gap:`マーカーは許可リスト入りのissueを伴うエンジンギャップを記録するものであり（ADR-14）、行を静かにさせる手段ではありません。マークされた行では後の`tighter_return`が沈黙するため、マーカーは監視対象のクラスを恒久的な免除に変えてしまいます。ゲートは、このクラスが存在する前から`unrenderable`としてマークされていた2件（縮小のみ可能な`SIG_PROVENANCE_PARAMETER_ONLY_MARKED`）を除き、マークされた`parameter_only`行を失敗させます。
+**`parameter_only`行にマーカーを付けてはなりません**。`# sig-gen gap:`マーカーは許可リスト入りのissueを伴うエンジンギャップを記録するものであり（ADR-14）、行を静かにさせる手段ではありません。マークされた行では後の`tighter_return`が沈黙するため、マーカーは監視対象のクラスを恒久的な免除に変えてしまいます。ゲートは、このクラスが存在する前から`unrenderable`としてマークされていた2件（縮小のみ可能な`SIG_PROVENANCE_PARAMETER_ONLY_MARKED`）を除き、マークされた`parameter_only`行を失敗させます。
 
 **宣言された`untyped`に対する`tighter_return`はその提案を採用します**。素の`untyped`戻り値はマーカーが記録すべきものを何も述べていないため、失敗メッセージはそれに対するマーカーを提示せず、sig-genの提案する戻り値のみを提示します。
 
@@ -73,4 +73,4 @@ Rubyのすべてのメソッドは最後の式を返すため、本体はほぼ�
 - **コードがパスするようにするコミットの中でダウングレードを削除する**。albaのSteepfileは6つの診断を`:information`にリストしていました。`03b37e7`は`BlockTypeMismatch`を削除し、それが露出させた箇所を修正しました;他の2つのコミットは、修正すべき箇所が残っていなかったため、`UnexpectedSuper`と`UnexpectedKeywordArgument`を完全に削除しました。1コミットにつき1診断で、残り3つとなりました。変更を着地させるためにダウングレードを追加してはならず、隠されていた箇所を修正せずにダウングレードを外してはなりません。
 - **呼び出しサイトの前にシグネチャを修正する**。`03b37e7`はブロックに`[self: …]`型を与え、各proc契約を1回命名しました（単なる`Proc?`の代わりに`metadata_proc`、`instance_proc?`、`converter`、および`check`）。`# steep:ignore`を維持したのは3つのソース行のみで、それぞれシグネチャが表現できない1つの式に対するものであり、型アサーションは値を導入する行に移動しました。
 - **チェッカーに合わせるためにシグネチャを広げてはならない**。alba#576では、無名クラスが`nil`を返すにもかかわらず`_ClassContext#name`は`-> String`のままとされました: その変更はシグネチャ限定のものであり、`String?`にするとSteepが`nesting`を拒絶してしまうためです（`nesting`は2回目の`name`呼び出しを絞り込みません。`n = name`とすれば絞り込まれます）。メンテナーの回答は、型を正直に保ち、コードを変更することでした。シグネチャ限定のスコープは、作業を止めてそう指摘する理由であって、より広い型を記述する理由ではありません。
-- **`%a{implicitly-returns-nil}`を伴うコアの`-> String`は、すべてのチェッカーからnilを隠してしまう**。albaで発生する例外のnilは別の場所にあります: `resource_name`は`self.class.name.end_with?`を呼び出し、`self.class`は`Class`と宣言されており、そのコアの`name`は`-> String`に加えてそのアノテーションを持つため、`Alba.serialize(obj) { root_key!; … }`は`NoMethodError`を発生させ、SteepもRigorもそれを報告しません。`RbsDispatch`は意図的にアノテーションを読み飛ばします（[inference-engine.md](../../internal-spec/inference-engine/)「取りこぼしうるルックアップに対するnilフリー」）。そのような呼び出しはコード内でガードし、値を生成する呼び出しサイトをチェックしてください;型に依存してはなりません。
+- **`%a{implicitly-returns-nil}`を伴うコアの`-> String`は、すべてのチェッカーからnilを隠してしまう**。albaで発生する例外のnilは別の場所にあります: `resource_name`は`self.class.name.end_with?`を呼び出し、`self.class`は`Class`と宣言されており、そのコアの`name`は`-> String`に加えてそのアノテーションを持つため、`Alba.serialize(obj) { root_key!; … }`は`NoMethodError`を発生させ、SteepもRigorもそれを報告しません。`RbsDispatch`は意図的にアノテーションを読み飛ばします（[inference-engine.md](../../internal-spec/inference-engine/) § "Optimistic Nil-Free Lookup & `OptimisticOrigin`"）。そのような呼び出しはコード内でガードし、値を生成する呼び出しサイトをチェックしてください;型に依存してはなりません。

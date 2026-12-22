@@ -3,628 +3,401 @@ title: "エフェクトサマリー — 収集と伝播"
 description: "rigortype/rigor docs/internal-spec/effect-summaries.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/internal-spec/effect-summaries.md"
 sourcePath: "docs/internal-spec/effect-summaries.md"
-sourceSha: "0b40c4090d14f2acd0f0186d720fadc7ebba208169d078426a2e60b76c9014b5"
-sourceCommit: "6b7e150f81a6c5522247d3e508691f04cc042122"
-sourceDate: "2026-11-12T12:19:03+09:00"
+sourceSha: "c8096c1cda4be282b3066cbcea5a82bcadef2ccce0d93dd3ec4a74867eae5fb8"
+sourceCommit: "0956dfc9b5afc57c839a1dbdbc6346b4f5fe16ed"
+sourceDate: "2026-12-23T01:31:26+09:00"
 translationStatus: "translated"
 sidebar:
   order: 3050
 ---
 
-ステータス: **ドラフト**。この文書はRigorがエフェクトサマリーをどう*生成する*かを仕様化します: 収集がいつ走るか、コレクターが何を観測してよく何を観測してはならないか、ファイルの寄与がどう形作られマージされるか、プロジェクト全体のクロージャがどう計算されるか、そしてそのいずれかが失敗したとき何が起きるか。それが値を生成するラベル言語——文法、包摂、レジストリ、レーン、汚染原因のenum——は[`docs/type-specification/effect-labels.md`](../../type-specification/effect-labels/)で規範的であり、ここの記述がそれと矛盾する場合は常にそちらが拘束します。根拠は[ADR-103](../../adr/103-effect-labels/);研究は[`docs/design/20260816-effect-labels.md`](../../design/20260816-effect-labels/)です。
+ステータス: **ドラフト**。Rigorがエフェクトサマリーをどう*生成する*かを規定します: 収集、ファイルごとのマージ、プロジェクト全体の伝播、エンベロープ、スナップショット、キャッシング、および障害分離。ラベル言語、包摂、レジストリ、レーン、汚染原因のenumは[`effect-labels.md`](../../type-specification/effect-labels/)で規範的です（[ADR-103](../../adr/103-effect-labels/)）。
 
-
-「エフェクトラベル」「エフェクトサマリー」「エフェクトエンベロープ」は罠のある複合語です（[`CONTEXT.md`](https://github.com/rigortype/rigor/blob/master/CONTEXT.md)）。素の「エフェクト」は依然として`Rigor::FlowContribution`のフローエフェクトのバンドルを名指します。
+「エフェクトラベル」「エフェクトサマリー」「エフェクトエンベロープ」は罠のある複合語です（[`CONTEXT.md`](https://github.com/rigortype/rigor/blob/master/CONTEXT.md)）。素の「エフェクト」は`Rigor::FlowContribution`のフローエフェクトのバンドルを名指します。
 
 ## 弁別的な性質
 
-収集は**観測的**です。タイパーがいずれにせよ行う決定を記録し、それ以上を行うようMUST NOT求めてはなりません。具体的には、コレクターはMUST NOT:
-
-- そうでなければ走らないオンデマンドのメソッド走査を引き起こす;
-- ディスパッチャーが辞退した呼び出しを解決する;
-- `Scope`を変更する、または後の`type_of`が読み返せるものを書く。
-
-これが、スイッチの2つの設定を`rigor check`にとって交換可能にするものです: 収集オンで計算されたファイルごとの診断結果は、オフでも有効であり、その逆も同様です。ゲートは、機能が存在し収集がオフの状態と、収集がオンの状態とで**バイト同一の診断ストリーム**です。
+収集は**観測的**です: タイパーがいずれにせよ行う決定を記録し、オンデマンドのメソッド走査を引き起こしたり、ディスパッチャーが辞退した呼び出しを解決したり、`Scope`を変更したり、後の`type_of`が読み返せるものを書いたりしてはなりません（MUST NOT）。ゲートは、収集オフとオンで**バイト同一の診断ストリーム**であることです。
 
 ## 有効化
 
-収集は、ロードされた設定に`effects: false`と書かれていない限り走ります——**真偽値ではなく存在**であり、v0.5.0以降はキーが不在の場合`effects: {}`として読まれます（[ADR-103](../../adr/103-effect-labels/) WD15、WD18；`Configuration::DEFAULTS["effects"]`は`{}`であり、ローダーはファイルがそのキーを書いたかどうかを記録するため`Configuration#effects_written?`はデフォルトと書かれたブロックを区別できます）。`effects: {}`も素の`effects:`キーもどちらもそれを有効にします。`rigor lsp`は`Configuration#for_editor`で解析し、ブロックに`lsp: true`と書かれていない限り収集をオフにします。`rigor effects`は、暗黙の空ブロックを適用することで（`Configuration#with_effects_enabled`）、`effects: false`の下でも自身の実行のために有効にします。
+収集は、ロードされた設定に`effects: false`と書かれていない限り走ります——**真偽値ではなく存在**であり、v0.5.0以降はキーが不在の場合`effects: {}`として読まれます（[ADR-103](../../adr/103-effect-labels/) WD15、WD18；`Configuration#effects_written?`がデフォルトと明示を区別します）。`effects: {}`も素の`effects:`もどちらも有効にします。`rigor lsp`は`Configuration#for_editor`を使用します（`lsp: true`でない限りオフ）。`rigor effects`は`effects: false`の下でも有効にします（`Configuration#with_effects_enabled`）。
 
-設定以外の何も決めません。特に、プロジェクトのRBS内の`%a{rigor:v1:effect …}`または`%a{pure}`アノテーションは、`effects: false`の下で収集をオンにしてはなりません（MUST NOT）：アノテーションはプロジェクト全体のコストの崖を作ってはなりません。
-
-`Runner`・`WorkerSession`・`PoolCoordinator`はそれぞれ、すでに保持している設定から有効化を導出するので、ワーカーとその親の間でフラグがずれることはありえません。
+それ以外の何も収集を有効化しません: RBS内の`%a{rigor:v1:effect …}`や`%a{pure}`アノテーションは、`effects: false`の下で収集を有効にしてはなりません（MUST NOT）。`Runner`、`WorkerSession`、`PoolCoordinator`はすべて設定から有効化を導出します。
 
 ### オフのときのコスト
 
-レコーダーは`Analysis::DependencyRecorder`の形に従います: モジュールレベルの有効化カウントなので、`Effects::Collector.active?`は`Thread.current`のルックアップではなく素の整数読み取りであり、記録自体を隔離するスレッドごとのアキュムレータを持ちます。
-
-記録サイトは3つあり、ディスパッチごとのホットパス上にあるのはそのうち1つだけです:
+`Analysis::DependencyRecorder`に従います: モジュールレベルの有効化カウント（`Effects::Collector.active?`は素の整数読み取り）とスレッドごとのアキュムレータを持ちます。
 
 | サイト | 記録するもの | ガード |
 | --- | --- | --- |
-| `ExpressionTyper#call_type_for`、レシーバー型の計算後 | レシーバーのクラス射影、それが`Dynamic`だったか、その背後の`DynamicOrigin`の原因 | `Collector.active?`——整数読み取り |
+| `ExpressionTyper#call_type_for`（レシーバー型の後） | レシーバーのクラス射影、`Dynamic`フラグ、`DynamicOrigin`原因 | `Collector.active?` |
 | `ExpressionTyper#unresolved_call_result` | すべてのディスパッチティアが辞退したこと | `Collector.active?` |
-| `Runner#analyze_file_body` / `WorkerSession#analyze_body`、パース成功後 | ファイルのASTルート | レコーダーの内側——ファイルごとのサイトで、`Thread.current`読み取り1回はすでに無視できる |
+| `Runner#analyze_file_body` / `WorkerSession#analyze_body` | ファイルのASTルート（パース成功後） | レコーダー内側（ファイルごと） |
 
 ## 同一性
-
-エフェクト単位は既存のシンボルテーブルでキー付けされます:
 
 | 単位 | キー |
 | --- | --- |
 | インスタンスメソッド | `Class#method` |
-| シングルトンメソッド（`def self.x`、`class << self`本体） | `Class.method` |
+| シングルトンメソッド（`def self.x`、`class << self`内の`def`など） | `Class.method` |
 | クラス本体の外の`def` | `<toplevel>#method`（`ScopeIndexer::TOP_LEVEL_DEF_KEY`） |
-| `define_method(:literal) { … }` | `Class#literal`、そのブロックを本体として |
-| `attr_reader` / `attr_accessor`のリーダー | `Class#name`、合成された∅ |
-| `attr_writer` / `attr_accessor`のライター | `Class#name=`、合成された`writes-this`（`self`がシングルトンである場合は`Class.name=`および`writes-global`、クラスオブジェクトのivarを書くため） |
-| **テンプレート単位**（#392） | `view:<論理名>` ── コンパイルされたファイル全体を1つの単位として |
+| `define_method(:literal) { … }` | `Class#literal`（`self`がシングルトンのときは`Class.literal`）。ブロックが本体 |
+| `attr_reader` / `attr_accessor`のリーダー | `Class#name`（シングルトンでは`Class.name`）、合成された`∅` |
+| `attr_writer` / `attr_accessor`のライター | `Class#name=`（シングルトンでは`Class.name=`）、合成された`writes-this`（シングルトンでは`writes-this` + `writes-global`） |
+| テンプレート単位（#392） | `view:<logical_name>` — コンパイルされたファイル全体を1つの単位として |
 
-再オープンは**和**を取ります: 1つのキーのすべての`def`が、どのファイルにあろうと1つのサマリーに結合されます。実行時の最後勝ちは解析時には知りえないので、和が健全な読みです。
+再オープンは**和**を取ります: 複数のファイルにわたる1つのキーのすべての`def`が1つのサマリーに結合されます。
 
-リテラル名の`define_method`はエフェクトスキャナで行われる発見の拡張であり、`ScopeIndexer`でではありません: defノードテーブルはそれをスキップし、エフェクトの外側ではまだ何もそれを必要としません。
+### 定義がどちらの側に配置されるか
 
-`view:`キーは意図的に`MethodKey`の形状を**持ちません** ── テンプレートにはオーナーとなるクラスもセレクタもなく、それを表記するといかなる呼び出しサイトも名指せないメソッドをスナップショットに配置してしまうからです。スキャナは`def`ごとに作成するのではなくファイル本体全体をその1つの単位として受け取り（`Scanner#scan_template_unit`）、単位の暗黙的なself呼び出しをプラグインが宣言した`self_type:`に対して解決します; `Runner#effect_sources`はキーをユーザーが書いたテンプレートファイルへ逆追跡します。
+`Effects::DefinitionContext`は**デフォルトのdefinee**と**`self`**を別々に追跡します（[`macro-substrate.md`](../macro-substrate/)の`ScopeIndexer`ルールに一致し、ネストされた`def`とリテラルの`define_method`に拡張）。
 
-`MethodKey.split`を使ってそれを判定することはできません（#393で痛感されました）: フォーマットセグメントがキーにドットを与えるため、`MethodKey.owner("view:users/show.html")`は`"view:users/show"` ── いかなる実行も生成したことのないクラス名 ── と答えてしまいます。キーを**エンベロープを保持するオーナー**ごとにグループ化する処理は、代わりに`MethodKey.envelope_owner`に問い合わせます。これはテンプレート単位に対して単位キー自身を返すため、`view:`キーはそれ自体が`effects.envelopes:`の対象となります。`match:`エントリーは`Runner#effect_sources`がすでに記録したファイルを通じてそれを選択し、`EffectEnvelopePass`は所見を設定ファイルではなくそのテンプレートに配置します（ビューには`EnvelopeCheck::Positions`が見つけるための`def`がありません）。`namespace:`エントリーがそれを選択することは決してなく、これは正しい動作です ── ビューは定数名前空間内にないからです。この継ぎ目は[`macro-substrate.md`](../macro-substrate/) § テンプレート単位で規定されており、キャッシュの同一性や、テンプレート単位が`--incremental`の依存対象に参加するのではなく毎回の実行で再解析されるという境界を含みます。
+- **レシーバーなしの`def`**はデフォルトのdefinee（囲むクラス、または`class << self`内のそのシングルトン）に配置されます。メソッド本体と通常のブロックはそれを動かしません（`def self.outer`内の`def inner`は`Class#inner`を定義）。
+- **`define_method`と`attr_*`**は`self`への呼び出しです: `def self.setup`（`self`＝クラス）内では`Class#x`を定義し、`class << self`（`self`＝シングルトン）内では`Class.x`を定義します。`define_method`ブロックはクロージャとして取り込んだデフォルトのdefineeを保持します。`attr_*`はクラス本体内でのみ合成されます。
+- **ネストされた単位**は囲む単位のシングルトンビットではなく、自身の定義コンテキストから側を読み取ります。
+- **`self` / defineeを動かす構文:**クラス上の`class << self`、およびレシーバーが`self`または`singleton_class`の`class_eval` / `instance_eval`（および`class_exec`、`module_eval`、`module_exec`、`instance_exec`）。`class_eval`は`self`とdefineeの両方を設定し、`instance_eval`は`self`をレシーバーに、defineeをレシーバーのシングルトンに設定します（`def` -> `Class.x`、`define_method` -> `Class#x`。`singleton_class.instance_eval`内では`define_method`/`attr_*` -> `Class.x`）。
+
+**未配置の定義（単位ではない）:**
+
+- `Class.new`、`Module.new`、`Struct.new`、`Data.define`のブロック。
+- 他のレシーバー上のeval（`Other.class_eval`、`base.class_eval`、`obj.instance_eval`）、およびクラス上の`expr` ≠ `self`に対する`class << expr`（`class W`内の過剰にドロップされた`W.class_eval` / `class << W`、インスタンスメソッド内の`self.class.class_eval`を含む）。
+- レシーバーが`self`でも定数でもない`def obj.x`（`def Const.x`は囲むクラスにキー付け）。
+- インスタンスメソッド内またはトップレベル（`main`）の`def self.x`、`class << self`、`instance_eval`。
+- シングルトン自身のシングルトン上の`def`（`class << self`内の`def self.x`、`singleton_class.instance_eval`内の`def`）。
+- `self`がクラスでない場所の`define_method` / `attr_*`（トップレベル`Object`を含む）。
+
+未配置の定義の内部にネストされたものはすべて未配置になります（字句スコープの下で新たに開く`class` / `module`本体を除く）。単位のドロップがラベルを追加することは決してなく、呼び出し元がエッジを失います。
+
+**`view:`キー:**意図的に`MethodKey`シェイプ（shape）を持ちません（オーナーとなるクラスもセレクタもないため）。`MethodKey.envelope_owner`は`view:`キー自身を返すため（`MethodKey.split`がフォーマットのドットで分割するのを回避）、`effects.envelopes:`の`match:`エントリーは`Runner#effect_sources`経由でビューを選択し（`EffectEnvelopePass`は所見をテンプレートに配置）、`namespace:`は決して選択しません。
 
 ## 単位のスキャンが記録するもの
 
-スキャンは1つのメソッド本体を歩きます。2つの規則がそれを形作ります:
+2つの規則がメソッド本体の走査を形作ります:
 
-- **封じ込め**。ブロックリテラルの起点は常に囲むメソッドのサマリーに結合されます——呼び出し先がそのブロックを今呼ぼうが、後で呼ぼうが、決して呼ぶまいが——エンベロープはメソッドの*コード*についての契約だからです。したがって走査はブロックリテラルの内部へ降り、ネストした`def`またはリテラル名の`define_method`——それぞれ独立した単位——でのみ止まります。
-- **観測**。スキャンがレシーバーについて知るすべては、タイパーがその呼び出しノードで記録したものです。
+- **封じ込め:**ブロックリテラルは常に囲む単位のサマリーに結合されます。走査はネストされた`def`またはリテラル名の`define_method`でのみ止まります。
+- **観測:**レシーバーの知識は、タイパーが各呼び出しノードで記録したもののみに由来します。
 
-起点バンドル、祖先関係、汚染に加えて、スキャンは単位ごとにさらに1ビット、**未宣言（unclaimed）**ビットを記録します（#391）。呼び出しサイトは、カタログ、プラグイン行、またはインポートされたエンベロープが呼び出し先が何を行うかを述べているときに*宣言済み（claimed）*となります;それらのいずれも境界付けていないサイトは未宣言です。未宣言のサイトが問題になるかどうかはファイルが実行できない解決に依存するため、このビットは`Edge`上を伝播し（`FileCollection::Edge#unclaimed`）、エッジをキー付けするレシーバークラスがない場合にのみ単位に直接マークされます。これは**汚染ではありません**: `causes`に入らず、網羅性ビットを動かさず、`rigor sig-gen`のアノテーション出力によってのみ読み取られます ── レポート、スナップショット、いかなる診断、`Summary#trivial?`によっても読み取られません。出力のみがそれを必要とする理由については[`effect-labels.md`](../../type-specification/effect-labels/) § 出力を参照してください。
+起点バンドル、祖先関係、汚染に加えて、スキャンは**未宣言（unclaimed）**ビットを記録します（#391）: カタログ、プラグイン行、またはインポートされたエンベロープが呼び出しサイトを境界付けるとき、そのサイトは*宣言済み（claimed）*となります。未宣言ステータスは`FileCollection::Edge#unclaimed`上を伝播します（エッジをキー付けするレシーバークラスがない場合にのみ単位に直接記録）。これは汚染ではなく、`causes`に入らず、`exhaustive`も動かさず、`rigor sig-gen`によってのみ読み取られます。
 
 ### 起点
 
-各ラベルバンドルは**起点**（origin）でキー付けされます: 何がそれに色を付けたかと、どのソースが色付けをしたかの組——証明レーンでは`:catalogue`または`:construct`、宣言レーンでは`:attribution`または`:envelope`。起点は**行を持たない**ので、サマリーは行の移動の下で安定であり、スナップショットの差分は書式ではなく振る舞いの変化を示します。呼び出しサイトはレポートのためだけに実行ごとに保持され、サマリーには決して保持されません。
-
-言語構文、起点名ごと:
+バンドルは**起点**（origin）でキー付けされます: `(what, source)`。ここでsourceは`:catalogue`または`:construct`（証明レーン）、あるいは`:attribution`または`:envelope`（宣言レーン）です。起点は**行を持たない**ため、サマリーは行の移動の下で安定します。
 
 | 構文 | 起点 | ラベル |
 | --- | --- | --- |
-| `` `cmd` ``・`%x(cmd)` | `xstring` | `io.process` |
-| `$g`読み取り（フレームローカルの`$~`と`$_`、および`$!`と`$@`を除く、§ 特殊変数） | `gvar-read` | `reads-global` |
-| `$g = …`、その演算子形式、および多重代入・`for`・`rescue =>`のターゲットとしての`$g`（`define_method`本体外のフレームローカルな`$~`と`$_`を除く、§ 特殊変数） | `gvar-write` | `writes-global` |
-| `@@cv`読み取り | `cvar-read` | `reads-global` |
-| `@@cv`書き込み | `cvar-write` | `writes-global` |
-| インスタンス上で実行される本体内の`@iv`書き込み（§ 定義がどちらの側に配置されるか） | `ivar-write` | `writes-this` |
-| メモ化形状での同じ書き込み、メソッド内のその`@iv`へのすべての書き込みがその形状を持つとき（`Effects::MemoShape`: `@iv \|\|= …`、`@iv = … unless @iv` / `unless defined?(@iv)`、同じ文リスト内で`return @iv if @iv`の後に`@iv = …`；括弧付きオペランドや値ではなく文であること；リテラル`true` / `false` / `nil`は不可；`instance_variable_set(:@iv, …)`も書き込みと数える；ADR-103 WD20） | `ivar-write` | `writes-this.memo` |
-| クラス上で実行される本体内の`@iv`書き込み | `ivar-write` | `writes-global` |
-| 本体内の`alias` / `undef` | `alias` / `undef` | `writes-global` |
-| 本体内の`define_method` | `define-method` | `writes-global` |
-| 変更呼び出し、レシーバーの所有権による | `receiver-mutation` | `writes-this` / `writes-args` / `writes-global`、またはフレーム所有レシーバーの場合はなし |
-| `attr_writer`の合成された本体 | `attr-writer` | `writes-this`（`self`がシングルトンクラスである場合は`writes-global`） |
+| `` `cmd` ``、`%x(cmd)` | `xstring` | `io.process` |
+| `$g`読み取り（`$~`、`$_`、`$!`、`$@`を除く） | `gvar-read` | `reads-global` |
+| `$g = …`、演算子書き込み、多重代入 / `for` / `rescue =>`ターゲット（`define_method`外の`$~`、`$_`を除く） | `gvar-write` | `writes-global` |
+| `@@cv`読み取り / 書き込み | `cvar-read` / `cvar-write` | `reads-global` / `writes-global` |
+| インスタンス本体内の`@iv`書き込み | `ivar-write` | `writes-this` |
+| メソッド内の`@iv`へのすべての書き込みが`Effects::MemoShape`に一致するときの`@iv`書き込み（`@iv \|\|= …`、`@iv = … unless @iv` / `unless defined?(@iv)`、同じ文リスト内の`return @iv if @iv`の後の`@iv = …`、文の位置、非リテラル`true`/`false`/`nil`、`instance_variable_set(:@iv, …)`も書き込みとして数える、ADR-103 WD20） | `ivar-write` | `writes-this.memo` |
+| クラス側本体内の`@iv`書き込み | `ivar-write` | `writes-global` |
+| `alias` / `undef` | `alias` / `undef` | `writes-global` |
+| `define_method` | `define-method` | `writes-global` |
+| 変更呼び出し（レシーバーの所有権による） | `receiver-mutation` | `writes-this` / `writes-args` / `writes-global`、またはなし（フレーム所有） |
+| `attr_writer`の合成された本体 | `attr-writer` | `writes-this`（シングルトンでは`writes-global`） |
 
-カタログ化された起点は、行がマッチした呼び出し先キーでキー付けされます（`catalogue:Kernel#puts`・`catalogue:Time.now`）。
+カタログ化された起点は呼び出し先でキー付けされます（`catalogue:Kernel#puts`、`catalogue:Time.now`）。
 
 ### 特殊変数
 
-すべての`$`名がグローバル状態であるわけではありません（[#1363](https://github.com/rigortype/rigor/issues/1363)）;各変数がどこに配置されるかは[`global-variables.md`](../../type-specification/global-variables/#特殊変数スロット)で規定され、それぞれがどのようにバインドされるかは[`control-flow-analysis.md`](../../type-specification/control-flow-analysis/)で規定されています。
+[`global-variables.md`](../../type-specification/global-variables/#special-variable-slots)および[`control-flow-analysis.md`](../../type-specification/control-flow-analysis/)に従います（#1363）:
 
-- `$~`と`$_`は**フレームローカル**です（同文書の § Regexpマッチ述語ナローイング、§ 最終行（`$_`）のナローイング）。Rubyはこれらを、実行するメソッド、クラス、モジュール、またはファイル本体の特殊変数スロットに保持します。その本体が作成するブロックも同じスロットに到達しますが、`Thread.new`、`Fiber.new`、または`Ractor.new`のルートブロックは例外であり、独自のスロットを持ちます。`def`で定義されたメソッドへの呼び出しも独自のスロットを持ちます。いずれかの読み取りは`reads-global`ではありません。あらゆる形式の書き込み（`$_ = line`、`$~ = nil`、`$_ ||= …`、`$_, rest = …`、`for $_ in …`、`rescue => $_`）はそのスロットのみをバインドするため、ローカル変数への書き込みと同様にラベルを獲得しません。例外は`define_method`本体です（後述）。また、その書き込みはローカル変数が割り当てたスロットを変更するものでもないため、フレーム所有のオブジェクト書き込みでもありません。マッチファミリーの残りの要素（`$&`、`` $` ``、`$'`、`$+`、`$1`…）は、走査が色付けしない後方参照・番号指定参照ノードであり、いずれも代入できません。
-- `$!`と`$@`（レスキューされている例外とそのバックトレース）は**フレームローカルではありません**（同文書の § レスキューとサブプロセスのグローバル）。`$!`の読み取りは、どのフレームがそれを実行しているかに関係なく、動的に囲むレスキュー節に到達します。それは呼び出し元のフレームである場合もあれば、この本体で書かれたブロックへyieldする呼び出し先のフレームである場合もあります: `with_rescue { $! }`では、ブロックは`with_rescue`がレスキューした例外を読み取ります。したがって、`$!`はプログラム状態というよりも実行中呼び出しの暗黙の引数であり、その読み取りは`reads-global`ではありません。`$@`の読み取りは`e.backtrace`と同様にその例外のバックトレースを読み取り、オブジェクトの状態の読み取りにラベルが付けられることはありません。書き込みはその非対称性のもう一方の側面です: `$@ = bt`は例外オブジェクトを変更し、レスキュー側のフレームはその変更を観測するため（そこでの`rescue => e`は新しいバックトレースを参照します）、その書き込みは`writes-global`のままとなります。Rubyは`$!`への書き込みを拒否します（`NameError`）。
-- `$?`（スレッドが待機した最後の子プロセスのステータス）は**スレッドローカル**であり、呼び出し先が実行したサブプロセスが呼び出し元のためにそれを設定します。その読み取りは`reads-global`のままとなります。
-
-`define_method`ブロックは、独自のスロット上ではなく、`define_method`を呼び出す本体のスロット上で実行されます。1つのクラス本体がその方法で定義する2つのメソッドは、1つの`$_`と1つの`$~`を共有します: `define_method(:set) { |v| $_ = v }`と`define_method(:get) { $_ }`の後、`set("shared")`を実行すると`get`は`"shared"`を返します。したがって、`define_method`単位の本体内での`$~`や`$_`への書き込みは、上記のすべての形式において`gvar-write` / `writes-global`のままとなります。走査はこれを単位上のビット（`UnitScan`の`shared_slot:`）として保持し、クラス本体内のリテラル名を持つ`define_method`およびメソッド本体が実行するものに対して設定されます。いずれかにネストされた`def`は依然として独自のスロットを持ちます。そのような本体内での読み取りは依然として`reads-global`ではありません: そのような読み取りのほとんどは同じ本体が直前に実行したマッチに対するものであり、走査はそれを同胞の書き込みと区別できないためです。
+- **`$~`と`$_`:**フレームローカル（`Thread.new`、`Fiber.new`、`Ractor.new`のルートブロックを除くブロックと共有、`def`は独自のスロットを取得）。読み取りと書き込みはラベルを獲得しませんが、`define_method`単位内の書き込み（`UnitScan` `shared_slot:`）は囲む本体のスロットを共有するため`gvar-write` / `writes-global`のままとなります（読み取りはラベルなしのまま）。後方／番号付き参照（`$&`、`` $` ``、`$'`、`$+`、`$1`…）はラベルなし・代入不可です。
+- **`$!`と`$@`:** `$!`は動的に囲むrescue例外を読み取ります（暗黙の引数、ラベルなし。書き込みは`NameError`）。`$@`はそのバックトレースを読み取ります（ラベルなし）。`$@ = bt`はrescueするフレームが観測する例外オブジェクトを変更します（`writes-global`）。
+- **`$?`:**スレッドローカルな子プロセスステータス。読み取りは`reads-global`のままとなります。
 
 ### 所有権
 
-変更呼び出しが主張されるのは、セレクタがそれを確定するときだけです: 任意のレシーバー上の`[]=`と属性ライター、そしてタイパーがレシーバーのクラスを名指したときのクラスごとのミューテータ集合（`MutationWidening::ARRAY_MUTATORS` / `MutationClassifier::HASH_MUTATORS` / `StringMutation::MUTATORS` / `SetMutation::MUTATORS`）です。名前のないクラス上の`<<`は意図的に主張**されません**——それは`Array`のappendであるのと同じくらい容易に`Integer`のビットシフトであり`IO`の書き込みです。
-
-ラベルはそのあとレシーバーの所有権に従い、それは構文的な問いです:
+変更呼び出しは、セレクタがそれを確定するときにのみ主張されます: 任意のレシーバー上の`[]=`と属性ライター、およびタイパーがレシーバーのクラスを名指したときの`MutationWidening::ARRAY_MUTATORS` / `Effects::MutationClassifier::HASH_MUTATORS` / `StringMutation::MUTATORS` / `SetMutation::MUTATORS`（名前のないクラス上の`<<`は主張されません）。`Effects::MutationClassifier::HASH_MUTATORS`は`MutationWidening::HASH_MUTATORS`、`HashLookupMutation::MUTATORS`（`compare_by_identity`、`default=`、`default_proc=`）、および`rehash`をユニオン（union）し、フリーズされたレシーバー上で`FrozenError`を発生させる公開`Hash`メソッドに一致します。
 
 | レシーバー | ラベル |
 | --- | --- |
 | `self`、`@ivar`、または暗黙のレシーバー | `writes-this`（シングルトンコンテキストでは`writes-global`） |
 | `@@cvar` | `writes-global` |
 | パラメータ | `writes-args` |
-| すべての代入が確保であり本体から決して逃げないローカル | **ラベルなし**——レシーバーはフレーム所有 |
-| それ以外 | **なし**——`unknown-ownership`の汚染 |
+| フレーム所有のローカル（すべての代入が確保であり本体から決して逃げない） | **ラベルなし** |
+| 確保式そのもの（`{}.compare_by_identity`、`[].push(x)`、`raw.dup.force_encoding(e)`） | **ラベルなし** |
+| それ以外 | **なし** + `unknown-ownership`の汚染 |
 
-ローカル変数がフレーム所有となるのは、そのローカルが新規に確保され（`[]`・`{}`・`""`・`+""`・`.new`・`.dup`・`.clone`・ラムダ）、決して逃げない場合のみです。エスケープ解析はフローインセンシティブで本体全体に対するものです: どこかで逃げるローカルは、変更の後であっても資格を失います。これは「変更呼び出しの前に逃げた」より厳密に保守的であり、それが偽陽性の予算が走る方向です（[ADR-5](../../adr/5-robustness-principle/)）。
-
-証明できない所有権は、証明された書き込みラベルやフレーム所有の読みを生むのではなく、汚染しなければなりません（MUST）。
+- **フレーム所有のローカル:**確保の証人は`[]`、`{}`、`""`、`+""`、`.dup`、`.clone`（[ADR-76](../../adr/76-effect-modeling-freeze-dup-shape-preservation/)）、ラムダ、およびクラスオブジェクト構文上の`new`（`LocalOwnership.constructor?`: 定数パス`Foo.new`、`.class.new`、またはクラス側本体の`self`）です。エスケープ解析はフローインセンシティブで本体全体を対象とします（保守的、[ADR-5](../../adr/5-robustness-principle/)）。
+- **`new`の制限:** `user.posts.new`（および`klass.new`、インスタンスメソッド内の`self`）はフレーム所有ではなく`unknown-ownership`であり、関連プロキシの書き込みが黙って自明／pureとして扱われないようにします。
+- **不変条件:**証明不能な所有権は、証明された書き込みラベルやフレーム所有の読みを捏造するのではなく、汚染しなければなりません（MUST）。
 
 ### `super`
 
-`super`はディスパッチであり、それが取るあらゆる形——素の`super`、`super()`、`super(args)`、そしてそれぞれがブロックやrescueの中にある形（どちらも封じ込めの走査が降りていく先です）——で**エッジ**を寄与します。エッジは、構文がそれについて確定させる唯一のものです: 囲む単位自身のクラスとセレクタであり、`super_call:`とマークされます。そのクラスの上にどの定義があるかはプロジェクト全体の問いなので、他のあらゆるエッジと同様に§伝播で解決され、そして他のどのエッジとも違って、何も答えないとき汚染します。
-
-`UnitScan#delegates_upward?`は同じノードを無関係な問いのために読みます——セレクタの本体を書いたクラスはフレームワークの実装を*置き換えた*のか、それともラップしたのか（§フレームワーク単位）——そして2つは混同されてはなりません: そのビットはクラスについてであり、エッジは親が何をするかについてです。
+すべての`super`形式（`super`、`super()`、`super(args)`、ブロック／rescue内を含む）は、囲む単位のクラスとセレクタでキー付けされた`super_call:`付きのエッジを出力します。解決は[伝播](#伝播)で行われます。`UnitScan#delegates_upward?`はフレームワーク単位の置換のために同じノードを個別に読み取ります。
 
 ### レシーバーのクラス射影
 
-トレーサーは呼び出しサイトごとに1つのレシーバークラスを、タイパーが計算した型から射影して記録します: `Nominal` / `Singleton`は自分自身を名指し、`Tuple`は`Array`、`HashShape`は`Hash`、`Constant`はその値のクラス、`Dynamic`はその静的ファセットが射影する先です。何にも射影しない型はエッジ1つを失うだけで、誤ったエッジを決して生みません。
-
-**ユニオン**は、その非`nil`のアームがすべて同じクラスに射影するとき、ちょうどそのときクラスに射影します。これは隅のケースではありません: [ADR-58](../../adr/58-ivar-field-typing/)は`initialize`が書き込まないすべてのインスタンス変数に宣言由来の`nil`を寄与するので、*メソッドをまたぐインスタンス変数の読み取りはすべてユニオン*であり、`&.`を通じて読まれる`find_by`形の戻り値もすべてそうです。`nil`アームが呼び出しがそもそも起きるかを意味するかどうかは`possible-nil-receiver`の問いであり、起きたときに呼び出しが何をするかについては何も述べません。そしてここでの唯一の問いは後者です。
-
-食い違うアームは何にも射影しません。記録にはレシーバークラス1つ分の場所しかなく、どちらかのアームで答えることは、どの単一の実行も行う必要のないエフェクトを述べることになるからです。*名指せない*アーム——`Dynamic`を運ぶユニオン——は、素の`Dynamic`レシーバーと同じ知識が別の形をしているだけであり、それに応じてMUST汚染しなければなりません: レシーバーが未知だと認められたサマリーが網羅的と読まれてはなりません。
+トレーサーは呼び出しサイトごとに1つのレシーバークラスを射影します: `Nominal`/`Singleton`（自身）、`Tuple`（`Array`）、`HashShape`（`Hash`）、`Constant`（値のクラス）、`Dynamic`（静的ファセットの射影）。**ユニオン**はすべての非`nil`アームが同じクラスに射影するときに限り射影し、食い違うアームは何にも射影せず、`Dynamic`アームを含むユニオンは`dynamic-receiver`を汚染します。
 
 ### 汚染
 
-| 原因 | トレーサーが記録するとき |
+汚染は決して所見を生成しません。非網羅的なサマリーは「これらのエフェクト、そしておそらくそれ以上」と読めます。
+
+| 原因 | 記録されるとき |
 | --- | --- |
-| `dynamic-receiver` | タイパーのレシーバー型が`Dynamic`である、**またはアームのひとつがそうであるユニオンである**（§レシーバーのクラス射影）、かつその静的ファセットが名指したクラスをどのエンベロープも束縛しない（§呼び出しサイトでの宣言レーン）;詳細は記録されていれば`DynamicOrigin`の原因名 |
-| `dynamic-send` | 非リテラルのセレクタを伴う`send` / `public_send` / `__send__`（リテラルのものは通常のエッジ） |
-| `opaque-callable` | ラムダリテラルでもその単位自身のブロックパラメータでもなく、クラスが未知または`Proc` / `Method`であるレシーバー上の`.call`;またはシンボルでもその単位のブロックパラメータでもない`&expr`ブロック引数 |
-| `unresolved-self-call` | **すべての**ディスパッチティアが辞退し、その単位自身のクラスがそのセレクタに対するエンベロープを運んでいない暗黙的self呼び出し;詳細はセレクタ |
-| `unresolved-super` | プロジェクト自身の祖先関係がそのターゲットを定義しない`super`;詳細はセレクタ。トレーサーではなく**伝播器**が記録する——マージされた祖先関係だけがそれに答えられる（§伝播） |
-| `unknown-ownership` | レシーバーの所有権が分類できない変更呼び出し |
-| `collector-error` | その単位のスキャンがraiseした |
+| `dynamic-receiver` | レシーバーが`Dynamic`（または`Dynamic`を含むユニオン）であり、どのエンベロープ／免責プラグインもその静的ファセットクラスを境界付けない（詳細: `DynamicOrigin`原因） |
+| `dynamic-send` | 非リテラルのセレクタを伴う`send` / `public_send` / `__send__` |
+| `opaque-callable` | クラスが未知または`Proc`/`Method`である非ラムダ／非ブロックパラメータ上の`.call`、またはシンボルでもブロックパラメータでもない`&expr` |
+| `unresolved-self-call` | 単位のクラス上にエンベロープがない状態で、すべてのディスパッチティアが辞退した暗黙的self呼び出し（詳細: セレクタ） |
+| `unresolved-super` | ターゲットのプロジェクト祖先が定義しない`super`（伝播器が記録、詳細: セレクタ） |
+| `unknown-ownership` | 分類不能なレシーバー所有権を伴う変更呼び出し |
+| `collector-error` | 単位スキャンが例外を送出 |
+| `plugin-attribution` | サイト上の非免責プラグインまたは`effects.attribution:`行 |
+| `template-not-analysed` | `callee:`が辞退したとき、またはエッジが何にも解決しなかったときの`taint:`付きプラグイン行 |
+| `method-missing` / `budget` | enum内に存在するがアクティブなプロデューサーなし |
 
-`plugin-attribution`と`template-not-analysed`は**プラグイン層**（§ プラグイン層）によって記録されます: 前者は非免責行のサイトで、後者は`taint:`を運ぶ行によって ── その`callee:`ルールが辞退したときはサイトで、ルールのエッジが何にも解決しなかったときは伝播器によって記録されます。`method-missing`と`budget`はenum内にあり、プロデューサーを持ちません。
+### 既知の境界
 
-汚染は決して発見を生みません。非網羅的なサマリーは「これらのエフェクト、そしておそらくそれ以上」と読めます。
-
-### このスライスの既知の境界
-
-- ディスパッチャーがユーザークラス祖先フォールバックを通じて楽観的に解決する暗黙的self呼び出しは、プロジェクトがそのようなメソッドを定義していなくても汚染**しません**。その形はまさに`call.self-undefined-method`がカバーするものであり、偽陽性を理由に既定でオフです（[ADR-24](../../adr/24-self-method-call-resolution/)スライス4）。
-- カタログが列挙しないクラスのレシーバー上のカタログにない呼び出しは何も寄与せず、汚染しません。カタログが列挙*する*クラスはその姿勢で答えます——下記§カタログを参照。
-- クラス本体はエフェクト単位ではありません。その文はロード時に走り、それはまだどのスライスもモデル化していない独立した単位です。
+- 暗黙的self呼び出しに対する楽観的なユーザークラス祖先フォールバックは汚染しません（`call.self-undefined-method`、[ADR-24](../../adr/24-self-method-call-resolution/)によりデフォルトオフ）。
+- リスト外のクラス上のカタログにない呼び出しは何も寄与せず、汚染もしません。
+- クラス本体はエフェクト単位ではありません（ロード時のエフェクトは未モデル化）。
 
 ## カタログ
 
-`Rigor::Effects::Catalog`は`data/effects/core.yml`——コアと標準ライブラリのクラスの手で監査された表——をロードし、プロセスごとにメモ化し、forkプールをまたいでそのまま継承します。欠落した、または読めないファイルは空のカタログへ劣化します（フェイルオープン、`Registry.load_file`に一致）;存在するが不正なファイルはraiseします。それは選択ではなくパッケージングのバグだからです。
-
-**行は上界です**。世界に向いたクラスの引数を見ない行はMUST親ラベルでなければなりません: `IO#write`は`io.fs.write`ではなく`io`です。チャネルはファイルであるのと同じくらい容易にソケットだからです。精度が戻るのは、呼び出し自身の引数がそれを証明する場所だけです。
-
-すべての行は1行の`why:`を運び、ローダーはそれを持たない行を拒否します。正当化は監査記録です: このファイルはデータであり、ラベルを行に置いた理由付けはコミットメッセージではなく行の隣に住みます。
-
-行は空のラベル集合であってMAYよく、それは行を持たないこととは同じではありません: 明示的な∅は、カタログがその呼び出しを知っており、それが何も寄与しないことを知っていると述べます。それが、`Thread.new`のブロックが封じ込めによって囲むメソッドに結合される一方で`Thread.new`が未解決と読まれるのを止めるものです。
+`Rigor::Effects::Catalog`は`data/effects/core.yml`をロードします（プロセスごとにメモ化、forkを越えて継承）。欠落／読み取り不能は空へ劣化し、不正な形式は例外を送出します。行は**上界**であり（`IO#write`は`io.files.write`ではなく`io`）、`why:`文字列を要求し、明示的な`∅`であってかまいません（MAY）（例: `Thread.new`はブロックのみが封じ込めにより結合される）。
 
 ### 姿勢
 
-Rubyのコアサーフェスはどんなカタログも完成させられないほど大きいので、クラスは**姿勢**（posture）——そのカタログにないメソッドが寄与するもの——を運び、ファイル自身の`defaults:`表から名前を付けられます。3つのティアが重要です:
+カタログ化されたクラス上のリストにないメソッドは、その`defaults:`姿勢（posture）にフォールバックします:
 
 | クラス | カタログにないメソッドの読み |
 | --- | --- |
-| 列挙済み、`posture: value` | ∅ |
-| 列挙済み、任意の世界に向いた姿勢（`world` → `io`、およびより狭い`fs` / `net` / `http` / `ipc` / `process` / `signal` / `global` / `env` / `nondet` / 3つの標準ストリーム;`global`は`[reads-global, writes-global]`、`env`は`[reads-global.env, writes-global.env]`、`nondet`は`[nondeterministic]`と読まれる） | その姿勢のラベル |
-| **まったく列挙されていない** | なし、汚染もなし——すべてのプロジェクトおよびgemクラスの読み |
+| リスト済み、`posture: value` | `∅` |
+| リスト済み、世界に向いた姿勢（`world`→`io`、`fs`、`net`、`http`、`ipc`、`process`、`signal`、`global`→`[reads-global, writes-global]`、`env`→`[reads-global.env, writes-global.env]`、`nondet`→`[nondeterministic]`、標準ストリーム） | その姿勢のラベル |
+| **リスト外** | なし、汚染もなし |
 
-姿勢集合が「valueは∅ / worldは`io`」より広いのは、`io`が`nondeterministic.random`の上界ではないからです: 列挙されていないメソッドが非決定的であるクラスは、誤った`io`の既定ではなく`nondet`の姿勢（`nondeterministic`）を得ます。本当に混在したサーフェスを持つクラス（`Time`・`Pathname`・`Random`・`Logger`）は、世界に向いた行を綴り出した`value`です。そのパス代数とアクセサに対する一括の`io`は誤ったラベルになり、誤ったラベルは欠けたラベルより悪いからです（[ADR-5](../../adr/5-robustness-principle/)）。
-
-2つの精緻化が、姿勢が通常の呼び出しに**誤った**ラベルを置くことを防ぎます:
-
-- **普遍セレクタリスト**——あらゆるレシーバーに存在し何にも触れない`Object`レベルの名前（`class`・`respond_to?`・`frozen?`・`inspect`・`to_s`・`hash`・`tap`…）——はクラス自身の行の後、その姿勢の前に参照されるので、`socket.class`は`io.network`ではなく∅です。クラス自身の行は依然としてリストに勝ちます。
-- クラスは2つの側が異なるときMAY`singleton_posture:`を運んでよいです。`Kernel`がそのケースです: そのインスタンス側はプロセス境界ですが、`Kernel.x`は`module_function`のコピーであり、実際にそのように呼ばれるのは純粋な変換ファミリー（`Kernel.Float`）なので、そのシングルトン側は`value`です。
-
-姿勢は3つの場所でMUST NOT答えてはならず、それぞれがトレーサーがすでに持っていたより具体的な読みを飲み込んでしまいます:
-
-- **暗黙的self**（または`self.`）呼び出し。プロジェクト本体内のあらゆる非修飾呼び出しは`Kernel#name`を綴るので、`world`の既定は世界全体に色を付けてしまいます。
-- **構文がそのクラスを名指さなかった`Dynamic`レシーバー**。タイパーが射影したクラスはそこでは推測であり、`dynamic-receiver`が真実の答えです。**定数パス**は推測ではありません——`Net::IMAP.new`のレシーバーはまさにその定数です——ので、姿勢は答え、サイトは他のあらゆるカタログの主張と同様に解消します（[#463](https://github.com/rigortype/rigor/issues/463)）。`UnitScan#catalog_target`は行のルックアップについてはすでに書かれた定数を信頼していました;2つが食い違っていたことが、カタログの届く範囲を、バンドルされたrbsがたまたまそのクラスのシグネチャを出荷しているかどうかの関数にしていました——それが、`Net::HTTP.get`は`io.network.http`を証明し、`Net::IMAP.new`は何も証明せず、`Net::FTP`の行は一度も発火したことがなかった理由です。
-- **`send` / `public_send` / `__send__` / `call`**。それら自身の汚染（`dynamic-send`・`opaque-callable`）が同じサイトのより具体的な読みです。明示的な**行**は依然として勝つので、`Fiddle::Function#call`は`ffi`です。
+精緻化:
+- **普遍セレクタリスト**（`class`、`respond_to?`、`frozen?`、`inspect`、`to_s`、`hash`、`tap`、…）はクラスの行の後、姿勢の前にチェックされます。
+- クラスは`singleton_posture:`を指定してもかまいません（MAY）（例: `Kernel`インスタンスは`world`、シングルトンは`value`）。
+- **姿勢は以下の場合には答えてはなりません（MUST NOT）:**（1）暗黙的self / `self.`呼び出し、（2）構文がそのクラスを名指さなかった`Dynamic`レシーバー（`Net::IMAP.new`のような定数パスは姿勢を使用して免責*します*、#463）、（3）`send` / `public_send` / `__send__` / `call`（`Fiddle::Function#call`のような明示的な行は引き続き勝ちます）。
 
 ### 行、姿勢、プロジェクトエッジ
 
-**行**はその呼び出しが何をするかについて権威的です;`mutates: receiver`は、その上に所有権の判定（§所有権）を求める方法です。したがって`ENV["k"] = v`は`writes-global.env`であり意図的にレシーバー変更ではなく、一方`Time#localtime`は両方です。**姿勢**はセレクタについて何も述べないので、カタログにないパスの自身の変更規則がそのまま適用されます。
-
-主張された2つの形は依然としてその**プロジェクトエッジ**を寄与し、サマリーはそのときカタログの読みとプロジェクト定義の読みの和になります:
-
-- 暗黙的self呼び出し。非修飾名はまずselfの祖先に対して解決され、同名のプロジェクトメソッドが実行時に勝つからです。`Kernel#format`は本物の行であり、Redmineの`CustomField#format`は本物のメソッドです;和だけが両方を読みます。
-- 姿勢の答え。プロジェクトが再オープンするコアクラスは、依然としてそのオーバーライドのサマリーを伝播させなければならないからです。
-
-プロジェクト定義に到達しないエッジは伝播器によって落とされるので、1つを保つコストはゼロで、1つを落とすコストは呼び出し先1つです。
+- 行が権威的であり、`mutates: receiver`はその上に所有権判定をオプトインします。姿勢はカタログにない変更ルールを適用します。
+- 暗黙的self呼び出しと姿勢で回答された呼び出しは引き続き**プロジェクトエッジ**を出力し、存在すればカタログ + プロジェクトオーバーライドをユニオンします。
 
 ### ミューテータ集合、参照による
 
-値クラスは`mutators: array | hash | string | set`を名指し、ローダーはそれを`MutationWidening::ARRAY_MUTATORS` / `MutationClassifier::HASH_MUTATORS` / `StringMutation::MUTATORS` / `SetMutation::MUTATORS`へ解決します——`MutationClassifier`が読むものと同じ集合であり、ミューテータリストが二重に保持されることはなく、姿勢の答えが分類器のもの（§所有権）と食い違うことはありません。データファイルはセレクタリストをMUST NOT再び綴ってはなりません;specが両方向の一致を固定します。4つの集合はそれぞれオブジェクトエフェクトテーブル（§オブジェクトエフェクトテーブル）の射影であり、テーブルが返すオブジェクトそのものです。そしてテーブルはカタログより先にロードされます：カタログは自身のファイル以外は開きません（ADR-135 I11）。
+`core.yml`の`mutators: array | hash | string | set`はエンジンの`ARRAY_MUTATORS` / `HASH_MUTATORS` / `StringMutation::MUTATORS` / `SetMutation::MUTATORS`（`ObjectEffects`由来）に解決され、YAMLに重複して書かれることは決してありません（ADR-135 I11）。
 
 ## オブジェクトエフェクトテーブル
 
-`Rigor::Effects::ObjectEffects`は`require`されたときに`data/effects/object_effects.yml`を1回ロードし、Rigorの何も`require`しません：これはADR-135 WD3のテーブルであり、コアメソッドがレシーバーに何をするか、その結果は何か、引数に何をするか、ブロックがいつ実行されるかを記述します。`data/builtins`を開くことは決してなく（ADR-103 WD3）、ファイルの欠落や不正な形式は例外を送出します。境界のセレクタリストがそこから定義されるためです。
+`Rigor::Effects::ObjectEffects`はrequire時に`data/effects/object_effects.yml`をロードします（ADR-135 WD3。`data/builtins`は決して開かず、欠落／不正形式時は例外を送出）。
 
-**行**。（owner, selector）ごとに1行であり、ownerはCRubyでそのメソッドを定義するモジュールです；クラスの行はその`ancestry:`を通じて最も近いものから順にルックアップされるため、`Array#tap`は`Kernel`の行になります。シングルトン側は独立したテーブルです。行の回答はセレクタのすべての形式にわたる結合です。そのファセットと値はデータファイルのヘッダーに列挙されており、行が記述しないファセットは未知であり、行のないセレクタはカタログ化されていません。`Enumerator::Lazy`は`Enumerator`を経由する`ancestry`と、自身が定義するすべてのメソッドの行を持つため、再定義するメソッド（`Enumerator#with_index`、`Enumerable#map`）の先行評価（eager）の行がlazyレシーバーに対して答えることはありません: チェーンメソッドの行は`block: deferred`のみを記述し、スペックは行セットが`Enumerator::Lazy.public_instance_methods(false)`と等しいことを保証します（#3752）。
-
-**射影**。変更境界のすべてのレガシーセレクタリスト（`lib/rigor/inference/`および`lib/rigor/effects/`のmutator、reader、element-reader、self-returner、keeper、non-escaping-block、opaque-sink定数）は`ObjectEffects.projection(name)`、すなわちファイルの`projections:`に対する名前付きクエリとして定義されます。厳密な射影は、そのクラスの行がクエリに一致するセレクタから`except:`行を除き`plus:`行を加えたものを返します（それぞれレシーバーリストと行の間の不一致とその理由）；`groups`射影のグループはそれぞれが独自のクエリである`sources:`の和集合を取ることができます。キュレーションされた射影は`names:`を返します。これは欠落しても精度のみに影響するリストであり、各名前は`violations:`エントリーが理由を示さない限りそのクエリが成り立たなければならない行です。射影は135-S1（#3559）以前にその定数が保持していた値に135-S2の修正を適用したものを返さなければなりません（MUST）：`spec/rigor/effects/object_effects_projections_spec.rb`がそれぞれを`spec/fixtures/object_effects/legacy_constants.yml`と`spec/fixtures/object_effects/corrections.yml`に対して固定しており、いずれかを動かす変更は振る舞いの変更として、issueと理由とともにそこへ記録されます。135-S1ではなく記述された時点で射影となったリスト（言語サーバーの`InlayHintProvider::Collector::COPYING_CALLS`、#3493）は、着地したときの値でそこに固定され、`ClosureEscapeAnalyzer::LAZY_NON_ESCAPING`（`lazy_non_escaping`、#3752）── lazy enumeratorが呼び出し内で実行する`enumerable_non_escaping`のeagerな名前 ── も同様です。
-
-**135-S2の修正（#3719）**。135-S1はレガシーリストが行と食い違っていた箇所を記録しました；135-S2は1つを除きすべてをCRubyの挙動によって決着させます。`delete_at`はnilリムーバー（`NIL_REMOVERS`）であり、引数と等しい要素を取り除くリムーバー（`delete`、`delete?`）は独自の射影（`ARGUMENT_REMOVERS`）であって引数が`nil`になりうる場合にのみ`nil`を取り除くと読まれます；`flatten!`は値リライター（`VALUE_REWRITING_MUTATORS`、中立：`RewriteMutation.values_mode`がすでにそれを返します）；`Hash#default_proc=`はその引数を保持します（`UnmodelledUse::KEEPERS`、中立）；`Set#delete?`は型保存です（`SelfSubstitute::TYPE_PRESERVING`、中立）。`CalleeWriteCensus::RECEIVER_RESULTS`はArray・Hash・Set・Stringのライターを呼び出し時にレシーバーを広げるミューテータテーブルに委ねられたものとして読み取り、Kernel自身のself-returnerは何を書くかにかかわらず保持するため、`extend`は残り`scrub!`は外れます。ブロックなし形式がレシーバーを保持するEnumeratorを返す構築リーダー（`index`、`find_index`、`map`、`select`、`filter`、`reject`、`sort_by`）は、リテラルブロックまたはSymbolブロック引数を伴う場合にのみリーダーとなります（`ConstructionEscape::BLOCK_READERS`）。`ClosureEscapeAnalyzer::ENUMERABLE_NON_ESCAPING`はブロックを取らない`tally`と、Enumeratorが消費されて初めてブロックが実行される`chunk`ファミリー（#1311）を除外します。残る1つは`except:`のままです：`Array#fill`は`RefinementMutation::EMPTY_PRESERVING`から外れます。自身の書き込みは非空のArrayを空にすることは決してありませんが、そのブロックや`to_int`で変換する引数はプログラムのコードを実行し、それが空にすることができ（`a.fill { a.clear; 0 }`は`a`を空にする）、witnessにはそのコードのリーダーがないためです。
-
-**検査**。`spec/rigor/effects/object_effects_oracle_spec.rb`は、`spec/support/object_effects_oracle.rb`がサンプルを持つすべての行（4つのクラス、それらがincludeするモジュール、およびブロックリストのInteger・Range・IO行）に対してWD4のオラクルを実行します：フリーズされたレシーバーは`reads`を反証します；レシーバー・引数・ブロック値・または一部と`equal?`な結果はそれを省略した行を反証します；結果からレシーバーへ到達可能なものは`holds_self`のない行を反証します；後から到達可能な引数は`borrowed`を反証します；結果が消費されて初めて実行されたブロックは`immediate`を反証し、レシーバーを`self`として実行されたものは`rebinds_self`について沈黙している行を反証します。オラクルは行を反証するものであり、証明するものは1つもないため、すべての`reads`・`fresh`・`borrowed`・`immediate`の主張はその`samples:`を名指し、スペックはオラクルのサンプルがその行を呼び出したことを検査します。また、すべてのキュレーションされた名前がそのクエリを満たすこと、記録されたすべての乖離が実在することを検証し、行を持たないArray・Hash・Set・Stringのpublicメソッドを出力します。`Enumerator::Lazy`もそこでサンプリングされます。
-
-`spec/rigor/inference/closure_escape_timing_oracle_spec.rb`はADR-138 G3のタイミングオラクル（`spec/support/closure_timing_oracle.rb`）です。その行はテーブルのものではなく、`NON_ESCAPING`の各キーのサンプルのすべてのpublicメソッドおよびクラスオブジェクト（加えてモジュールをincludeするだけのクラス上の`MIXIN_NON_ESCAPING`）に対して問われた、`ClosureEscapeAnalyzer.classify`が`:non_escaping`と答えるすべての`(class, side, selector)`です。それぞれがインタプリタの下でカウント用ブロックとともに呼び出され、2つのことが行を反証します: 結果がドレインされた後、呼び出しが戻った後にブロックが実行されたこと;または結果もしくはレシーバーが依然としてブロックに到達可能であることです。また、親のキーの下でコアサブクラスインスタンスが反証する行（`Enumerator`と型付けされたlazy enumeratorであり、宣言された`Enumerator`が保持しうるもの；`Enumerator`を返すと宣言されたコアメソッドは、`Enumerator::Lazy`と型付けされたレシーバー上ではもはやそれを返さない、#3800）も固定します。
-
-**テーブルがまだ行わないこと**。1つの境界（seam）が行を読みます：`Inference::ChainReadStability.core_reader?`は、メソッドチェーンのファクトをコアのリーダーをまたいで維持するために、セレクタの行が`receiver: [reads]`のみを持つかどうか、およびその行の所有者が誰かを尋ねます（[#3807](https://github.com/rigortype/rigor/issues/3807)；[`inference-engine.md`](../inference-engine/)）。他のすべての消費者は射影を読み、それはレガシーリストが返していたものを返します。プロジェクト定義元の下で行を無効化すること（WD4、I7）と行が判定する用途（WD2）は後のスライスです；I7の定義元ルートは健全性マトリクス（`spec/fixtures/oracle_rows/mut_soundness_matrix.yml`）の行です。ソースラチェット（`spec/rigor/effects/object_effects_ratchet_spec.rb`、ADR-135 I3）は、`lib/`内のテーブルのセレクタを2つ以上綴るすべてのリストを固定しているため、テーブル外の新しいリストは失敗します。
+- **行:** `ancestry:`経由の最も近いもの優先で`(owner, selector)`によりキー付けされ、別個のシングルトンテーブルを持ちます。ファセットはすべての形式にわたって結合されます。`Enumerator::Lazy`はすべての`Enumerator::Lazy.public_instance_methods(false)`に対する行を持ち（#3752）、先行評価の`Enumerable`/`Enumerator`行がlazyレシーバーに対して答えないようにしています。
+- **射影:** `lib/rigor/inference/`および`lib/rigor/effects/`内のレガシーセレクタ定数は`ObjectEffects.projection(name)`（`except:`/`plus:`付きの`exact`クエリ、または`curated`の`names:`/`violations:`）経由で定義され、`spec/fixtures/object_effects/legacy_constants.yml`および`corrections.yml`に対して固定されています（135-S2 #3719、`COPYING_CALLS` #3493、`LAZY_NON_ESCAPING` #3752）。
+- **オラクルとラチェット:** `object_effects_oracle_spec.rb`は無効な`reads`/`fresh`/`borrowed`/`immediate`/`holds_self`/`rebinds_self`の主張を反証し、`closure_escape_timing_oracle_spec.rb`（ADR-138 G3）は無効な`:non_escaping` / `MIXIN_NON_ESCAPING`行を反証し、`object_effects_ratchet_spec.rb`（ADR-135 I3）は`lib/`内の新しい複数セレクタリストを禁止します。
+- **行コンシューマー:** `Inference::ChainReadStability.core_reader?`は`receiver: [reads]`を読み取ります（#3807）。
 
 ### 引数依存のナローイング
 
-行の`narrow:`は`Rigor::Effects::Narrowing`のハンドラを名指し、それは**呼び出し自身の引数リテラルだけを読み、他は何も読みません**（`path_resolution`は`Pathname.new(...)`レシーバーのリテラル引数も読みます。これはソース自体がそのパスを明示する唯一のレシーバー形状です）。データフローなし: スキャンは観測的であり、推論を参照するナローイングはカタログの答えを目の前のソースではなく解析品質の関数にしてしまいます。すべてのハンドラは全域的であり、推測するのではなく行自身の`effects:`——その絞られていない上界——へ劣化します。
+`narrow:`は**呼び出しの引数リテラルのみ**（および`path_resolution`用のリテラル`Pathname.new(...)`レシーバー）を読み取る`Rigor::Effects::Narrowing`ハンドラを名指し、行の`effects:`上界に縮退します:
 
-| ハンドラ | 読むもの | 行 |
+| ハンドラ | 読み取るもの | 行 |
 | --- | --- | --- |
-| `kernel_open` | リテラルの先頭`\|`はサブプロセス;そうでなければモードリテラルが方向を決めるパス | `Kernel#open` |
-| `file_open` | 引数1のモードリテラル、または`mode:` | `File.open` |
-| `pathname_open` | 1つ左の同じ引数、レシーバーがパス | `Pathname#open` |
-| `time_new` | 位置アリティ: なしは`Time.now`、任意は構築 | `Time.new` |
-| `random_new` | 位置アリティ: シードは生成器を再現可能にする | `Random.new` |
-| `uri_open` | スキームのリテラル: `http(s)://`・`file://`または素のパス | `URI.open`・`OpenURI.open_uri` |
-| `sql_verb` | SQL文の先頭の動詞リテラル: `SELECT`は読み取り、`INSERT` / `UPDATE` / DDLは書き込み、`BEGIN` / `COMMIT`はトランザクション | `connection.execute` / `exec_query` / `select_all`のプラグイン行（#387） |
-| `path_resolution` | 各パス引数（およびリテラル`Pathname.new(...)`レシーバーの引数）: 確定した絶対リテラルまたは`__dir__`はCWDを参照しないことを決定します（`__FILE__`は何も確定しません —— 呼び出されたとおりのパスです）;到達しうる`~`（リテラル先頭、または未証明のレシーバーを含む未証明の任意のもの）は`$HOME`を保持します | `File.expand_path`, `File.absolute_path`, `File.realpath` / `realdirpath`, `Pathname#expand_path`, `Pathname#realpath` / `realdirpath`（#3908） |
+| `kernel_open` | 先頭のリテラル`\|`（サブプロセス）またはパス + モードリテラル | `Kernel#open` |
+| `file_open` | 引数1または`mode:`のモードリテラル | `File.open` |
+| `pathname_open` | 引数0または`mode:`のモードリテラル（レシーバーはパス） | `Pathname#open` |
+| `time_new` | 位置アリティ（0 = `Time.now`、>0 = 構築） | `Time.new` |
+| `random_new` | 位置アリティ（シード＝再現可能） | `Random.new` |
+| `uri_open` | スキームリテラル（`http(s)://`、`file://`、素のパス） | `URI.open`、`OpenURI.open_uri` |
+| `sql_verb` | 先頭のSQL動詞（`SELECT`、`INSERT`/`UPDATE`/DDL、`BEGIN`/`COMMIT`） | プラグイン`connection.execute` / `exec_query` / `select_all`（#387） |
+| `path_resolution` | パス引数およびリテラル`Pathname.new(...)`レシーバー（絶対パス/`__dir__`はCWDを回避、`~`または未証明は`$HOME`を保持） | `File.expand_path`/`absolute_path`/`realpath`/`realdirpath`、`Pathname#expand_path`/`realpath`/`realdirpath`（#3908） |
 
-ハンドラが固定する2つの読み。**不在の**モード引数は未知のものではありません——Rubyの既定は`"r"`なので読み取りであり、計算されたモードや整数フラグはサブシステムの親で答えます。そしてターゲットテストは補間文字列の**リテラルの先頭**を読みます。`open("|#{cmd}")`は残りが計算されていてもサブシステムを決める部分を書いているからです。
+**不在**のモード引数はデフォルトで`"r"`（読み取り）となり、ターゲットテストは式展開文字列のリテラル先頭（`"|#{cmd}"`）を読み取ります。
 
-### 意図的に行にしないもの
+### 意図的に行としないもの
 
-位置引数を伴う`eval` / `instance_eval` / `class_eval` / `module_eval`、および素の`binding`は`opaque-callable`を汚染します: アナライザーが読まないコードについて述べる上界はありません。ブロック形式は封じ込めであり汚染しません。
+位置引数`eval` / `instance_eval` / `class_eval` / `module_eval`および素の`binding`は`opaque-callable`で汚染します。それらのブロック形式は封じ込めを使用します。
 
 ### `purity:`の禁止
 
-生成された`data/builtins/ruby_core/*.yml`の`purity:`ファセットはエフェクトソース**ではなく**、ローダーは`data/builtins`をMUST NOTまったく開いてはなりません。そのファセットはCディスパッチの意味での畳み込み安全性に答え——`Random#rand`は`leaf`、`Array#push`は`leaf`——それをエフェクトの自由さとして読むことは両方向に誤りです（ADR-103 WD3）。既存のカタログが寄与**する**のは証拠であり、行ごとに引用されます: `c_effects: mutate` / `block`マーカー、`lib/rigor/inference/builtins/*_catalog.rb`内の手で監査された`mutating_selectors:`ブロックリスト、`MethodCatalog::NON_REPRODUCIBLE_SELECTORS`、`MutationWidening`のミューテータ集合、`ClosureEscapeAnalyzer`のエスケープテーブル。
+`data/builtins/ruby_core/*.yml`の`purity:`（Cディスパッチのフォールド安全性）をエフェクトソースとして読み取ってはならず（MUST NOT）、エフェクトローダーが`data/builtins`を開いてはなりません（MUST NOT）（ADR-103 WD3）。
 
-## ファイルごとの形とマージ
+## ファイルごとのシェイプとマージ
 
-ファイルは`FileCollection`を寄与します: その単位の直接サマリー、未解決エッジとして記録した呼び出し、そして伝播器が必要とする祖先関係（`superclasses`・`includes`）。すべてのフィールドはMarshalクリーンです——Stringのフローズンなハッシュ、フローズンな配列上の`LabelSet`、`Data`のエッジ——forkプールがワーカーのコレクションをファイルの診断とともにマーシャルして戻すからです。
+各ファイルはMarshalクリーンな`FileCollection`（直接サマリー、未解決エッジ、`superclasses`、`includes`）を返します。マージは結合的かつ可換であり、`Runner`はペアごとの`#merge`ではなく1パスの`FileCollection.merge_all`で畳み込まなければなりません（MUST）（O（files × methods）ではなくO（files + methods））。
 
-マージはあらゆるテーブルで**結合的かつ可換**です: サマリーはキーごとに結合、エッジリストは和、祖先関係はマージ。したがって実行のファイルをプールの完了順に畳み込むと、逐次解析が生むのとまったく同じテーブルになります。
-
-実行のコレクションはMUST**1パス**で畳み込まれなければならず（`FileCollection.merge_all`）、ペアごとの`#merge`に対する`reduce`によってではありません。各ペアごとのマージは蓄積されたテーブル全体を再構築し再フリーズするので、ファイルごとの畳み込みはO（ファイル数 × メソッド数）のコストがかかります——それが計測されるまで、収集をmastodonで+50%、gitlabで+230%の実時間にしていたものです（[`docs/notes/20260817-effect-collection-perf.md`](../../notes/20260817-effect-collection-perf/)）。これはコストの契約であって意味論のものではありません: どちらの綴りも同じテーブルを生成します。
-
-祖先の名前は**書かれたとおりに**記録される（`module Tracer`内の`class Loud < Base`は`Base`を名指す）ので、コレクションはRuby自身のレキシカルルックアップが試みるであろう候補リストを最も修飾されたものから順に運び、伝播器がマージされたプロジェクトが定義するものを選びます。
+- **祖先:** `superclasses`は書かれたままの名前を記録し、伝播器が最も修飾されたプロジェクト定義候補に解決します。
+- **`includes`:** `self`が開かれたクラス（または`main`）である箇所でのみインスタンス側の`include`/`prepend`を記録します。`class << self`、`singleton_class` eval、および未配置ブロック（`Class.new`、`Other.class_eval`、`class W`内の`W.class_eval` #1322）は記録されません。
 
 ## 伝播
 
-伝播は`Runner#assemble_run_diagnostics`のプール後の集約スロットで、`conforms_to_diagnostics`の隣で、収集が走ったときにのみ走ります。2つのステップがあります。
+収集が実行されたとき、`Runner#assemble_run_diagnostics`で実行されます:
 
-**エッジ解決**。記録された`(receiver class, kind, selector)`について:
+1. **エッジ解決:** `(receiver_class, kind, selector)`に対して:
+   - *ステップ1:*レシーバーのクラス、`includes`、スーパークラスチェーンを辿る（循環ガード付き）。
+   - *ステップ2:*プロジェクトサブクラス内のプロジェクト既知のすべてのオーバーライドを結合する（閉世界、ADR-103 WD4）。
+   - どのプロジェクト定義にも到達しないエッジは**ドロップ**されます（汚染しません）。
+   - **未宣言ビット（#391）:** **ステップ1のみ**で確定します（`Propagator::Index#owner_resolved?`）。ステップ1が何も答えない未宣言の非`super`エッジは、ステップ2がサブクラスのオーバーライドを見つけても呼び出し元を未宣言としてマークします。
 
-1. 定義をレシーバー自身のクラス、次にそのinclude、次にそのスーパークラス連鎖を通じて、再帰的かつ巡回ガード付きで解決する;
-2. レシーバーのクラスのプロジェクトサブクラスにある同じセレクタの**プロジェクトが知るすべてのオーバーライドを結合する**。Rubyには`final`がなく、アナライザーはすでに型に対してこの閉世界の姿勢を取っています（ADR-103 WD4）。
+2. **`new`ルール（#1039）:**シングルトン`new`エッジはステップ1経由でインスタンス`#initialize`に解決します:
+   - プロジェクトの`def self.new`（シングルトン祖先経由）が勝ちます。
+   - レシーバーはプロジェクト定義でなければならず、`Class`、`Module`、`Struct`、`Data`は除外されます。
+   - 書かれた定数レシーバー（`FileCollection::Edge#constant_receiver`）はステップ2のサブクラス結合をドロップし、非定数レシーバー（`self.class.new`、ローカル、素の`new`）はそれを保持します。
+   - `FileCollection::OPAQUE_ANCESTOR`（`"<opaque>"`）は即座に辞退し、再オープン／ファイルをまたいで**粘着**します。`Effects::AncestryRecorder`が非定数パススーパークラス（`< Struct.new(:a)`、`< Data.define(:a)`、`< DelegateClass(X)`、`< Sequel::Model(:t)`）、呼び出し値定数代入（`Anon = Class.new(Base)`、`Point = Struct.new(:x)`、`Rec = Data.define(:x)` — サブクラスインデックス化のために`Base`をスーパークラスとして保持）、およびエイリアスされたインスタンス`initialize`（`alias initialize setup`、`alias_method :initialize, :setup`）に対して記録します。常に上向きにチェックされ、サブクラス結合適用時は下向きにもチェックされます。
+   - **局所化（#409）:** `Propagator.localize`は`foreign_self`が設定されていない限り、`new`のみのエッジに沿って`#initialize`の`writes-this`をドロップします（直接の`writes-this`が非`ivar-write`起点から来たとき、または非コンストラクタ／非self呼び出しから伝播したときにシードされます）。`unknown-ownership`を持つキーは呼び出し先の`writes-this.memo`を`writes-this`に変換します（`Propagator.unmemo`）。
+   - **閉じたプロジェクトの`BasicObject#initialize`:** `#initialize`が見つからず、`Object`/`BasicObject`までのすべてのスーパークラスがプロジェクト定義であり、記録された`include`がない場合、エッジは何にも解決せず（合成行は作られない）、呼び出し元は**宣言済み**になります。境界: 部分的な`paths:`は未解析の`#initialize`を空と誤分類する可能性があり、`extend` / シングルトン`include`は不可視であり（#1325）、未配置の`include`/`alias`は見逃されます（#1322）。
 
-サブクラスインデックスは書かれたとおりの各スーパークラスを単一の親——プロジェクトが定義する最も修飾された候補——へ解決するので、異なる名前空間の同名の2つのクラスがオーバーライドを共有することはできません。
+3. **`super`エッジ:**囲むクラスの*上*から開始し（インスタンス`includes`、次にスーパークラス）、閉世界サブクラス結合を**決して**適用せず、未解決のときは不動点シード上で`unresolved-super`を汚染します。
 
-プロジェクト定義に到達しないエッジは、汚染されるのではなく**落とされます**: そのような呼び出しの大半はカタログが行を持たない通常の継承された呼び出しであり、それらを汚染するとビットが情報を運ばなくなります。
+4. **メモ化:**エッジ解決は`(receiver_class, kind, selector, super?, constant_receiver?)`でメモ化し、サブクラス閉包はクラス名でメモ化します。
 
-- スキャンが読み取れなかった祖先関係は完全に辞退します。`Effects::AncestryRecorder`は3つの形状に対して`FileCollection::OPAQUE_ANCESTOR`（`"<opaque>"`）を記録します: 定数パスではないスーパークラス式（`class K < Struct.new(:a)`、`< Data.define(:a)`、`< DelegateClass(X)`、`< Sequel::Model(:t)`）; **呼び出し値を持つ定数代入**（`Anon = Class.new(Base)`、`Point = Struct.new(:x)`、`Rec = Data.define(:x)`）── これは逆向きに表記された同じ形状であり、これがないと後続の`class Point; …; end`再オープンがスキャンに見えるすべてとなり、クラスは祖先関係が一切ないプロジェクト既知のものとして読まれてしまいます;そしてインスタンス側の`initialize`をエイリアスするクラス本体（`alias initialize setup`、`alias_method :initialize, :setup`。シンボル表記または文字列表記 ── スキャンはエイリアスをモデル化しません；シングルトンクラスの`initialize`をエイリアスするもの、または構文が配置しないブロック内にあるものは何も記録しません、§ ファイルごとの形とマージ）。このセンチネルはいかなるサマリーキーにも一致しないため、他のすべての走査はそれを跨ぎます;コンストラクタルールはそれを明示的に要求します。ロード時に構築された、またはエイリアスされたコンストラクタは、不在のコンストラクタの対極にあるからです。これは**固着（sticky）**します: 後続の`class Anon < Base`再オープンも、同じクラスの別のファイルでの表記もそれを置き換えることはありません（`FileCollection.merge_all`がそれを保持します）。`Anon = Class.new(Base) { def initialize; … end }`はコンストラクタを、スキャンが囲む名前空間の下にファイリングし`Anon`に帰属させることができないブロック内に置き、かつ回答は実行がどのファイルを最初に読み取るかに依存してはならないからです。`Class.new(Base)`の場合、名前付きスーパークラスがセンチネルの*隣*に記録されるため、サブクラスインデックスは引き続き`Anon`を`Base`の下にファイリングし、`Base`内の`self.class.new`はその下の読み取り不可能なコンストラクタを参照します。これは祖先関係を通じて常に**上方**に、結合が適用される場所ではサブクラスクロージャを通じて**下方**に要求されます ── 自身のコンストラクタが読み取り不可能なサブクラスは結合が見つけることのできないキーであり、結合は非定数レシーバーがそのサブクラスをそもそも構築できる唯一の理由だからです。
-
-**エッジが運ぶもの**（[#409](https://github.com/rigortype/rigor/issues/409)）。`Const.new`エッジが解決する先の`#initialize`は、`new`が割り当てたばかりのオブジェクト上で実行され、呼び出し元がそれを所有しており他の何もそれを見ていません。そのため伝播器はすべてのレーンにおいて、エッジに沿ってその呼び出し先の`writes-this`を落とします（`Propagator.localize`）——呼び出し先の`foreign_self`ビットが立っていない限り。このビットは直接サマリーが`ivar-write`構文以外の任意の起点（レシーバー変更、カタログ行、宣言された境界）からの`writes-this`を運ぶキーにシードされ、別のレシーバー上の呼び出しに沿って`writes-this`を取ったキーに設定され、暗黙的self、`super`、およびコンストラクタエッジに沿って渡されます；レシーバーなしの`new`はself呼び出しではなくコンストラクタエッジとして数えます。したがって、`writes-this`が素の`@x = …`代入のみであるコンストラクタだけが局所化されます。`PathFinder`はコンストラクタホップの後に`#initialize`の`ivar-write`起点の先を見るため、メッセージは何が局所化を妨げたかを名指します。これと並んで、直接の原因に`unknown-ownership`を含むキーは、呼び出し先の`writes-this.memo`を`writes-this`として受け取ります（`Propagator.unmemo`）。コンストラクタが運ぶそれ以外のすべてのラベル——I/O、変更された引数（`writes-args`）、グローバルまたはクラスレベルの書き込み——は変更されずに旅します。リライトが解決した`#initialize`キーのみがこの方法で読まれ、サブクラス自身の`.new`（その`self`はクラス）は決して読まれず、呼び出し元が`new`のみを通じてその`#initialize`に到達するときに限られます：通常のエッジや`super`でも到達する呼び出し元は書かれたとおりのラベルを保ちます。呼び出し先自身の行は、自身の本体内では`self`がレシーバーであるため`writes-this`を保ちます。パス説明（`rigor effects explain`）はこの再束縛を追跡しません：エッジが落とした`writes-this`を報告しません。
-
-走査が`#initialize`を見つけず、祖先関係が**プロジェクトの内部で閉じる**場合 ── 暗黙的または明示的に書かれた`Object` / `BasicObject`に至るまですべてのスーパークラスがプロジェクトが定義するクラスであり、連鎖内のどのクラスも記録されたインスタンス側の`include`を持たない場合 ── コンストラクタは`BasicObject#initialize`であり、そのフットプリントは∅です。その場合、エッジは何にも解決せず、*かつ*呼び出し元は宣言済み（claimed）となります: 呼び出し先は読み取られ、その中に何もないからです。`BasicObject#initialize`に対して**サマリー行が捏造されることはありません**;行を作成すると、プロジェクトが含まない定義についてスナップショット、`rigor effects`、およびpureレポートにプロジェクトのメソッドがリストされてしまうためであり、回答はエッジに属し、それはすでに`owner_resolved?`が問い合わせる対象だからです。プロジェクトを離れる祖先関係 ── gemの基底クラス、またはコレクションが平坦化するためプロジェクトモジュールに帰属させることができない書かれたとおりの候補表記を持つ記録された任意の`include` ── は何にも解決せず、呼び出し元を未宣言とマークし続けます。継承するコンストラクタが本当に読み取られなかったからです。
-
-この解釈には3つの境界があります。このルールは、部分的な解析が出力をより厳しくするのではなく*より寛容*にしうる最初の場所だからです:
-
-- **「プロジェクト」とは解析されたセットを意味します**。絞り込まれた`paths:`、またはサブディレクトリに対する実行では、クラス自体が読み取ったファイルから既知である一方で、クラスの`#initialize`を実行が読み取らなかったファイルに残してしまう可能性があり ── 回答はどちらでもないコンストラクタに対して「宣言済み、空」となってしまいます。部分的な実行の下では、他のすべての解決回答は安全な方法で劣化します（未解決のエッジは落とされ、その呼び出し元は未宣言のままとなります）;これはそうではありません。アノテーションを出力するプロジェクトは、その全ソースに対する実行からこれを行うべきです。
-- **`extend`は不可視です**。同様に、同じ方法でミックスインされる`class << self`の内部や`singleton_class`上のブロック内の`include`や`prepend`も不可視です（§ ファイルごとの形状とマージ）。コレクションはどちらも記録しないため、いずれかによって提供される特異`new`は`def self.new`ステップで見つからず、ルールは代わりに`#initialize`へ解決します。祖先関係が`#initialize`を持たずプロジェクトの内部で閉じる場合、それは空のコンストラクタとなり、ミックスインの`new`が処理を行う場合でも呼び出し元は宣言済み（claimed）となります。`rigor sig-gen`はその呼び出し元に`%a{pure}`を書き出すことができます（[#1325](https://github.com/rigortype/rigor/issues/1325)）。同じ死角が特異`super`の解決を境界付けています（§ 伝播、`resolve_super`）。走査はモジュールを跨ぐため、特異`super`はモジュールのラベルなしでスーパークラス連鎖の定義に到達し、連鎖が定義を持たない場合にのみ汚染されます。
-- **スキャンが配置先未定のまま残したincludeやエイリアスは、Rubyがそれを配置するクラスによって見逃されます**（§ ファイルごとの形状とマージ）。これはインスタンス側でも同様です。`class W`の内部にある`W.class_eval { include M }`や`W.class_eval { alias_method :initialize, :setup }`の場合、そのクラスは`W`です（[#1322](https://github.com/rigortype/rigor/issues/1322)）。その場合、`M#initialize`やエイリアスされた`setup`が処理を行う場合でも`W.new`は空として宣言される可能性があり、Rubyが`M`へと送る`W`内の`super`はそれを通り越して解決され、`M`のラベルなしで網羅的なままとなります。落とされたユニットはエッジを失うだけですが、見逃されたincludeやエイリアスはラベルを除去してしまう可能性があります。
-
-`EnvelopeIndex`は呼び出しサイトのインポートの問いに応答するため、`namespace:`を持たないエントリーを落とし、⊤境界を拒否します;「作者はこのメソッドについて書いたか」を問う出力器はどちらの制限も必要とせず、候補自身の定義ファイルに対して`EnvelopeIndex#annotated?`に加えて`ConfigEnvelopes.selects?`を問い合わせます。これはファイルを解析しなかった実行でも解決可能でなければなりません: ウォームな実行全体のキャッシュヒットは伝播されたテーブルを直接提供するため、インデックスは空のままにされるのではなく、実行の解決された環境からオンデマンドで構築されます。
-
-**未宣言（unclaimed）**ビットを決着させるのはこのステップです（#391）。*ステップ1*の解決 ── レシーバー自身の祖先関係 ── が何も答えない未宣言の非`super`エッジは、その呼び出し元を未宣言とマークします。この問いは意図的にステップ1単独であり、「エッジが何かに解決したか」ではありません: ステップ2の閉世界オーバーライド結合は、いずれかのプロジェクトサブクラスがセレクタをオーバーライドするたびにエッジを解決しますが、レシーバー自身のディスパッチターゲットは依然として誰も記述していない本体だからです。gemクラスのプロジェクトサブクラスとして型付けされた`B`上の`B.run`は、兄弟サブクラスが何をオーバーライドしていようとgemの実装を実行します。`Propagator::Index#owner_resolved?`はステップ1の回答を公開し、ターゲットと同じタプル上にメモ化されます。
-
-**`super`エッジ**は同じ歩きで解決されますが、2つの違いがあり、それぞれが荷重を支えます:
-
-1. 歩きは囲むクラスの*上*から始まります——そのinclude、次にそのスーパークラス連鎖で、クラス自身は除外されます。メソッドが自分自身へ`super`することは決してないからです。includeが参照されるのはインスタンス側の`super`に限られます: `include M`は`super`が見る場所に`M#m`を置きますが、`M.m`は`include`が決して寄与しない特異メソッドです。`self`が特異クラスである`include M`はテーブルに一切存在しません。インスタンス`super`が決して見ない特異クラスの上に`M#m`を配置するからです;
-2. **閉世界のオーバーライド結合はありません**。`C#m`内の`super`は`C`の祖先へディスパッチし、レシーバーがどう構築されていようと`C`のサブクラスがその中にいることは決してないので、`D#m`を結合すると、`C#m`のどの実行も生みえない証明済みラベルを`C#m`に置くことになります。Rubyに`final`がないことは通常の呼び出しサイトでの結合の論拠であり、ここでは何も述べません。
-
-そして、何にも解決しない`super`エッジは、通常のエッジなら落とされるところで`unresolved-super`を**汚染します**。そのとき親はgemの中、Rubyのコアの中、または実行時にprependされるモジュールの中にあります: その呼び出しは単に未解決なのではなく未読であり、網羅的なままの行は、まだ獲得していない完全性を主張することになります。汚染は直接サマリーではなく不動点のシードに適用されるので、収集された原因とまったく同じようにこのメソッドの呼び出し元に到達します——スナップショットの`methods:`表は直接サマリーを記録するのでそれを示しません;`reach:`、レポート、判定はクロージャを読むので示します。
-
-エッジ解決は`(receiver class, kind, selector, super?, constant receiver?)`でメモ化され、推移的サブクラスクロージャはクラス名でメモ化されます。どちらも付随的ではなく必須です: 1つのタプルは呼び出しサイトごとに1回問われ、Railsのルートクラスのサブクラスの森はさもないと数千回再走査されます。
-
-**不動点**。ソートされたキー順のワークリストで、真の不動点まで:
-
-- `proven(m) = direct(m) ∪ ⋃ proven(callee)`
-- `undischarged(m) = undischarged_direct(m) ∪ ⋃ undischarged(callee)`
-- `declared(m) = declared_direct(m) ∪ ⋃ declared(callee)`
-- `exhaustive(m) = direct_exhaustive(m) ∧ ⋀ exhaustive(callee)`
-- `causes(m) = direct_causes(m) ∪ ⋃ causes(callee)`
-- `unclaimed(m) = direct_unclaimed(m) ∨ ⋁ unclaimed(callee)`
-
-`undischarged_direct(m)`は、`effects.tolerated:`が解消**しない**直接サマリーの起点バンドルの結合です（§ポリシーによる解消）。それを同じ不動点の第2レーンとして運ぶことが、起点ごとの解消を構造的にコストゼロにするものです: 起点はちょうど1つの単位の直接サマリーに属するので、生き残るバンドルの推移的な和はシードされたもののクロージャであり、どのメソッドも推移的起点の集合を実体化する必要がありません。`tolerated:`リストがなければ2つのレーンは同一にシードされ、2番目はエッジ訪問ごとにアロケーションなしの結合1回のコストです。
-
-**宣言レーンはこの不動点のレーンであり、メソッドごとのファクトではありません**（[`effect-labels.md`](../../type-specification/effect-labels/) §エフェクトサマリー）: 証明レーンとまったく同じようにエッジを旅するので、帰属されたgem呼び出しの2ホップ上のコントローラーは、その呼び出しが残した汚染だけでなく主張を読みます。それは自分自身へ結合され、`proven`へは決して結合されません——その分離が主張が決して発見を生めない理由であり、それはどの消費者の注意でもなく不動点の性質です。
-
-すべてのレーンは`LabelSet`の結合であり、ソースが何も足さないときレシーバーをそのまま返すので、収束した領域はレーンごとに比較1回のコストでアロケーションなしです。
-
-束は有限（閉じた語彙上のラベル集合 × 1ビット × 閉じた原因enum）であり、すべてのステップは単調なので、再帰的または相互再帰的な巡回はそれ自体で収束します。**ここでは再帰の上限は使われず、望まれもしません**——戻り値型の走査のKleene反復と違い、強制すべき広げはありません。
-
-キーのクロージャが動くと、それを**呼ぶ**メソッドのクロージャしか動きえないので、各パスは前のパスで変わったものの呼び出し元だけを再訪問します——決してテーブル全体ではなく。エッジに沿ってレーンを結合することは、何も足さないときMUST NOTアロケートしてはならず、それが収束した領域上のパスを無償にするものです。
-
-ソートされた反復順序が、プールされた実行と逐次実行が単に同等ではなく同じテーブルを生成するようにするものです。（束は有限ですべてのステップは単調なので最小不動点は一意であり、訪問順序はそれを変えられません;ソートされたパスは*作業*も再現可能にします。）
-
-テーブル上のレーンは**生**です。描画規則——同じ行の証明集合がすでに認める宣言ラベルは落とされる。証明レーンが厳密により多くを述べるから——は出力が生成される場所（`EffectTable::Entry#rendered_declared`・`Snapshot.entry_for`）で適用され、テーブルには決して適用されません。さらなる結合が実際に何が宣言されたかを見る必要があるからです。
-
-結果はランナー上の`Rigor::Effects::EffectTable`（`Runner#effect_table`）であり、マージされた直接コレクションは別途利用できます（`Runner#effect_collection`）。**それは診断ではありません**: `rigor check`のストリームに決して入らず、実行の終了コードはそれが計算されたかどうかにかかわらず同一です（[ADR-102](../../adr/102-unused-code-reachability-report/)のレポート対診断の境界線）。
+5. **不動点:**有限単調束上のソート済みワークリスト（再帰上限なし）:
+   - `proven(m) = direct(m) ∪ ⋃ proven(callee)`
+   - `undischarged(m) = undischarged_direct(m) ∪ ⋃ undischarged(callee)`（`effects.tolerated:`で免責されない直接起点）
+   - `declared(m) = declared_direct(m) ∪ ⋃ declared(callee)`（`proven`には決して結合しない）
+   - `exhaustive(m) = direct_exhaustive(m) ∧ ⋀ exhaustive(callee)`
+   - `causes(m) = direct_causes(m) ∪ ⋃ causes(callee)`
+   - `unclaimed(m) = direct_unclaimed(m) ∨ ⋁ unclaimed(callee)`
+   - レーンは生の集合を格納します（`LabelSet`結合は不変時に何も確保しません）。レンダリング時はすでに`proven`にある`declared`ラベルをドロップします（`EffectTable::Entry#rendered_declared`、`Snapshot.entry_for`）。出力は`Runner#effect_table`（`Rigor::Effects::EffectTable`）および`Runner#effect_collection`です（診断ではありません）。
 
 ## エンベロープ: 読み取りとチェック
 
-エンベロープのラベル言語と、境界が何を意味するかは[`effect-labels.md`](../../type-specification/effect-labels/) §エフェクトエンベロープで規範的です。アナライザー内部なのは、エンベロープが*どこから*来て、チェックが*いつ*走るかです。
+規範的セマンティクスは[`effect-labels.md`](../../type-specification/effect-labels/) § Effect envelopesにあります。
 
-### リーダーはパースし、構築された環境を読まない
+### プロジェクト側リーダー（`RbsExtended::EnvelopeScanner`）
 
-`RbsExtended::EnvelopeScanner`はプロジェクト自身のシグネチャソースを直接パースします——設定された`signature_paths:`（または`sig/`の既定）配下のすべての`.rbs`、加えてローダーの`virtual_rbs`エントリー。後者はrbs-inlineの`# @rbs %a{…}`コメントとプラグインの`source_rbs`合成が到来する方法です。`RbsLoader`の構築された環境は歩き**ません**。それは明白なルートであり`ConformanceChecker`が取るルートですが。
+`RbsLoader`が構築した環境を読むのではなく、プロジェクトの`.rbs`ファイル（`signature_paths:`）と`virtual_rbs`バッファを直接パースします。理由: （1）環境キャッシュが`RBS::Location`を`<cached>`に置き換えるため、（2）プロジェクトソースのみをパースすることでgem/コアRBSがプロジェクトメソッドを境界付けるのを構造的に防ぐため（ADR-103 WD6）。
 
-2つの理由があり、どちらも拘束力があります:
-
-- **環境キャッシュはロケーションを破壊する**。`Cache::RbsEnvironmentMarshalPatch`はすべての`RBS::Location`をゼロ範囲の`<cached>`センチネルへダンプするので、ウォームな実行は宣言がどのファイルから来たかも、ましてやどの行かも言えません。診断は境界が書かれた場所を名指さなければならず、その日の2回目の実行で黙って発火しなくなるチェックは、決して発火しないものより悪いでしょう。
-- **信頼規則を構造的に強制する**。ADR-103 WD6はプロジェクトが著したエンベロープをチェック済み層にします。プロジェクト自身のソースだけを読むことは、rbs coreやgemが出荷するRBS内の`%a{pure}`が、たまたま同じキーを共有するプロジェクトメソッドを束縛できないことを意味します——間違えうるパスフィルタなしに。
-
-コストは実行がすでにglobするツリーの1回のパースであり、`effects.check`がオンのときにのみ払われます。
-
-**合成されたバッファは、エンベロープが構築される場所で再アンカーされ、描画される場所ではありません**。`virtual:rbs-inline:…rb`バッファは`RBS::Inline::Writer`の出力——本体が消え、すべてのアノテーションがそれの属する*シグネチャ*の上に再出力された、新しい文書——なので、その行番号は誰も持っていないものを記述し、その一方でバッファ名は依然として`.rb`と言っています。`Effects::InlineAnchor`が行をRubyソースの上へ写像し戻し、`RbsExtended.render_annotation_location`が、`path:line`文字列が`Envelope`に到達するより前にそれを適用します。構築時に値を正すことが、すべての消費者——2つのチェック診断、`effect.unknown-label`、`rigor explain`、JSONフォーマッタ、LSPホバー——を一致させるものです。各自が写像を学んでドリフトするのではなく（[#432](https://github.com/rigortype/rigor/issues/432)）。
-
-参照できる行テーブルはありません: 上流のライターは写像を保持せず、合成されたテキストこそRBSパーサーが見たものです。2つの文書が共有するのは、そのままバッファに到達するアノテーション自身の綴りと、その順序です。メンバーはソース順に出力されるからです——したがってバッファのk番目の`%a{pure}`は`.rb`のk番目の`%a{pure}`です。その序数でマッチすることが、素朴なテキスト検索にはできないことです: 同一の境界を持つメソッドが複数あるファイルでは、そのすべてが最初の1つを指してしまい、それは合成された行と同じ種類の誤答です。2つのフィルタがリストを比較可能にします——バッファ側ではアノテーション*である*行だけを数えます。ライターはその上に作者の`# @rbs %a{…}`コメントもエコーするからです。そして`.rb`側ではコメント行だけを数えるので、文字列の中の`%a{…}`が宣言と間違われることは決してありません。すべてのステップはバッファ行へ劣化します: 読めない`.rb`、マッチしない綴り、順序の保存をやめる将来のライターが失わせるのは位置であって、報告すべき発見があった実行での例外では決してありません。
-
-**宣言自身のアノテーションは、バッファが引き渡される前に再付着されます**。`RBS::Inline::Writer`は*メンバー*のアノテーションを本物のアノテーション行として出力しますが、*宣言*のものはまったく出力しません: `class Foo`の上の作者のコメントブロックをエコーして、そこで止まります。したがってクラスまたはモジュールレベルの境界——書くのが最も安上がりで、メソッドごとのアノテーションを必要としない唯一のもの——は、コメントとしてリーダーに到達し、何も束縛せず、それについて何も述べていませんでした。その一方で`.rbs`ファイル内の同じ`class`の上の同一の`%a{pure}`は機能していました。`rigor-rbs-inline`は描画されたバッファを返す前に書き換え、エコーされた`# @rbs %a{…}`を宣言自身のインデントのアノテーション行として再出力します（[#452](https://github.com/rigortype/rigor/issues/452)）。それはライター自身が出力したものだけを読み、3つの性質がそれを賢しらではなく文字どおりに保ちます: コメントブロックはそのメンバーが出力されるときにのみエコーされるので、作者が空行で切り離したアノテーション——上流はそれを落とす——も決して再付着されません;コメントでない行はどれも保留中の連なりを終わらせるので、ライターがエコーと`def`の間に*実際に*出力するメンバー自身のアノテーションが宣言に取られることはなく、何も二重に付着されません;そして同じ性質が、上流が宣言アノテーション自体を出力する日には、書き換えが何も寄与しないようにします。
-
-リーダーはあらゆるレベルでフェイルソフトです: パースできないシグネチャはエンベロープを寄与せず（ローダーがすでにそれを隔離し`rbs.coverage.quarantined-signature`を報告する）、不正なペイロードと`pure`/`effect`の矛盾はスキャンが所有する`RbsExtended::Reporter`に記録され、認識されないラベルは`Effects::Envelope#unknown_labels`に乗ります——タグの完全なトークンリストがその隣の`#declared_labels`にあり、それが診断にリスト全体がこの語彙で書かれたかを問わせるものです。不正なペイロードと認識されないラベルは異なる扱いを持つ異なる状態であり、マージしてはなりません: 前者は文法に違反し、後者はそれに従いました。
+- **`rbs-inline`アンカリング（#432、#452）:** `Effects::InlineAnchor` / `RbsExtended.render_annotation_location`はアノテーション綴りの出現順により`virtual:rbs-inline:…rb`行を`.rb`コメントへ逆マップします。`rigor-rbs-inline`はバッファを渡す前にエコーされた`# @rbs %a{…}`宣言コメントを再添付します。
+- **フェイルソフト:**パース不能なシグネチャはローダーによって隔離されます。不正なペイロードと`pure`/`effect`矛盾は`RbsExtended::Reporter`に記録され、未認識ラベルは`#declared_labels`とともに`Effects::Envelope#unknown_labels`に格納されます。
 
 ### 未知のラベルと廃止された残余
 
-`effect.unknown-label`はエンベロープリーダーが残す継ぎ目を読みます。エンベロープチェックと同じキャッシュ規則のため、そこで計算されます。
-
-**`effect.unknown-label`**はエンベロープパス、その`effects.check`ゲート、そのプロジェクトのシグネチャの単一走査に乗ります。強制と一緒にすることが要点です: それは宣言が強制を**やめた**ことを報告するので、強制をオンにするスイッチが、強制を正直に保つ診断にとって正しいスイッチです。
-
-- `Effects::LabelIntent.evident?`がFPゲートです——[`effect-labels.md`](../../type-specification/effect-labels/) §未知のラベルの4つのシグナル。`(token, registry, siblings)`上の純粋な述語なので、設定側と宣言側のプロデューサーが乖離することはできません。
-- `Effects::UnknownLabelReport`が描画し、`Effects::UnknownLabelCheck`が歩きます。チェックは値オブジェクトを答え、決して診断でもファイルシステムでもなく、その呼び出し元から`subject` / `consequence`の言い回しを受け取ります——それが4つの`.rigor.yml`ラベルサーフェス（`tolerated:`・`labels:`・`envelopes[].effect`・`attribution:`の値）がそれぞれ、1つのウォーカーを通じて、読み手が編集すべき場所を名指せるようにするものです。
-- 発見は**書かれた場所**（`[location, spelling, token]`）で重複除去され、それが束縛するメソッドキーではありません: `def self?.x`メンバーは1つのアノテーションから2つのキーを宣言し、直すべきタイポは1つです。
-- 位置は宣言であり、`Runner::DeclarationPosition`は`Envelope`の`location`を`[path, line]`に分割するだけです: 再アンカーはすでにリーダーで起きている（§リーダーはパースし…）ので、`.rbs`もrbs-inlineも等しく使える状態で届きます。以前はここでも起きていて、値の下流にあることこそがそれを誤りにしていました——綴りだけを頼りにファイル内の最初の`%a{…}`を取るので、同一の境界を持つ2つのメソッドが1つの行を報告していました。設定値はロケーションをまったく持たず、読み込まれた設定ファイルの`1:1`（読み込まれていないときは`.rigor.yml` — #2742）に着地します。`rbs.coverage.quarantined-signature`の先例です。
-- 抑制コメントは`.rb`ファイルからのみ読まれます。`# rigor:disable`を探すために`.rbs`や`.rigor.yml`をRubyとしてパースするのは、機能を装った嘘でしょう;それらの位置は`disable:`とベースラインで抑制可能です。
-
-**`effect.annotations-unchecked`**はv0.5.0で廃止されました（[#409](https://github.com/rigortype/rigor/issues/409)）。これは`Runner::EffectAnnotationResidualPass`であり、エンベロープパスの厳密な補集合——`effects:`ブロックがまったくない——にゲートされ、何もチェックしないアノテーションがないかプロジェクト自身のシグネチャを読み取っていました。不在のブロックが収集するようになった以上、そのゲートは意図的なオプトアウトである`effects: false`の下でしか成り立たないため、このパス、すべての解析パスからrbs-inlineの層を持ち出していた実行レベルの`effect_annotation_carrier`ファクト（#441）、およびプローブによるその再現は削除されました。識別子は`CheckRules::ALL_RULES`とルールカタログに残るため、それを名指す`disable:`エントリー、`severity_overrides:`キー、または抑制トークンは引き続き解決されます；何もそれを放出しません。
+- **`effect.unknown-label`:** `effects.check`配下で`EnvelopePass`に相乗りします。`Effects::LabelIntent.evident?` FPゲート、`Effects::UnknownLabelCheck`、`Effects::UnknownLabelReport`を使用します。`[location, spelling, token]`で重複排除され、`Runner::DeclarationPosition`経由で位置付けられ（設定サーフェス（surface）は`1:1`にフォールバック）、`# rigor:disable`コメントは`.rb`ファイルからのみ読み取られます。
+- **`effect.annotations-unchecked`:** v0.5.0で廃止（#409）。識別子は設定／抑制の互換性のために`CheckRules::ALL_RULES`に残ります。
 
 ### `.rigor.yml`に書かれたエンベロープ
 
-`effects.envelopes:`は第2のエンベロープ層です——同じ`Effects::Envelope`値に、アノテーションなしで到達する（[`effect-labels.md`](../../type-specification/effect-labels/) §規約によるエンベロープ）。`Effects::ConfigEnvelopes`がそれを所有し、意図的に分けられた2つのステップで:
+`Effects::ConfigEnvelopes`が`effects.envelopes:`を所有します（RBSから独立）:
 
-- **`.build`**は各エントリーの`effect:`リストを実行のレジストリに対して一度解決し、エントリーの境界——いずれかのメンバーが認識されないときは`LabelSet::TOP`。アノテーションが取るのと同じフェイルオープンの劣化——と、`effect.unknown-label`プロデューサーが読む`unknown_labels`を生成します。
-- **`.for_classes`**は、エフェクトテーブルが実際に運ぶクラス名上で、各エントリーがどのクラスを選択するかを決めます。`namespace:` globは完全修飾名をセグメントごとにマッチします;`match:` globは、`Runner#effect_sources`から、プロジェクトルートに対して相対化され`File.fnmatch?` + `FNM_PATHNAME`で比較された、そのクラスのメソッドのいずれかを定義する任意のファイルにマッチします——`unused --entry-point`と`effects.snapshot.reach:`の意味論を一度綴ったものです。クラスを選択する**最初の**エントリーが勝ちます。
+- `.build`はレジストリに対して`effect:`リストを解決します（未知のラベルでは`LabelSet::TOP`となり、`unknown_labels`を記録）。
+- `.for_classes`は`Runner#effect_sources`に対して`namespace:`をセグメントごとに、または`match:`を（`File.fnmatch?` + `FNM_PATHNAME`で）照合します。**最初の一致が勝ちます**。
+- `Effects::EnvelopeCheck.distribute`の優先順位: メソッドごとのアノテーション > クラスレベルのアノテーション > 設定エントリー（設定エントリーは自身のスタンザ`#rebind` `source`を保持）。
 
-結果はクラスキーのエンベロープマップであり、`Effects::EnvelopeCheck.distribute`が3層を1箇所で適用します: メソッドごとのアノテーションはクラスレベルのアノテーションに勝ち、それは設定されたエントリーに勝ちます。設定されたエンベロープは、`#rebind`が自身の`source`を保つ唯一のものです。分配こそが*それ*だからです——メッセージで名指す価値のあるファクトは、それが分配されたクラスではなくスタンザ（`.rigor.yml effects.envelopes[2]`）です。
+### ポリシーによる免責
 
-設定された層はRBSの走査に依存**しません**。シグネチャツリーのないプロジェクトはその規約を判定してもらえます: アノテーションのスキャンはローダーがないか何も見つからないときスキップされ、パスは設定エントリーだけで進みます。それがこのサーフェスの要点のすべてです——1つのスタンザが、RBSが存在する前の初日から、アーキテクチャの層をチェックします。
-
-### ポリシーによる解消
-
-`effects.tolerated:`は`Effects::Discharge`によって、判定時に、他のどこでもなく適用されます。規則は起点ごとです: **バンドルは、そのラベルのいずれかが許容されたときに解消される**。起点は1つの呼び出し先または1つの構文であり、それが*何のため*だったかを許容することはそれに付随して来たトランスポートを解放するからです。2つの消費者、1つのポリシーオブジェクト:
-
-- **エンベロープチェック**、上の伝播器の`undischarged`レーンを通じて。`EnvelopeCheck.run(apply_tolerated: false)`は代わりに`proven`を読み、それが`--no-tolerated-effects`です。
-- **スナップショット差分**、`Snapshot.undischarged_index`を通じて——現在側の`{table => {symbol => [label]}}`で、スナップショットの隣に構築され、その中には決して保存されません。*追加された*ラベルはそのとき、それを導入するあらゆる起点が解消されるときちょうど許容されます;*削除*は参照すべき現在側の起点が残っておらず、ラベルで判定されたままです。インデックスなし（テーブルのない呼び出し元）では両方ともラベルの読みへフォールバックします。
-
-ディスク上の記録は両方向で未解消のままであり、コレクターは未解消のラベルを帰属させます: ポリシーはファクト上のレンズであって、それらへのフィルタでは決してありません。
+`Effects::Discharge`は起点ごとに`effects.tolerated:`を適用します: バンドルのいずれかのラベルが許容されているとき、そのバンドルは免責されます。
+- `EnvelopeCheck`は`undischarged`レーンを読み取ります（`--no-tolerated-effects` / `apply_tolerated: false`のときは`proven`）。
+- `SnapshotDiff`は追加に対して`Snapshot.undischarged_index`を使用し（インデックスがない場合はラベルレベルにフォールバック）、削除はラベルで判定します。
 
 ### 呼び出しサイトでの宣言レーン: `EnvelopeIndex`
 
-`Effects::EnvelopeIndex`はエンベロープについてのもう1つの問いに答えます。`EnvelopeScanner`と`EnvelopeCheck`は「**この**メソッドの本体を何が束縛するか？」を問い、プロジェクト自身のソースだけからそれに答えます。それが契約をチェックできる層だからです。インデックスは「私が呼んでいるものは何を約束するか？」を問い（[`effect-labels.md`](../../type-specification/effect-labels/) §呼び出しサイトでの宣言レーン）、したがって1つ多い層を読みます。
+`Effects::EnvelopeIndex`は`RbsExtended::EnvelopeScanner.from_loader`経由で`RbsLoader#each_annotated_method_member`を読み取ります（`EnvelopeCheck`/`LiskovCheck`には決して供給せず、`location`を持たず、ADR-103 WD6に従い未解析のgem契約（contract）をモデル化するため安全。クラスレベルのアノテーションは構築済み環境から読み取られません）。プロセスごとに1回構築されます（`Runner#effect_envelope_index`、`WorkerSession#effect_envelope_index`）。
 
-**インポートが起きる場所**。`Effects::UnitScan#import_envelope`で、`#attribute`の隣で、カタログがルックアップされるのと同じ`(owner, selector)`上で——1つの違いを伴い、それがこのメソッドが存在する理由のすべてです: レシーバーなしの呼び出しはカタログには`Kernel#name`と綴られ、それに対するエンベロープキャリアは囲む単位自身のクラスなので、スキャンは`owner_class:`を渡されます。それが生成するのは、呼び出し先キーにちなんで名付けられたソース`:envelope`の`Origin`の下の`Summary#declared_bundles`内のバンドルです。それはカタログの代わりではなく隣で走り、決して呼び出しを主張しません。
+- `UnitScan#import_envelope`は`:envelope`バンドルを`Summary#declared_bundles`に記録します（暗黙的self呼び出しには`owner_class:`を使用）。
+- **免責（ADR-103 WD6）:** `dynamic-receiver`（静的ファセットクラスがエンベロープを持つとき。プロジェクトエッジは引き続き出力）と`unresolved-self-call`（単位のクラスがセレクタに対するエンベロープを持つとき）を抑制します。`⊤`エンベロープは`EnvelopeIndex#[]`から`nil`を返し、インポートも免責も行いません。
 
-**エンベロープによって網羅的**。返されたエンベロープはまた、カタログにないパスにサイトが未知ではなく束縛されていると告げるものであり、それが[ADR-103](../../adr/103-effect-labels/) WD6の解消です:
+### リスコフ包摂: `LiskovCheck`
 
-- 静的ファセットが依然としてクラスを名指す`Dynamic`レシーバーは、そのクラスのメソッドがエンベロープを運ぶとき`dynamic-receiver`の汚染を寄与**せず**、そのプロジェクトエッジは寄与します——したがって閉世界の証明レーンは依然としてプロジェクトが定義するオーバーライドを通じて旅し、知りえない残余だけが境界で答えられます;
-- すべてのディスパッチティアが辞退した暗黙的self呼び出しは、単位自身のクラスがそのセレクタに対するエンベロープを運ぶとき`unresolved-self-call`の汚染を寄与しません。プロジェクトがメソッドとその境界の両方を宣言したからです。
+`Effects::LiskovCheck`は生のメソッドごとのアノテーション（`.rbs`のみの抽象基底メソッドを保持）、`FileCollection#superclasses`（最も修飾された形に解決済み）、および`EnvelopeCheck::Positions#for`に対して`EnvelopeCheck.distribute`を使用し、`EffectEnvelopePass`内で`effect.liskov-widened`を発行します。
 
-⊤のエンベロープはエンベロープではありません: `EnvelopeIndex#[]`はそれに対してnilを返すので、未知のラベルで劣化したタグはインポートも解消もできません。
+### プラグイン層
 
-**第2のエンベロープソース、そしてそれが読み取り専用である理由**。受け入れられた層は`Environment::RbsLoader#each_annotated_method_member`——アノテーションを運ぶすべてのメソッドメンバーを生成する、**構築された**`RBS::Environment`の走査——から、`RbsExtended::EnvelopeScanner.from_loader`を通じて来ます。3つの性質が、プロジェクトが書いていないRBSを読むことを安全にします:
-
-- 契約チェックに到達できません。`EnvelopeCheck`と`LiskovCheck`は`EnvelopeScanner.scan`のプロジェクトソースのテーブルを渡され、決してこれを渡されないので、除外は間違えうるフィルタではなく構造的です。
-- `location`を運びません。ADR-54の環境キャッシュがすべての`RBS::Location`を`<cached>`センチネルへダンプするからです。診断はそのような境界が書かれた場所を、たとえ望んでも名指せません——それはプロジェクト側のリーダーに環境を歩くのではなくパースさせたのと同じファクトを、反対側から読んだものです。
-- チェックすべき本体がありません。gemメソッドは定義上未解析です;WD6はADR-1がすでにその型を信頼するのと同じ理由でその宣言を信頼します。
-
-プロジェクト自身のシグネチャも構築された環境にあるので、受け入れられたテーブルにも現れます。それは無害です: プロジェクトの層が先に参照され、両方が解消します。クラスレベルのアノテーションは意図的に環境から読まれません——分配は「発見が知るそのクラスのすべてのメソッド」を必要とし、それはプロジェクトのファクトです。
-
-インデックスは**プロセスごとに**一度、解析が解決する最初の環境から構築され（`Runner#effect_envelope_index`・`WorkerSession#effect_envelope_index`）、帰属テーブルとまったく同じように収集ウィンドウに運ばれます（`Collector.collect_for(path, attribution:, envelopes:)`）。ワーカーは親と同じ設定と同じシグネチャ内容からそれを導出するので、2つは同期を保つチャネルなしに一致します。それは`effects:`ダイジェストを通じて、そしてRBS層については診断同一性がすでにカバーするシグネチャファイルを通じて、エフェクトのキャッシュ同一性に参加します。
-
-### Liskov包含: `LiskovCheck`
-
-`Effects::LiskovCheck`は`effect.liskov-widened`を決め、`EffectEnvelopePass`の層の単一解決と発見テーブルの単一強制に乗ります——2つの契約はメソッドを*どの*境界に対して拘束するかで異なり、境界がどこから来るかや発見がどこに位置づけられるかでは異なりません。
-
-- それが解決するエンベロープは、生のメソッドごとのアノテーションのベース上の`EnvelopeCheck.distribute`のものです。ベースが重要なのは1つの形です: メソッドが`.rbs`にのみ存在する基底クラス——Rubyの本体を持たない抽象的な`def find: (Integer) -> User`——はエフェクトテーブルにキーを持たず、したがって分配されたエントリーもなく、その境界はまさにオーバーライドが継承するものです。
-- 祖先関係は`FileCollection#superclasses`、コレクター自身の書かれたとおりの候補リストであり、ここでは`Propagator::Index#build_descendants`が解決するのと同じように解決されます: プロジェクトが定義する最も修飾された候補が勝つので、`A::Base`と`B::Base`が素の綴り`Base`を共有することはできません。閉世界のオーバーライド結合と同じテーブルを読むことが、Liskov関係と証明レーンが誰が誰から継承するかについて食い違うのを止めるものです。
-- 位置は`EnvelopeCheck::Positions#for`から来ます。そこが「Rubyの`def`、クラスのファイルへフォールバック」が両ルールに対して一度綴られている場所です。
-
-### プラグイン層: フレームワークの帰属とフレームワークのエッジ
-
-**ステータス: #387以降規範的**。フレームワークをモデル化するプラグインは、プロジェクト自身のソースが供給できない3つのものを、すべてフローズンなマニフェストフィールドを通じて寄与します（`docs/internal-spec/plugin.md` §エフェクトの寄与）: **ラベル**（`effect_labels:`）は`Registry.for_configuration(configuration, plugin_facts:)`を通じて実行の語彙に加わり;**帰属**（`effect_attributions:`）はフレームワークへの呼び出しに色を付け;**エッジ**（`effect_edges:`）は呼び出しサイトの構文が含まないフレームワークが行う呼び出しです。
-
-コンパイルされた形は`Effects::PluginFacts`であり、`configuration.effects_enabled?`の背後でプロセスごとに一度構築され、帰属テーブルとエンベロープインデックスとまったく同じように、同じ理由で収集ウィンドウに運ばれます（`Collector.collect_for(path, plugin_facts:)`）: forkプールのワーカーはMUST親と同じテーブルの下でスキャンしなければなりません。`Plugin::Registry#effect_contributions`は遅延です。プラグインはプロジェクトのファクトからその行を導出してMAYよく——rigor-activejobはその`IoBoundary`を通じて`config.active_job.queue_adapter`を読む——収集オフの実行はその読み取りを払ってはならないからです。
+`Effects::PluginFacts`は`configuration.effects_enabled?`のとき、プロセスごとに1回、プラグインマニフェストの`effect_labels:`、`effect_attributions:`、`effect_edges:`、`effect_entry_points:`をコンパイルします（`Plugin::Registry#effect_contributions`は遅延）。
 
 #### 帰属
 
-`UnitScan#attribute_plugin`で、カタログの隣、`effects.attribution:`の隣で、同じ呼び出しに対して参照されます。3つのレシーバー形が構文の近い順に試され、適用される最初のものではなく**すべての**形が試されます: プロジェクト自身のスーパークラス連鎖を通じてマッチしたクラス名（`User < ApplicationRecord < ActiveRecord::Base`上の`user.save`に到達する`ActiveRecord::Base#save`）、書かれたとおりにマッチしたレシーバーパス（`Rails.cache` + `read`）、`within:`でスコープされたselfパス（コントローラー内の`self.session` + `[]=`）、そしてレシーバーを生成したクラスでマッチした`on_result:`行（`UserMailer.welcome(u).deliver_now`）。歩かれる祖先関係はクロスファイル事前パスの`discovered_superclasses`**と`discovered_includes`**で、上限付き・巡回ガード付きです;RBSの祖先連鎖は意図的に参照されません。
+`UnitScan#attribute_plugin`は一致するすべてのレシーバーシェイプ（最も近い構文優先）を試します: クラス祖先（`discovered_superclasses` + `discovered_includes`、`ANCESTRY_CAP`で上限）、書かれたレシーバーパス、`within:`スコープの`self`パス、および推移的`on_result:`プロデューサークラス。バンドル済みプラグインの`effect_ancestry:`主張はgem境界を越えてチェーンを延長します（プロジェクトのスーパークラスの後に辿られる。非バンドルの主張は警告され拒否されます）。
 
-includeされたモジュールとprependされたモジュールがここで祖先なのは、フレームワークの契約が基底クラスであるのと同じくらいしばしばモジュールだからです: Sidekiqのワーカーは`class TriggerWebhookWorker; include Sidekiq::Job`であり、基底クラスをまったく持たないので、スーパークラスだけの歩きでは、プラグインが行をどう綴ろうとそれについての行をマッチできませんでした（[#456](https://github.com/rigortype/rigor/issues/456)）。`Scope::ResolutionChain`は両方のテーブルを通じてself呼び出しを解決します;何が祖先かについて2つが食い違っていたことが欠陥でした。
-
-プロジェクトソースを離れる連鎖は、**バンドル済みプラグインからの`effect_ancestry:`の主張**によってのみ続行されます（[#465](https://github.com/rigortype/rigor/issues/465)）: `class UserMailer < Devise::Mailer`はgemのクラスで止まり、`Devise::Mailer < ActionMailer::Base`は`rigor-devise`が知っていてプロジェクトが決して書かなかった1行です。`parent:`は**真の**祖先でありさえすればよい——この祖先関係の唯一の用途は行を到達可能にすることであり、プラグインの行がプロジェクトクラスをキーにすることは決してない一方、直接の親を要求すると、時に偽である主張を強いることになります（`Devise::SessionsController`の本当の親は`DeviseController`で、その親は設定可能な`Devise.parent_controller`です）。主張はプロジェクト自身のスーパークラスの**後に**歩かれるので、最初のマッチの競争ではプロジェクトの宣言が常に勝ちます。バンドル済みプラグインに限られ、`discharge:`が読むのと同じ許可に基づきます: 主張はラベルを運ばないので無害に見えますが、*他の*プラグインの行を到達可能にし、`Foo < ActiveRecord::Base`と主張するサードパーティのプラグインは、ファーストパーティの解消する行を`Foo`の上に引き込むことになるでしょう。拒否された主張は警告され、決して沈黙しません。`PluginFacts`のダイジェストは主張をカバーするので、主張を動かすプラグインのアップグレードはサマリーを再色付けします。歩きはモジュールをスーパークラスより先にする幅優先です ── Rubyの順序に近いものの同一ではありません（includeされたモジュールがincludeするモジュールは、ここではスーパークラスの後になりますが、Rubyではスーパークラスの前になります; `Scope::ResolutionChain`が厳密な順序であり、プラグインファクト自身のテーブルのコピーに対するこの歩きはまだそれを読み取っていません）── したがって`ANCESTRY_CAP`は**深さではなく作業量**を制限します ── スーパークラスだけが歩かれていた間は24で、Railsのconcernは幅を十分ありふれたものにする（Mastodonの`Account`は21のモジュールをincludeする）ので、通常のコードで到達できる上限は、行がそれについて書かれている当の基底クラスを黙って落としてしまいます。
-
-`on_result:`行がキーにするクラスはレシーバーから**推移的に**解決されます: 生成する呼び出しが定数を名指すならその定数、生成する呼び出しが暗黙的selfならその単位自身のクラス、そして生成者自身がビルダーならさらに1つ外のリンク。これらを合わせたものがメールが実際に送られる形です——メーラー自身の`def self.deliver_*`ラッパー内の`issue_add(user, issue).deliver_later`と、ActionMailerのパラメータ化された形である`AdminMailer.with(recipient: a).new_trends(…).deliver_later!`——そして最初のリンクで止まるとどちらも見つかりませんでした。行は依然として生成者の祖先関係とセレクタの両方にマッチしなければならないので、無関係などこかで終わる連鎖は、誤ったラベルではなく何も寄与しません。
-
-ラベルはソース`:plugin`の`Origin`の下の`Summary#declared_bundles`に着地します。サイトが**汚染されるか**が2つの権威を分けます:
-
-| 寄与者 | 汚染 | 読み |
+| 寄与者 | 汚染 | 解釈 |
 | --- | --- | --- |
-| ファーストパーティのバンドル済みプラグイン、`discharge: true` | なし | 「これがそれのすること」——ADR-103 WD6の受け入れられたシグネチャの地位 |
-| それ以外の誰でも | `plugin-attribution` | 「これを宣言した、そしておそらくそれ以上」——`effects.attribution:`と同一 |
+| ファーストパーティのバンドル済みプラグイン、`discharge: true` | なし | 受け入れ済み契約（ADR-103 WD6）。`dynamic-receiver`、`unresolved-self-call`、レシーバー変更所有権を境界付ける（明示的`taint:`が設定されていない限り） |
+| それ以外 | `plugin-attribution` | 宣言された主張、`effects.attribution:`と同じ |
 
-解消する行は加えて、インポートされたエンベロープとまったく同じように**サイトを束縛します**: `dynamic-receiver`の汚染を抑制し（RailsのRBSを持たないRailsアプリは`Rails`を`Dynamic`と型付けし、どんなアノテーションも決してクリアできない汚染はノイズです）、`unresolved-self-call`の汚染を抑制し（暗黙的selfの`render`は正当に解決されません——定義はAction Packにあります）、レシーバー変更に対する所有権の判定を抑制します（`session[:user_id] = id`は何も型付けしないオブジェクトを書き、行の`writes-global.session`は`unknown-ownership`より精密で、しかもすでに信頼されています）。行は依然として`template-not-analysed`または`opaque-callable`の明示的な`taint:`をMAY運んでよく、それはフレームワークモデルが本当に見られない1つのことを述べます。
+#### 呼び出し先ルール（`Effects::CalleeRule`）
 
-したがって汚染は**エッジが失敗した場所に追加され、成功した場所で差し引かれることは決してありません**。これにより不動点のすべてのステップは単調であり続け、どのコンシューマーもパスの後半で削除される可能性のある原因について推論する必要がありません。
+- **呼び出しサイトの`callee:`（#1048、#1065）:**引数リテラル、`owner_class:`、`method_name:`を読み取る閉じた`case`ディスパッチ。`taint_if_unresolved`付きのエッジ（全候補が失敗したときのみ伝播器が汚染をシード）および任意の`callee_fallbacks:`（`FileCollection::Edge#fallback_selectors`、順に試行し最初の非空ターゲットを採用して`Analysis::TemplateUnits#declined_unit_keys`で停止、`schema:5`）を生成します。`nil`を返すと従来どおりサイトが汚染されます。
+- **`CalleeRule::UNIT_RULES`（`UnitScan#apply_unit_callees`）:**次のときにエッジのみ（ラベル／汚染なし）の暗黙的レンダリングリンクを出力します: （1）所有者がレシーバーに到達、（2）分岐深度0（`If`/`Unless`/`Case`/ループ/`And`/`Or`/`Rescue`節/`BlockNode`/`LambdaNode`。`respond_to`/`respond_with`ラッパーブロックは除外）で`responds:`行が発火しなかった、（3）単位がpublic（`Effects::Visibility.non_public_names`から`public :foo`を差し引く）、（4）単位がネストされた`def`でもシングルトンでもない。
 
-`CalleeRule::UNIT_RULES`はサイトの代わりに対象単位全体に応答し、走査後の`UnitScan#apply_unit_callees`で一度適用されます。Railsの暗黙的なレンダリング（implicit render）がまさにそのケースです: 生成する事実は一切呼び出しを行わなかった本体であり、クラス本体の収集（`FrameworkUnits`はクラスのどのメソッドが応答したかを見ることができません）も呼び出しサイトのルールもこれを観察できません。そのような行は**エッジのみを寄与し、それ以外（ラベルなし、汚染なし）は何も寄与しません** ── したがって何にも解決しないエッジのコストは正確にゼロです。
+#### エッジ（`Effects::FrameworkUnits`）
 
-4つの条件があり、そのそれぞれはそれを破ることが偽陽性となるために存在します:
-
-- **単位のオーナーがその行のレシーバーに到達する** ── 通常の祖先一致;
-- **単位のトップレベルで`responds:`行が発火していないこと**。`responds:`はその呼び出しが単位の回答を供給する行をマークします; `render :edit`または`redirect_to`を明示的に呼び出したアクションは暗黙的なレンダリングを行いません。**条件付きはカウントされません**: `@user.nil?`の場合の`redirect_to root_path if @user.nil?`はもう一方のパスがそれを行う余地を残し、そこで応答を記録した単位はテンプレートエッジを落とし*かつ*網羅的と読まれてしまいます ── これはエフェクトサマリーが決して生成してはならない唯一の組み合わせです。`UnitScan`は分岐する祖先をカウントし、深さ0のみが応答を記録します。それらは`If` / `Unless` / `Case` / ループ / `And` / `Or`（修飾子形式を含む。Prismは`render :x if y`を`IfNode`として表記するため）、`Rescue` ── これはrescue節（clause）であり、それが保護する本体ではないため、`begin … rescue … end`の`begin`半分にある`render`は深さ0に正しく位置づけられます（その半分が実行されるため） ── そして**`BlockNode`**または**`LambdaNode`**です（呼び出しがその本体を実行しない可能性があるため: `User.transaction { redirect_to "/" }`、`[1].each { redirect_to "/" }`、`x.presence&.then { … }`、`@after = -> { redirect_to "/" }`が該当する形状です）。唯一除外されるブロックは`respond_to` / `respond_with`自身のブロックであり、これは分岐ではなくフォーマットディスパッチャです;その**アーム**（`format.html { … }`）は通常の分岐ブロックであるため、JSONアーム内の`render json:`はHTMLアームの暗黙的なレンダリングをもはや解除（stand down）しません。2つの残存する過剰近似があり、どちらも必要なエッジを落とすのではなく不要なエッジを残します: すべての分岐が応答する`if`/`else`と、フォーマットアーム内の応答です。`AndNode`を経由する`redirect_to … and return`は3つ目です;コーパスにはそのサイトはありません;
-- **単位がpublicであること**。`Effects::Visibility.non_public_names`はクラス本体の`private` / `protected`領域および`private def foo` / `private :foo`形式をソース順に読み取り、マークされたメンバーはスキップされます: Railsの`action_methods`はコントローラのpublicインスタンスメソッドであるため、`private def card`はその名前のテンプレートがいくら存在しても`users/card`としてレンダリングされることは決してありません。`public :foo`は**差し引かれます**。`private; def reopened; end; public :reopened`はpublicアクションだからです;配列形式（`private %i[a b]`）は読み取られますがsplat（`private(*names)`）は読み取られないため、splatされたメンバーはpublicのままとなります; private領域内の`def self.x`は何のマークも付けません。領域は特異メソッドを隠蔽せず、その名前のインスタンスメソッドは異なるものだからです;
-- **単位がネストした`def`でも特異メソッドでもないこと**。どちらもアクションになることは決してありません。
-
-#### エッジ
-
-`effect_edges:`は**閉じたエンジン側の戦略enum**を名指します;プラグインは基底クラスだけを供給します。戦略は**フレームワーククラス自身の上の合成エフェクト単位**（`Effects::FrameworkUnits`）として実体化され、同じ走査の間にスキャナーがクラス本体から収穫します:
-
-| 戦略 | 祖先関係が基底に到達するプロジェクトクラス上に合成されるもの |
+| 戦略 | 一致するプロジェクトクラス上で合成されるもの |
 | --- | --- |
-| `:activerecord_callbacks` | `Klass#save` / `#save!` / `#update` / `#touch` / `.create` / `.create!`をクラス本体の`before_save :sym`・`validate :sym`・`after_commit :sym`…へエッジ;`Klass#destroy`をdestroyコールバックへ;`Klass#valid?`をバリデーションのものへ。`validates … uniqueness: true`は同じ単位に`io.db.read`バンドルを追加する。コールバックも一意性バリデータもないトリガーは合成されない。 |
-| `:perform_now` | `Klass.perform_now`を`Klass#perform`へエッジ。 |
-| `:mailer_body` | `Klass.<action>`を`Klass#<action>`へエッジ、クラスが定義するインスタンスメソッドごとに1つ。 |
+| `:activerecord_callbacks` | `Klass#save`/`save!`/`update`/`touch`/`.create`/`.create!`をコールバックへ、`Klass#destroy`をdestroyコールバックへ、`Klass#valid?`をバリデーションへエッジ接続。`uniqueness: true`は`io.db.read`を追加（コールバック／uniquenessがなければスキップ） |
+| `:perform_now` | `Klass.perform_now`を`Klass#perform`へエッジ接続（`:perform_later`は`queue_adapter = :inline`のときのみ） |
+| `:mailer_body` | インスタンスメソッドごとに`Klass.<action>`を`Klass#<action>`へエッジ接続 |
 
-呼び出しサイトではなくクラス上に合成することが、これをそもそも動作させるものです: 呼び出しサイトは別のファイルにあり、ファイルごとの収集ウィンドウは1つのファイルを見ます。伝播器はそのあと、通常の`(User, :instance, "save")`エッジを、他のあらゆるエッジが取るのと同じ祖先関係と閉世界のオーバーライド結合を通じて合成単位へ解決するので、サブクラスは自身のコールバックを無償で拾い、`User#save`自体を定義するプロジェクトは合成単位と結合します。
+合成された単位は一致するプラグインの`class_row`帰属でエンリッチされます（`narrow:`はスキップ）。クラスが`super`に到達せずにセレクタを定義している場合（`UnitScan#delegates_upward?`がfalse）、そのセレクタに対するフレームワークの主張はドロップされます。
 
-合成単位はコールバックだけでなくセレクタの**全体**を代表するので、その`(class, singleton, selector)`に対するロード済みプラグイン自身の帰属行もMUST運ばなければなりません——呼び出しサイトが行うのと同じ`class_row`ルックアップを、同じ起点（`plugin:ActiveRecord::Base#save`）、同じ`taint:`、そして寄与するプラグインが解消しないときの同じ`plugin-attribution`原因とともに。`narrow:`を運ぶ行はスキップされます: ナローイングは呼び出しサイトで引数を読み、合成単位には引数がありません。これがないと、書き込みはすべての*呼び出しサイト*で帰属され、メソッドを名指す行の上では決して帰属されず、`AuthSource#save: ≤ io.db.read`——「saveはデータベースに書き込まない」——がRailsのレビュアーの読むものでした。これは上の規則がすでに作る単位を豊かにするのであって、新しい単位を作り**ません**。プロジェクトのすべてのモデルに対する`Klass#save`行こそ、まさにその規則が防ぐために存在するノイズだからです。
+#### エントリーポイントプリセット
 
-唯一の免除: クラス本体自身がそのセレクタを定義し、その本体が決して`super`に到達しないとき、そのセレクタについてはプラグインの主張が落とされます。そのような本体はフレームワークの実装を置き換えたのであり、`def save = false`は何も永続化しないと報告し続けなければなりません。免除はセレクタごとです——クラスがオーバーライドしなかった兄弟は主張を保ちます——そして`super`に到達*する*本体は主張を保ちます。上へ委譲するオーバーライドは、スーパークラスが何をするにせよ、依然としてそれを走らせるからです。`Effects::UnitScan#delegates_upward?`がそのビットであり、この免除が読む*唯一*のものです: 同じ`super`が寄与するエッジ（§`super`）は親が何をするかに答え、それはセレクタについてのフレームワークの主張がまだ成り立つかとは別の問いです。
+`effect_entry_points:`は`Effects::EntryPoints`に`effects.snapshot.reach:`プリセットを登録します（`Configuration`がシェイプを検証し、`Snapshot.expand_reach`が存在をチェック）。
 
-このenumには**`perform_later` → `perform`がありません**。それがADR-103 WD4の「帰属は時計ではなくコードに従う」の機械的な強制です。それに似た唯一のエッジ——`target: :perform_now, method: :perform_later`——は、プロジェクト自身の`queue_adapter = :inline`を読んだプラグインによってのみ出力され、そこではRailsは本当に呼び出し元のスタックでジョブを走らせます。
+### 設定による帰属（`effects.attribution:`）
 
-#### エントリーポイントのプリセット
+カタログと並んで`UnitScan`で参照されます（呼び出しを主張することは決してありません）: `Summary#declared_bundles`に`:attribution`バンドルを追加し、`plugin-attribution`汚染を追加します。実行ごとに1回構築され、`Collector.collect_for(path, attribution:)`経由で渡されます。
 
-`effect_entry_points:`は`effects.snapshot.reach:`のプリセットを名指し、`PluginFacts`がコンパイルされるとき`Effects::EntryPoints`に登録されます。プリセットはプラグインが名前を付け、プラグインは検証されている設定*から*ロードされるので、`Configuration`は`reach:`エントリーの**形**だけを検証します;`Snapshot.expand_reach`が存在チェックを行い、そこでraiseします。
+### チェックが実行される場所
 
-### 帰属: 宣言レーンの第2のプロデューサー
+`Runner::EffectEnvelopePass`は`#compute_run_diagnostics`の**外側**の`#run_analysis`で実行されます（ADR-103 WD12: 毎回の実行で再計算され、キーから`effects:`を除外する`analysis.run-diagnostics`には決して保存されません）。エンベロープが存在しないときはディスカバリテーブルをスキップし、`apply_severity_profile`の前に`CheckRules.filter_suppressed`経由でファイルごとにフィルタします。
 
-`effects.attribution:`は`Effects::UnitScan`で、カタログがルックアップされるのと同じ`(owner, selector)`上で参照されます——定数パスのレシーバーでは構文が名指す所有者、それ以外ではタイパーがレシーバーを射影したクラス。それはカタログの代わりではなく**隣で**走り、決して呼び出しを主張しません: カタログ化された行はRuby自身のサーフェスが証明することを述べ、帰属はRigorが決して読まなかった本体についてプロジェクトが主張することを述べ、両方である呼び出しは正直に両方と読めます。
-
-それが生成するのは、ソース`:attribution`の`Origin`の下の`Summary#declared_bundles`内のバンドルと、サイトでの`plugin-attribution`の汚染です。決して証明されたラベルではなく、決して解消された汚染ではありません（ADR-103 WD6）。2つの帰結が導かれ、どちらも荷重を支えます: 帰属のせいでエンベロープが発火することはありえず、唯一の色が帰属されたメソッドは「クリーン」ではなく「∅、そしておそらくそれ以上」と読めます。主張はそのあと伝播します。`declared`は上の不動点のレーンだからです: 帰属された呼び出しに到達するあらゆる呼び出し元がそれを運びます。
-
-テーブルは実行ごとに一度設定から構築され、収集ウィンドウに運ばれる（`Collector.collect_for(path, attribution:)`）ので、forkプールのワーカーは親とまったく同じ主張の下でスキャンします。それは`effects:`ダイジェストを通じてエフェクトのキャッシュ同一性に参加するので、テーブルを編集すると古いものの下で色付けされたサマリーを再利用するのではなく再収集します。
-
-### チェックが走る場所
-
-`Runner::EffectEnvelopePass`は`#run_analysis`内で、`#compute_run_diagnostics`の**外側**にあります——意図的にであり、他のプロジェクトレベルのストリームが座る`conforms_to_diagnostics`の隣ではありません。
-
-理由はキャッシュです。`assemble_run_diagnostics`の結果はADR-45の実行全体の診断スロットが保存するものであり、`effects:`ブロックはそのスロットの同一性から意図的に不在です（§キャッシュ）——それがプロジェクトがそのチェックを無効化せずに収集をオンにできるようにするものです。そのエントリーに書かれたエンベロープの発見は、したがってそれを生んだ設定より長生きします: `effects.check: false`に反転してもキーは動かず、ウォームなエントリーは発見を提供し続けます。実行が最終的に得たテーブル——ウォームでもコールドでも——の上でパスを走らせることがADR-103 WD12の「毎回再計算、決して保存しない」であり、それはまた、決して集約しないウォームパスも依然として出力することを意味します。
-
-パスは、プロジェクトが使うものに対して払うよう順序づけられています: まずエンベロープを読み、何もなければそこで止まり、エンベロープを宣言したプロジェクトだけが、メソッドキーをそのRubyの`def`へ写像するクロスファイル発見テーブル（`ensure_project_discovery`）を強制するか、`effect.liskov-widened`が読むスーパークラステーブルのために実行のコレクションをマージします。位置は`discovered_def_sources` / `discovered_singleton_def_sources`から来て、自身の`def`を持たない合成されたアクセサでは`discovered_class_sources`へフォールバックします。両方の契約——メソッドと自身の境界、オーバーライドと継承する境界——はその単一の解決に乗ります。
-
-発見はパスを離れる前に、そのファイルのコメントとプロジェクトの`disable:`リストとともに、ファイルごとに`CheckRules.filter_suppressed`を通るので、`def`行上の`# rigor:disable effect.envelope-exceeded`はファイルごとのルールに対するのとまったく同じに振る舞います。下流のすべて——重大度の解決、ベースライン、`--format json`——が適用されます。診断が`apply_severity_profile`の前に通常のストリームに加わるからです。
-
-## スナップショット文書
-
-コミットされたエフェクトスナップショットが主たる検証モードです（[ADR-103](../../adr/103-effect-labels/) WD7）。そのラベル言語は[`effect-labels.md`](../../type-specification/effect-labels/)で規範的です;そのファイル契約はここにあります。
+## スナップショットドキュメント
 
 ### レイアウト
 
-ファイルは**JSON互換のYAML部分集合**で書かれます——文字列キー、JSONスカラー、フローシーケンス、アンカーなし、タグなし、タイムスタンプなし——ので、その`YAML.safe_load`は`JSON`を通じて変わらずラウンドトリップし、兄弟の実装はYAMLリゾルバーなしにそれを読みます。`YAML.dump`ではなく手書きのライターで描画されるのはまさに、その保証、先頭のコメント、キーの順序がすべて契約の一部だからです。
+**JSON互換YAMLサブセット**で手書きされます（文字列キー、JSONスカラー、フローシーケンス、アンカー／タグ／タイムスタンプなし）。行ごとのフィールド: `effects:`（証明済み）、`declared:`（残存`≤`レーン）、`exhaustive:`（`true`のときは省略）、`unresolved:`（スキーマ2では汚染原因の**件数**、#434。スキーマ1の原因配列も長さとしてロード）。
 
-```yaml
-# .rigor-effects.yml — generated by `rigor effects update`. Commit it; review its diff.
-schema: 1
-rigor: "0.3.3"
-vocabulary: 1
-config_digest: "9ec82bfc…"
-methods:
-  "PaymentGateway#charge":
-    effects: ["io.network.http", "telemetry"]
-  "Reports::Nightly#perform":
-    effects: ["io.db.read"]
-    exhaustive: false
-    unresolved: 1
-reach:
-  "OrdersController#create":
-    effects: ["io.db.read", "io.network.http", "job.enqueue"]
-```
-
-行ごとに: `effects:`は証明レーン、`declared:`は`≤`レーン、`exhaustive:`はビット、`unresolved:`は偽である`exhaustive:`の背後に**いくつの**汚染原因が座っているか。両方のラベルレーンは**そのテーブルの**読みで読まれます——`methods:`は直接の宣言集合を、`reach:`は推移的なものを記録します——そして描画規則は行自身の`effects:`がすでに認める宣言ラベルを落とします。読み手が既定にできるフィールドは省略されます——空のとき`declared:`、真のとき`exhaustive:`、何も言うことがないとき`unresolved:`。
-
-`unresolved:`は**カウント**であり、それが汚染原因そのものであることをやめたのはスキーマ2です（#434）。原因は呼び出し名ではなく`cause`または`cause(detail)`として描画されます——コレクターは原因を保持し、詳細を持つ原因については詳細がすでに呼び出し名です（`unresolved-self-call(save!)`）——しかし記録はそれらの置き場所として間違っています: redmineでは、それらはファイルの326,964バイトのうち144,572バイトを占め、行は最大821文字に達し、無関係な呼び出しが動くたびに揺れました。この文書はすでに由来について同じ議論をしています（「それらでキー付けされた記録はあらゆるリファクタリングで揺れる」）;原因も同じ種類のものです。レビュアーがラチェットをかける対象は、行が網羅的でないという安定したファクトと、どれだけそうでないかであり、それがカウントです;`rigor effects explain`は要求に応じて生きたテーブルに対して原因を名指し、`exhaustive → not`のドリフト行についても名指します。redmineの記録をスキーマ2で再生成すると326,964バイトから197,968バイトになりました。
-
-スキーマ1の記録は依然として**ロードできます**: その原因リストはその長さとして読まれるので、比較が報告する唯一の違いは`schema:`フィールドそのもの——1回の再生成イベントであり、それが移行です。
-
-### 直接とリーチ
+### 直接と到達範囲
 
 | テーブル | サマリー | メンバーシップ |
 | --- | --- | --- |
-| `methods:` | **直接**——単位自身の本体、ブロックリテラル、カタログ化された / 帰属された呼び出し先;決してプロジェクトの呼び出し先ではなく、それはエッジ | 実行が収集したすべての単位 |
-| `reach:` | **推移的**——伝播器が計算したクロージャ、両方のラベルレーンで | `effects.snapshot.reach:`にマッチするファイルで定義されたすべての単位 |
-
-直接は差分を帰属可能に保つものです: エントリーが動くのは、自身の行、カタログ、または帰属が動いたときだけです。リーチは葉の変更がファンアウト*するべき*場所であり、ファンアウトが情報です。
-
-`reach:`エントリーはファイルglob——パスまたはglob文字を運ぶもの、`File::FNM_PATHNAME`付きの`File.fnmatch?`を通じてプロジェクト相対でマッチ、`unused --entry-point`の意味論——か、`Rigor::Effects::EntryPoints`に登録されたプリセットの素の名前です。プリセットはフレームワークをモデル化するプラグインが寄与します;**このスライスでは1つも出荷されず**、未知の名前は黙って何にもマッチしないglobではなくtier-2の設定エラーです。エントリーポイントのglobは*ファイル*を選択するので、そこに書かれたすべての単位がエントリーポイントです。
+| `methods:` | **直接**（本体、ブロックリテラル、カタログ済み／帰属済み呼び出し先） | 収集されたすべての単位 |
+| `reach:` | **推移的**閉包 | `effects.snapshot.reach:`グロブ（`File::FNM_PATHNAME`）または登録済み`EntryPoints`プリセットに一致するファイル内の単位 |
 
 ### 省略
 
-`--full`はすべてを記録します。それ以外では行は次のとき省略されます
+`--full`はすべての行を書き出します。それ以外の場合、行は次のときに省略されます: (1) `trivial?`（網羅的、空の証明済み、空のレンダリング済み宣言）、（2）汚染のみ（どちらのレーンにもラベルなし）、または（3）すべての直接起点が合成されたデフォルト（`construct:attr-writer`）。
 
-- そのサマリーが網羅的で、証明済み集合が空——`%a{pure}`の読み——であり、その宣言レーンが描画規則の後に空で生き残るとき（`methods:`では`Summary#trivial?`、`reach:`では`EffectTable::Entry#trivial?`）。生き残る`≤`境界は行を非自明にします: `≤ io.db`はレビュアーが差分を読む理由であり、行を省略することはそうでないと主張するメソッドについて「クリーン」と言うことになります;または
-- **汚染のみ**であるとき: どちらのレーンにもラベルを運ばないので、行は`exhaustive: false`とその`unresolved:`原因以外何も言いません。それは`rigor effects`と`rigor effects explain`が生きたグラフに対して答える問いであり、レビュアーがコミットされた記録に対してラチェットするファクトではなく、Railsアプリケーションではテーブルの過半数です（決定時点でredmineの3,581の`methods:`行のうち2,021——660KBから296KBへ）。網羅性の遷移は、ラベルまたは宣言された境界を運ぶすべての行について可視のままです;ラベルがすべて消えたものは`exhaustive-lost`イベントではなく削除されたシンボルとして読まれ、依然としてゲートします。後でラベルを証明するメソッドは追加されたシンボルとして到来します;または
-- その直接サマリーが**合成された既定**であるとき: すべての起点が合成されたアクセサ構文（今日は`construct:attr-writer`;`Struct` / `Data`のアクセサは発見がそれらを合成するとき加わる）。そのような行は`attr_accessor`の行を言い直します。手書きの`def name=`は行を保ちます。その起点は合成された構文ではないからです。
+### ヘッダーと決定論
 
-ファイルは興味深いものを列挙するので、不純に*なる*メソッドは追加されたキーとして到来します。
-
-### ヘッダーと決定性
-
-ヘッダーは`schema`（この文書の形）、`rigor`（`Rigor::VERSION`）、`vocabulary`（`Registry#vocabulary_version`）、`config_digest`——正規化された`effects:`ブロックのSHA-256、あらゆる深さでキーをソートしJSONとして描画したもので、ダイジェストはブロックが書かれた順序に依存しない——を運びます。`effects.lsp`は除外されます：これはエディタが収集するかどうかを決めるものであり（`docs/internal-spec/language-server.md` §「Effects in the editor」）、サマリーの意味を変えるものではないため、切り替えてもヘッダーもキャッシュ同一性も動きません。4つのいずれかの不一致は**再生成イベント**です: 記録は異なる規則の下で書かれ、2つの側は比較可能ではありません。
-
-出力は構成上決定的です: キーとラベルはソートされ、タイムスタンプはなく、すべての描画はソートされた`EffectTable`から導出されます。1つのツリー上の2回の`update`と、逐次実行に対するプールされた実行は、バイト同一です。
+ヘッダーは`schema`、`rigor`、`vocabulary`、および`config_digest`（`effects.lsp`を除く正規化された`effects:`ブロックのSHA-256）を運びます。ヘッダーの不一致はすべて**再生成イベント**となります。出力はソートされ、実行間およびプール対逐次で決定論的です。
 
 ### 判定
 
-記録は**未解消**です。`effects.tolerated:`とゲートは`Effects::SnapshotDiff`で適用され、書き込み中には決して適用されないので、`update --no-tolerated-effects`と`update`は同じバイト列を書き、ポリシーの変更は記録ではなく設定の差分になります。
+`Effects::SnapshotDiff`は`effects.tolerated:`を適用してゲートします:
 
-イベントカテゴリー、シンボルとテーブルごと: `label-added` / `label-removed`・`declared-added` / `declared-removed`・`materialised`（宣言ラベルが証明済みになった——1つのイベントで、決して削除と追加ではない）・`exhaustive-lost` / `exhaustive-gained`・`symbol-added` / `symbol-removed`、加えて`regeneration`と`missing-snapshot`。現在側が非網羅的である削除は**ヘッジされます**: 「おそらくそれ以上」は不在を証明できません。何も運ばないシンボルはイベントを生みません（`--full`の下でのみ存在します）が、依然としてフッターで数えられるので、リネームは1つの追加と1つの削除として釣り合います。
+- **イベント:** `label-added`/`removed`、`declared-added`/`removed`、`materialised`（宣言 → 証明）、`exhaustive-lost`/`gained`、`symbol-added`/`removed`、`regeneration`、`missing-snapshot`。非網羅的な現在側の削除はヘッジされます。
+- **ゲート:** `symmetric`（デフォルト）は任意のイベントで失敗し、`additions`は`symbol-added`、`label-added`、`declared-added`、`exhaustive-lost`、`regeneration`、`missing-snapshot`で失敗します。許容イベント（`undischarged_index`が存在する場合、追加については起点ごと）は`--strict-tolerated`でない限り通過します。`--no-tolerated-effects`は許容を無効にします。
+- **`rigor effects explain`:** `EffectTable::Entry#edges`上の`Rigor::Effects::PathFinder`最短パスBFS。
 
-ゲートはそれらのカテゴリーを読みます。`symmetric`（既定）はあらゆるイベントで失敗します;`additions`は`symbol-added`・`label-added`・`declared-added`・`exhaustive-lost`・`regeneration`・`missing-snapshot`でのみ失敗します——最後の2つは両方のゲートの下で、比較不能な記録はラチェットする対象ではないからです。イベントは、ポリシーがそれが運ぶあらゆるラベルを解消するとき**許容されます**（シンボルイベントはそのシンボルの全集合を運びます）;許容されたイベントは自身の見出しの下で報告され、`--strict-tolerated`でない限りゲートしません。`--no-tolerated-effects`はリストが空であるかのように判定します。ラベルを運ばないイベント——網羅性の遷移、再生成——は決して許容されえません。追加は呼び出し元が現在側の未解消インデックスを供給するとき起点ごとに判定されます（§ポリシーによる解消）;それ以外はすべてラベルで判定されます。
+### ドリフト行上の位置
 
-`rigor effects explain`は同じグラフからリーチの半分に答えます: `EffectTable::Entry#edges`上の幅優先走査で、その*直接*サマリーがラベルを証明する最初のメソッドまで行き、そのメソッドの起点で終わります（`Rigor::Effects::PathFinder`）。最短なので、レビュアーは利用可能な最も締まった説明を得ます。`methods:`の変化には経路がありません——ラベルは単位自身の本体から来た——ので、それを説明するのは起点自体です。
+ファイルは`Runner#effect_sources`から来ます。行はドリフトファイル上でのみ`Effects::DefinitionLines`経由で遅延パースされます（`--format json`は`sources: [{path, line}]`を出力）。合成アクセサ、特定不能な定数ネスト、パース不能ファイル、`symbol-removed`行では行が省略されます。
 
-スナップショットコマンドはレポートが走らせるのと同じ解析を走らせ、どちらも診断を出さず`rigor check`のストリームに入りません。
+## 障害分離
 
-### ドリフト行の位置
-
-シンボルを名指すすべての行は、そのシンボルがどこで定義されているかも名指します: `Change#init_path  + io.files.write  (app/models/change.rb:41)`——1つの丸括弧が位置を運び、そして（両方のテーブルをプールする`tolerated:`の下では）そのイベント自身のテーブルも運びます。`--format json`のイベントは同じものを`{path, line}`の`sources`配列として運びます。プルリクエストに注釈を付けるボットこそが、位置を最も活用でき、かつ自力で位置を見つける能力が最も乏しい消費者だからです。
-
-2つの半分は別々の場所から来ており、それがこの設計のすべてです。**ファイル**は`Runner#effect_sources`であり、キャッシュされたサマリーのエントリーに相乗りするのでコストはゼロです。**行**はこれらのコマンドが保持するどの値の中にもありません: `EnvelopeCheck::Positions`が読む`def`の位置のテーブルは、プロジェクトのすべてのファイルのPrismのパース1回によって構築されますが、それこそ[ADR-104](../../adr/104-effects-boot-slim-probe/)がこのパスから取り除いたものです——ウォームな`rigor effects check`が速いのは、プロジェクトをパースしない*からこそ*です。そこで`Effects::DefinitionLines`はドリフト自身のファイルだけをパースし、印字される行がそのファイルについて初めて尋ねたときにそのファイルをインデックスします: 新鮮なレポートは何もパースせず、コストはプロジェクトではなくドリフトに比例します。それは[#479](https://github.com/rigortype/rigor/pull/479)の`DeferredPositions`の形を1つ上の層で行うものであり、1つ上の層でそれができるのは、呼び出し元がすでにファイルを知っているからです。
-
-提供された実行と解析する実行が同じ行を名指すのは、提供されたテーブルがそもそも信頼される理由と同じです: エントリーはその依存関係ファイルのダイジェストに対して検証されるので、記録された実行以降に動いたソースファイルは、古い位置ではなく辞退になります。
-
-意図的に欠けている答えが3つあり、そのそれぞれは行をでっち上げるのではなくファイルを保ちます: Rubyの`def`を持たないメソッド（合成されたアクセサ——`Positions`がクラス自身のソースへフォールバックするときに行うのと同じ劣化）、エンジン不要のパスが持たない解決なしにはファイルの定数のネストが綴れないキー、そしてパースできないファイル。**`symbol-removed`の行は位置をまったく運ばず**、運べません: `effect_sources`は現在の実行のものであり、実行がもはや見ていないメソッドは、その実行が定義したものでは決してないからです。位置をドキュメントへ記録すればその1行には答えられますが、記録をコードがどこに座っているかの関数にしてしまう代償を払います——[§起点](#起点)が記録をその性質から自由に保っているのであり、[#434](https://github.com/rigortype/rigor/issues/434)がファイルを39%縮めて守ったのもその性質です。
-
-## 失敗の隔離
-
-コレクターと伝播器は3つのレベルでフェイルソフトであり、そのどれもチェックを変えたり失敗させたりしてはなりません:
-
-| レベル | 例外時 |
+| レベル | 例外発生時 |
 | --- | --- |
-| 1つの単位のスキャン | そのメソッドは`collector-error`とともに非網羅的として記録される;その兄弟は影響を受けない |
-| 1つのファイルのスキャン | ファイルは`failed?`とマークされた空のコレクションを寄与する;他のファイルは影響を受けない |
+| 単位スキャン | 単位は`collector-error`付きで非網羅的として記録。兄弟単位には影響なし |
+| ファイルスキャン | ファイルは`failed?`マーク付きの空コレクションを寄与。他ファイルには影響なし |
 | 伝播 | テーブルは空 |
 
-## キャッシュ
+## キャッシング
 
-1つのキャッシュ、2つの同一性、1つの追加スロット（ADR-103 WD13）。第2のストアはありません: 両方の既存ストアはすでに解決済み設定全体をダイジェストしているので、`effects:`を追加するプロジェクトは何も無効化しません——ブロックは`Configuration#to_h`から意図的に**不在**であり、その不在こそが2つの同一性を、片づけるべき冗長性ではなく独立したものにするのです。
+1つのキャッシュ、2つの独立した同一性（`effects:`は`Configuration#to_h`に不在、ADR-103 WD13）:
 
-**診断の同一性**は通常のものです。収集は観測的なので、収集オンで計算された診断エントリーはオフの実行に有効であり、その逆も同様で、この節の何もそのエントリーを無効化・書き換え・再形成してはなりません。
-
-**エフェクトの同一性**は診断の同一性に、解析されたバイトを1つも動かさずにサマリーが*意味する*ものを変える5つの入力を加えたものです: **サマリースキーマバージョン**（リテラルコンポーネント、現在は`schema:5`。`FileCollection`が永続化するものにフィールドが追加されたとき、またはエッジ解決自体が動いたときにバンプされます ── `Summary#unclaimed?`が存在する前に書き込まれたエントリーはビットfalseで復元され、これは出力が決して推測してはならない方向であり、§ 伝播の`new`ルールの前に書き込まれたエントリーは古いルールの下で解決されたクロージャを提供するため、そのようなエントリーは慎重に読み取るのではなくまったく提供されてはなりません）、語彙バージョン（`Registry#vocabulary_version`）、カタログの同一性（`Catalog#identity`——そのスキーマと`data/effects/core.yml`の内容ダイジェスト）、`effects:`ブロックのダイジェスト、そして**プラグインファクトのダイジェスト**（`PluginFacts#digest`——コンパイルされたすべてのラベル・帰属・エッジ・プリセットとそれを寄与したプラグイン、#387;`perform_later`を再色付けするプラグインのアップグレードは、ソースが決して動かなかったサマリーを再色付けする）。`Rigor::Effects::Identity`がそれを計算する唯一の場所で、同じ入力の2つの綴りで: `.digest`（16進文字列、自身のディスクリプタを持たないストア向け）と`.descriptor`（実行のキーディスクリプタに、そのダイジェストを運ぶ1つの`configs:`エントリーを合成したもの）。`Snapshot.config_digest`——スナップショットヘッダーの`config_digest`——は同じメソッドなので、コミットされた記録とキャッシュキーはどの`effects:`ブロックがそれを生んだかについて決して食い違えません。
-
-永続化の単位は**ファイルごとの`FileCollection`**です——ファイルごとの再利用が健全でありうるのはその単位に対してであり、ADR-46のインクリメンタルスナップショットが運んでMAYよいのもそれだけです: 再チェックは部分的なクロージャを再収集するので、保存されたテーブルはそれに応えられません。実行全体のキャッシュは**伝播されたテーブル**を追加で永続化します。その無効化がすでに、保存されたクロージャの必要とするものそのものだからです——実行後の依存関係ディスクリプタを通じて解析されたすべてのファイル、エフェクトの同一性を通じてすべての意味の入力——だからウォームヒットはマージも不動点もどちらも再走しません。空でないサマリーの上に保存された空のテーブルは、1回の実行のフェイルソフトな伝播失敗をすべてのウォームヒットへ凍結してしまうので、ライターはその隅ではテーブルを保存せず、ヒットは代わりにコレクションから不動点を再走します。
-
-実行全体のキャッシュは、**1つのキーディスクリプタと1つの依存関係ディスクリプタの下で2つのエントリー**を使います（#482）。ウォームな実行が読むものと、ウォームな実行が保存するものは別の集合だからです。サマリーのエントリーはテーブル・ユニットのソース・マージされた書かれたとおりのスーパークラステーブルを運びます——ウォームな消費者が求めるすべてです;コレクションのエントリーは、インクリメンタルな再チェックとフェイルソフトな再伝播だけが必要とするファイルごとの形を運びます。両者を分けることが、モノレポでは4.8MBになるblobをウォームな実行にスキップさせるものであり、コレクションは`Runner#effect_collections_by_path`によって強制される**ローダー**の背後で到達可能なままなので、この分割が予期していなかった消費者は、空のテーブルを読むのではなくそれをロードします。サマリーは最後に書かれます: 2つの間で中断された実行が残すのは、サマリーがミスすれば単に再収集されるコレクションであって、コレクションが不在のサマリーでは決してありません。
-
-3つのスロットがそれを運びます:
+- **診断の同一性:**標準キー。収集のオフ／オンは交換可能。
+- **エフェクトの同一性（`Rigor::Effects::Identity.digest` / `.descriptor`）:**診断の同一性 + `schema:5` + `Registry#vocabulary_version` + `Catalog#identity` + `effects:`ダイジェスト（`Snapshot.config_digest`）+ `PluginFacts#digest`。
 
 | ストア | スロット | キー |
 | --- | --- | --- |
-| ADR-45の実行全体キャッシュ | プロデューサー`analysis.run-effects-table`——ウォームな実行が提供元とするテーブル・ソース・祖先関係 | `Effects::Identity.descriptor`——`analysis.run-diagnostics`のキーディスクリプタにエフェクトのエントリーを加えたもの |
-| ADR-45の実行全体キャッシュ | プロデューサー`analysis.run-effects`——ファイルごとのコレクション、遅延で読まれる | 同じディスクリプタ |
-| ADR-46のインクリメンタルスナップショット | `Payload#effect_collections` + `Payload#effects_identity`（`SCHEMA` 12） | スナップショット自身のグローバルフィンガープリント、そして復元時に比較される同一性 |
+| ADR-45実行全体キャッシュ | `analysis.run-effects-table`（伝播済みテーブル、ソース、スーパークラス。フェイルソフトで空のときは省略） | `Effects::Identity.descriptor` |
+| ADR-45実行全体キャッシュ | `analysis.run-effects`（ファイルごとの`FileCollection`、`Runner#effect_collections_by_path`経由で遅延） | `Effects::Identity.descriptor` |
+| ADR-46インクリメンタルスナップショット | `Payload#effect_collections` + `Payload#effects_identity`（`SCHEMA` 12） | グローバルフィンガープリント、次に同一性チェック |
 
-収集**オン**の実行はもはや実行全体の結果キャッシュから除外されません。まずエフェクトのスロット群を参照します。それらが作業を強制しうるものだからであり、コストの順に参照します: サマリーのエントリーはそのまま提供します;その不在はまだミスではありません。フェイルソフトした実行と分割以前のエントリーはどちらもコレクションをそのまま残すので、2つ目のレーンがそれらを採用してその上で不動点を再走します;どちらも答えないときに限って実行は再解析し（収集は観測的なので、収集する唯一の方法は解析すること）両方を書きます。いずれにせよ診断スロットは自分で決めます——診断エントリーがウォームなエフェクトのミスはウォームな診断を提供し、2つのエフェクトのエントリーはどちらも同じ実行後の依存関係ディスクリプタに対して検証するので、診断を無効化するまさにそのファイル集合がサマリーを無効化します。
+### ブートスリムプローブとインクリメンタル再チェック
 
-エフェクトスロットが欠落している、異なる同一性である、または破損しているエントリーは、**エフェクト消費者に対してのみ**ミスです。収集**オフ**の実行はスロットを決して読みも書きもしません: `rigor check`はバイト同一で、そのキャッシュキーは不変で、ADR-87のブートスリムプローブは依然としてエンジンをロードせずに`analysis.run-diagnostics`からそれを提供します。
-
-### ブートスリムプローブと2つの帯域外パス
-
-エンベロープの判定は毎回の実行で再計算され、決して保存されません（§*チェックが走る場所*）。したがって`analysis.run-diagnostics`は、まさにそれを運ば**ない**スロットです。`rigor check`のADR-87 WD4プローブは、エンジン——それを追記したはずのコード——をロードせずにそのスロットを提供します——そのため最初の3リリースの間、プロジェクトが獲得しうるすべての`effect.envelope-exceeded`を、すべてのウォームな実行で、そしてウォームな実行でだけ、落としていました（issue #428）。沈黙は成功と読まれ、マニュアルが推奨するCIセットアップ——ビルド間で`.rigor/cache`をキャッシュする——は、まさに最初のビルドの後チェックが決して走らない構成でした。
-
-スロットを提供するプローブはスロットが省くものについて責任を負います。`effect.envelope-exceeded`、`effect.liskov-widened`、および`effect.unknown-label`は伝播されたテーブルとクロスファイル発見テーブルを読みます；エンジンフリーの何もそれらを再計算できず、それらなしでスロットを提供することが上記の偽陰性であるため、プローブはそれを獲得しうるプロジェクトに対して実行全体を**辞退**します。（v0.5.0までは2つ目の帯域外パスである廃止された`effect.annotations-unchecked`がglobと正規表現であり、プローブはそれを再現していました。）
-
-辞退は**宣言**から測られます——4つの`effects:`ポリシーリストと、シグネチャツリーがそもそも`ANNOTATION_HINT`のマッチを運ぶかどうか——それらが何と判定するであろうかからは決して測られません。判定こそ、プローブが到達できないものだからです。過剰な辞退が失わせるのは、フルパスが依然として2つのウォームスロットから提供する実行のための高速レーンであり——redmine（347ファイル、1つの`app/helpers/**/*.rb`スタンザ、343件の発見）での計測では、ウォームな実行はコールドの8秒に対して0.25秒→0.93秒になる——過少な辞退がバグです。`effects:`がオンでどこにも宣言のないプロジェクトは高速パスを変わらず保ち、それは[#409](https://github.com/rigortype/rigor/issues/409)の既定オン反転が着地する形でもあります。残余の再現は代わりにすべてのヒットでシグネチャの歩きのコストがかかります: 200の`.rbs`ファイルでは計測不能、2,000で約40ミリ秒です。
-
-したがって`rigor effects`とスナップショットの動詞は`rigor check`が通るのと同じキャッシュを通ります: 設定された`effects:`ブロックの下での`rigor check`の後、同じジョブ内の`rigor effects check`はウォームヒットであり、決して再収集しません。
-
-これらのサーフェスは自前のプローブを持ち（ADR-104、`Analysis::EffectsCacheProbe`）、それは1つ外側の問いにおける同じ形です: レポートとスナップショットの動詞はサマリーのエントリーを直接読み、エンジンをまったくロードしません。エンジン不要のキーを可能にしているのは、エフェクトの同一性がエンジンの生成しないものの純粋関数であることです——ADR-87のプローブがすでに計算している診断のキーディスクリプタ、出荷される語彙とカタログ、`effects:`ブロック、そして`PluginFacts#digest`です。後者はプロジェクトのスーパークラステーブルがオブジェクトへ代入されるより前に、プラグインのクラスレベルの宣言から計算されるので、発見のテーブルを持たない実行も持つ実行と同じ値をダイジェストします。したがって`#prepare`は走りません: プラグインの寄与はローダーが走らせる`init`によって固定され、`#prepare`はルートをパースしワーカーツリーを歩く側の半分だからです。
-
-これらのサーフェスが提供してMAYよいものは、上記の2つの帯域外パスが例示するのと同じ規則によって境界づけられます: **プローブがサーフェスを提供してMAYよいのは、そのサーフェスが与えうるすべての答えが、保存された値と宣言だけから再現可能であるときに限る**。レポートが資格を満たすのは、テーブルとソースだけを読み他に何も読まないからであり——解析する実行が併せて計算するエンベロープの診断は、レポートには捨てられます——スナップショットの動詞が資格を満たすのは、`Snapshot.build`がちょうどテーブルとソースと語彙を取り、`explain`のエッジのパスがすでに保存されたテーブルの中にあるからです。生きた解析状態から計算されるエフェクトの答えを追加することは、同じコミットでサマリーのエントリーへフィールドを追加するか、プローブへ辞退を追加することを意味します;スペックは、約90件をロードする解析側のコントロールに対して、提供された実行では`$LOADED_FEATURES`がエンジンのエントリーを1つも運ばないことをアサートしてそれを固定します。
-
-`--incremental`スナップショットの`effects_identity`は意図的に**プラグインを見ません**（`IncrementalSession#current_effects_identity`は`plugin_facts:`を省略します）。復元時、すなわちプラグインがロードされる前に比較されるためであり、プラグインを見るダイジェストは見ないものと決してマッチしないからです。プラグインの寄与はプラグインのロード後に別途ゲートされます。スナップショットは`effect_plugin_digest`（そのコレクションを収集した実行の`PluginFacts#digest`）も保持します。再チェックは実行が終わるとそのダイジェストを自身のランナーのものと比較します。それらが異なるか、保存されたものが不明であり、かつ再チェックが何らかのコレクションを提供した場合、再チェックはその答えを破棄してベースラインを取り直します（`IncrementalSession#rebaseline_recheck`、`--incremental`はこれをコールドとして報告します）。このゲートが重要なのは、プラグインがファイルの収集時にその帰属（attribution）とエッジをファイルのコレクションへ刻印し、その寄与がどのファイルダイジェストも覆わないプロジェクト状態に従いうるためです: rigor-activejobの`perform_later`エッジは`config.active_job.queue_adapter`に従います。Language Serverのインプロセスセッションも毎回の再チェックで同じ比較を実行します。`PluginFacts#digest`を動かさずに寄与が動くプラグインはこのゲートの外にあります;ダイジェストはプラグインが引き渡すあらゆる帰属、エッジ、ラベル、エントリーポイント、宣言された継承関係を覆います。
-
-ADR-46の再チェックは変更されたクロージャだけを再収集し、他のあらゆるファイルのコレクションをスナップショットから提供します;不動点はマージされた全体の上で走るので、葉の編集は再チェックが決して開かなかったファイル内の呼び出し元のリーチを動かします。`effects_identity`がこの実行のものと異なる復元されたスナップショット——語彙のバンプ、再監査されたカタログ行、`effects:`の編集、または収集オフで書かれたスナップショット——は再利用を辞退してフルベースラインを取ります: 再チェックはクロージャだけを再収集するので、部分的な再収集はプロジェクト全体の不動点へ閉じられませんでした。それが「エフェクトのミスはエフェクトを再計算する」のインクリメンタルの綴りであり、収集オフの実行によって払われることは決してありません。再チェック自身のランナーも同じマージされた全体の上でグラフを閉じます: セッションはクロージャ外のファイルについて提供するコレクションをランナーへ渡し（`Runner`の`served_effect_collections:`、`served_per_file_diagnostics:`のエフェクト版）、`--verify-incremental`のサブセット実行も同様にするため、再チェックが走らせるエンベロープパスはプロジェクト全体を判定します。[#1898](https://github.com/rigortype/rigor/issues/1898)より前はクロージャのコレクションだけを判定していたため、宣言しているファイルを外した再チェック——まったく変更がない場合や無関係な編集——は、ベースラインが報告した`effect.envelope-exceeded`行を落としていました。
-
-型付け消費者（WD9）は、解析キャッシュキー内のそのidを持つ`BleedingEdge`風のフィーチャーとして同一性をフォークします。収集がオンであることはそれを決してフォークしてはなりません。
+- **ADR-87 `rigor check`プローブ:**シグネチャツリー内の`effects:`ポリシーリストまたは`ANNOTATION_HINT`一致が`effect.envelope-exceeded`、`effect.liskov-widened`、または`effect.unknown-label`を生成しうる場合は常に実行全体を辞退します（#428）。
+- **ADR-104 `Analysis::EffectsCacheProbe`:** `rigor effects`およびスナップショット動詞はエンジンをロードせずに`analysis.run-effects-table`から直接提供します（`PluginFacts#digest`は`#prepare`の前に計算可能）。
+- **`--incremental`:** `effects_identity`はプラグインを認識しません（`IncrementalSession#current_effects_identity`）。`effect_plugin_digest`はプラグインロード後にチェックされ、不一致時は`rebaseline_recheck`をトリガーします。再チェックは不動点と`EffectEnvelopePass`がプロジェクト全体を判定するよう`served_effect_collections:`を`Runner`に渡します（#1898）。
+- **`BleedingEdge`機能:**解析キャッシュキー内の自身のIDでエフェクトの同一性をフォークします。
 
 ## 並列性
 
-収集する実行は、`fork`が利用可能なときforkバックエンドに固定されます。`record_dependencies`の実行と同じ理由です: forkパスだけがワーカーごとのサイドテーブルをマーシャルして戻し、Ractorのメッセージはサイドテーブルのチャネルを運びません。`fork`なしでは逐次に劣化し、ランナー自身の`analyze_file`を通じて正しく収集します。
+収集を行う実行は、利用可能な場合は`fork`バックエンドに固定され（`FileCollection`サイドテーブルを診断とともにマーシャリングして戻す）、そうでない場合は逐次`analyze_file`にフォールバックします。

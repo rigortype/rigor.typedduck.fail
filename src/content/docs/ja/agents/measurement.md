@@ -3,9 +3,9 @@ title: "Rigorの測定"
 description: "rigortype/rigor docs/agents/measurement.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/agents/measurement.md"
 sourcePath: "docs/agents/measurement.md"
-sourceSha: "7cb7656223c4e40c8e74c13b35724ef40e2515cc628588f727a23e8b76e66b19"
-sourceCommit: "ff2a2a12a21d9ff5e9f1c319ef8d217582cd5c82"
-sourceDate: "2026-12-22T16:15:37+09:00"
+sourceSha: "2ba9dc19a7ab7d215d38567a990c2d174aebf18c3440254bb84dc4bd8612ba29"
+sourceCommit: "0956dfc9b5afc57c839a1dbdbc6346b4f5fe16ed"
+sourceDate: "2026-12-23T02:04:38+09:00"
 translationStatus: "translated"
 sidebar:
   order: 9050
@@ -142,7 +142,7 @@ Rubyに真実を尋ねるハーネスは、各行のプログラムをCRuby（�
 - **クォートされていないヒアドキュメントはスクリプト内のすべてのバッククォートスパンをコマンドとして実行する**ため、文字列にMarkdownコードを保持するPythonやRubyの編集は実行前に破壊されます。クォートし（`<<'EOF'`）、値は環境変数経由で渡してください。
 - **`timeout N`は`--command`の内部でコマンドをラップしなければなりません**；`nix develop`自体をラップすると、シェルセットアップがバジェットを消費してしまいます。
 - **読み取り専用のプローブとして`mise`を決して実行しないでください**（`mise ls`、`where`、`current`）。メンテナーのマシン上では、いかなるmiseコマンドもグローバル設定から置き換えられたツールバージョンを自動プルーニングする可能性があります；代わりにmiseのファイルとインストールディレクトリを読むか、使い捨ての`MISE_DATA_DIR`と`MISE_CONFIG_DIR`を使用してください。miseに触れる可能性のあるレーンまたはレビュアーのブリーフにはその旨が記載されます。
-- Flake内部では`sed`はGNU sedです：[`parallel-lanes.md`](../parallel-lanes/) § "Mutation table"。
+- Flake内部では`sed`はGNU sedです（[`parallel-lanes.md`](../parallel-lanes/)を参照）。
 
 `gh`の罠は[`contribution-flow.md`](../contribution-flow/) § "GitHub and git traps"にあります。
 

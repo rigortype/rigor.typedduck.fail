@@ -3,29 +3,27 @@ title: "キャッシュレイヤー — `Rigor::Cache`"
 description: "rigortype/rigor docs/internal-spec/cache.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/internal-spec/cache.md"
 sourcePath: "docs/internal-spec/cache.md"
-sourceSha: "73ac8199fd0ffd1fab958aba192786cfc5821ddc43826b166be6347dbb9a2c81"
-sourceCommit: "ff2a2a12a21d9ff5e9f1c319ef8d217582cd5c82"
-sourceDate: "2026-12-22T14:09:27+09:00"
+sourceSha: "467fe738d4126a89e692a64f7bb48c83ea5b8b5cb0ef551b64d11dcb87ac6e2c"
+sourceCommit: "0956dfc9b5afc57c839a1dbdbc6346b4f5fe16ed"
+sourceDate: "2026-12-23T01:31:26+09:00"
 translationStatus: "translated"
 sidebar:
   order: 3050
 ---
 
-ステータス: **安定（v0.0.8で導入;現行ディスクリプタスキーマv8）**。このドキュメントはキャッシュレイヤーの公開リード形を追跡します。以下のスライス（slice）はすべて着地し、v0.1.x全体で安定しています;ディスクリプタの`SCHEMA_VERSION`はADR-10のgemバージョンごとの`dependencies`スロットのために`2`へ、`RbsLoader.build_env_for`が欠落した`signature_paths:`名前空間を合成し始めたときに`3`へ（古いRigorによってmarshalされたRBS環境——それらのシグネチャを不活性なまま残してしまう——は再構築されます）、[ADR-60](../../adr/60-pre-freeze-plugin-contract-consolidation/) WD3がレコードアンドバリデートのプラグインプロデューサーキャッシュ向けに`globs`スロット（`GlobEntry`）を追加したときに`4`へ、そして[ADR-87](../../adr/87-null-build-floor/) WD1が`:stat` `FileEntry` comparator（statしてからダイジェストの検証）を追加したときに`5`へ、そして`append_stub_declarations`が、参照型スタブそれぞれに必要な宣言の種別を出力し、各宣言を個別に検証し始めたときに`6`へ引き上げられました（古いRigorによってキャッシュされた環境 —— ぶら下がった`interface`や型エイリアスの参照に当たるとスタブのバッチ全体を捨てていた —— は再構築されます）。v0.0.8の5つのスライスがすべて着地しました。`Rigor::Cache::Descriptor`（スライス1 —— すべてのキャッシュ済み値が付随する基板）、`Rigor::Cache::Store`（スライス2 —— ディスクリプタ・プロデューサー・パラメータを消費してキャッシュ済みまたは新規計算済みの値を返すファイルシステムバックのストレージ）、最初のキャッシュ済みプロデューサー —— RBS定数テーブル（スライス3）——、CLI可観測フラグ`--cache-stats` / `--clear-cache`（スライス4）、そして診断の来歴（スライス5）です。さらに4つのRBS由来のプロデューサーがv0.0.9で着地しました。
+ステータス: **安定**。
 
-このモジュールが実装するスキーマは以下によって固定されています。
+スキーマと永続化バックエンドは以下により固定されています:
 
-- **[`docs/design/20260505-cache-slice-taxonomy.md`](../../design/20260505-cache-slice-taxonomy/)** — スロットごとのエントリーシェイプ（shape）・合成ルール・キャッシュキー導出・粒度ガイダンス。
-- **[`docs/adr/6-cache-persistence-backend.md`](../../adr/6-cache-persistence-backend/)** — バックエンド選択（バイナリエントリーのシャードディレクトリ）・ファイルフォーマット・アトミック性・ロッキング・立ち退きポリシー。
+- **[`docs/design/20260505-cache-slice-taxonomy.md`](../../design/20260505-cache-slice-taxonomy/)** — スロットごとのエントリーシェイプ（shape）、合成ルール、キャッシュキー導出、粒度の指針。
+- **[`docs/adr/6-cache-persistence-backend.md`](../../adr/6-cache-persistence-backend/)** — バイナリエントリーのシャードディレクトリ、ファイル形式、原子性、ロック、退避ポリシー。
 
-## `Rigor::Cache::Descriptor`（v0.0.8スライス1）
+## `Rigor::Cache::Descriptor`
 
-キャッシュ無効化ディスクリプタ — 6つのスロットを持つ純粋な値オブジェクトで、各スロットは型付きエントリーの配列です。
-
-### スロットエントリー
+6つの型付き配列スロットを持つ純粋でフリーズされた値オブジェクト:
 
 ```
-FileEntry       :: { path: String, comparator: :digest|:stat|:mtime|:exists, value: String }
+FileEntry       :: { path: String, comparator: :digest|:stat|:mtime|:kind|:exists, value: String }
 GemEntry        :: { name: String, requirement: String, locked: String? }
 PluginEntry     :: { id: String, version: String, config_hash: String? }
 ConfigEntry     :: { key: String, value_hash: String }
@@ -33,728 +31,370 @@ DependencyEntry :: { gem_name: String, gem_version: String, mode: :disabled|:whe
 GlobEntry       :: { root: String, pattern: String, value: String, mode: :stat|:names|:kinds }
 ```
 
-各エントリーはキーワード引数で構築され、即座にフリーズされます。`FileEntry#new`はcomparatorのenumを検証し、`DependencyEntry#new`は`mode`のenumを検証し、それぞれ未知の値に対して`ArgumentError`を発生させます。他のエントリーは任意の文字列コンテンツを受け入れます（その値は慣例上すでに正規化されたハッシュです）。`DependencyEntry`はADR-10のgemバージョンごとのスロットです: その`(gem_name, gem_version, mode)`のトリプルがオプトインの依存関係ソース推論キャッシュスライス（slice）をキー付けるので、`Gemfile.lock`のバンプや`source_inference:`モード変更（[`dependency-source-inference.md`](../dependency-source-inference/)）がちょうど影響を受けるgemだけを無効化します。`GlobEntry`はADR-60 WD3のレコードアンドバリデートスロットです: その`value`は`root`/`pattern`に一致するすべてのファイルのダイジェスト（`GlobEntry.compute`で構築される）であり、再globによって再検証されるため、プラグインプロデューサーの`watch:` globのカバレッジが編集をまたいで鮮度を保ちます。[ADR-87](../../adr/87-null-build-floor/) WD2以降、このglobごとのダイジェストはファイルの内容ではなく、ソートされた**statタプル**（`"<path>\0<size>\0<mtime_ns>\0<ctime_ns>\0<inode>\n"`の各行）に対するSHA-256です —— 再検証は再globして再statし、変更のないツリーでは内容を1バイトも読まない一方、任意の編集（mtime + ctimeを動かす）は依然としてシグネチャを動かします。`GlobEntry#new`は`mode` enumを検証し、未知の値に対して`ArgumentError`を発生させます。
+すべてのエントリーはキーワード引数で構築され、即座にフリーズされます。`FileEntry#new`は`comparator`を`FileEntry::VALID_COMPARATORS`（`%i[digest stat mtime kind exists]`）に対して、`DependencyEntry#new`は`mode`を、`GlobEntry#new`は`mode`をそれぞれ検証し、未知の値に対して`ArgumentError`を発生させます。
 
-`mode`（[#979](https://github.com/rigortype/rigor/issues/979)）は、シグネチャがどの問いに答えるかを選択します。`:stat`は前述のデフォルトであり、出現・消失・編集のいずれにも応答します。`:names`はソートされたマッチする**パスのみ**をハッシュ化し、statもコンテンツも一切読み取らないため、マッチするファイルの「集合（SET）」の変化によってのみ動きます。`:names`行はメンバーがすでに個別にカバーされている依存関係向けです: 実行記述子のシグネチャルートごとの行が`:names`なのは、それらがリストするすべての`.rbs`が自身の`:stat` `FileEntry`行も運んでおり、編集はその行のADR-87 WD1ダイジェストフォールバックを通じて無効化されるべきだからです（シグネチャツリー全体に対するstatモードのglobは、`git checkout`、`bundle install`、そしてクリーンなチェックアウト上に復元されたCIキャッシュのすべてを完全な再解析として読み取ってしまいますが、これらはRBSのバイトを何一つ変更しません）。modeは合成の`slot_key`の一部であり、`:stat`のときは`to_h`（および正規バイト列）から省略されるため、#979より前の記述子とバイト単位で同一のまま保たれます——フィールド自体はいかなるプロデューサーのキーも動かしません。すべてのキーはストレージ層が各キーに混合する`SCHEMA_VERSION` 9によって一度だけ動きました;その1回限りのミスが#979のマイグレーションであり、#577に対するv8と同じ形態です。
+- **`DependencyEntry`**（[ADR-10](../../adr/10-dependency-source-inference/)）: オプトイン依存関係ソース推論のキャッシュスライス（slice）（[`dependency-source-inference.md`](../dependency-source-inference/)）をキー付けし、ロックファイル更新や`source_inference:`モード変更が影響を受けるgemのみを無効化するようにします。
+- **`GlobEntry`**（[ADR-60](../../adr/60-pre-freeze-plugin-contract-consolidation/) WD3）: `GlobEntry.compute`で構築されます。`mode`はダイジェストが何をカバーするかを選択します:
+  - `:stat`（デフォルト。`to_h`および正規バイト列からは省略）: ソート済みstatタプル（`"<path>\0<size>\0<mtime_ns>\0<ctime_ns>\0<inode>\n"`）に対するSHA-256。内容バイトは一切読み取りません（[ADR-87](../../adr/87-null-build-floor/) WD2）。
+  - `:names`（[#979](https://github.com/rigortype/rigor/issues/979)）: ソート済みの一致パスのみをハッシュ（statなし、内容なし）。メンバーが個別の`:stat` `FileEntry`行を持つ箇所（例: シグネチャルート）で使用され、`git checkout` / `bundle install`が変更されていないツリーを無効化しないようにします。
+  - `:kinds`（[#1959](https://github.com/rigortype/rigor/issues/1959)）: 一致する各パスを`GlobEntry.lstat_kind`（`:file`、`:directory`、`:symlink`、`:other`、`:absent`）でハッシュ。`IoBoundary#list_directory_kinds`が`path/*`上で使用し、内容を追跡せずにファイル／ディレクトリ／シンボリックリンクの種別入れ替えを無効化します。
+- **`FileEntry`比較器（comparator）**:
+  - `:stat`（ADR-87 WD1）: `value`は`"<digest> <size> <mtime_ns> <ctime_ns> <inode> <recording_instant_ns>"`をパックします。`FileDigest.stat_fresh?`はまずstatし、タプルが動いた場合またはmtimeが記録時刻より厳密に古くない場合（競合ウィンドウガード）にのみ`FileDigest.hexdigest`にフォールバックします。SHA-256ダイジェストが唯一の変更権威であり続けます（単なる`touch`は再ハッシュして新鮮のまま）。検証専用ディスクリプタでのみ許可され、キャッシュKEYディスクリプタは`:digest`を使用しなければなりません（MUST）。`cache.validation`によって制御されます（`CiDetector`経由の`auto`デフォルト → CIでは`digest`、他では`stat`。`RIGOR_STRICT_VALIDATION=1`で`digest`を強制、`RIGOR_CI_DETECT=0`でCI検出を無効化、明示的な`stat`/`digest`は`Configuration#cache_validation_strict?`経由で勝つ、[#190](https://github.com/rigortype/rigor/issues/190)）。
+  - `:digest`: 決定論的な内容SHA-256。
+  - `:mtime`: 更新時刻比較器。
+  - `:kind`（[#1962](https://github.com/rigortype/rigor/issues/1962)）: シンボリックリンクを辿る`FileEntry.kind_of`（`"directory"`、`"file"`、`"other"`、`"absent"`）、`FileEntry.kind(path:)`で構築。高々3回のstat呼び出し、ダイジェストなし。解析ルート、`pre_eval:`エントリー、プロジェクトシグネチャルートごとに記録（[#1977](https://github.com/rigortype/rigor/issues/1977)）。
+  - `:exists`（[ADR-45](../../adr/45-unchanged-project-fast-path/) WD1 [#577](https://github.com/rigortype/rigor/issues/577)、WD1b [#613](https://github.com/rigortype/rigor/issues/613)）: `FileEntry::PRESENT`（`"true"`） / `FileEntry::ABSENT`（`"false"`）、`FileEntry.present(path:)` / `FileEntry.absent(path:)`（`#absent?`）で構築。欠落ファイル上の`Plugin::IoBoundary#read_file`および存在プローブ上の`#file?` / `#directory?`によって記録されます。最弱のファイル行（インプレース書き換えは新鮮のまま）。
 
-`:kinds`（[#1959](https://github.com/rigortype/rigor/issues/1959)）は、一致した各パスとその`File.lstat`種別（`GlobEntry.lstat_kind`: `:file`、`:directory`、`:symlink`、`:other`、またはglobと`lstat`の間に消失したパスに対する`:absent`）を内容を一切読まずにハッシュ化します。したがって集合が変化したとき、またはパスが名前を保ったまま種別を変えたときに動き、`touch`や編集では動きません。`IoBoundary#list_directory_kinds`は、トップレベルエントリーごとに降下するかどうかを決める走査のために`path/*`に対してこれを記録します: ファイル`gen`がディレクトリ`gen/`に置き換わる、あるいはシンボリックリンクされたディレクトリが実ディレクトリに置き換わると、すべての名前がそのままでもその走査が読み取る対象が変わり、`:names`行では鮮度ありのまま残ってしまいます。
+### コンストラクタ、合成、キー付け
 
-`:stat` comparatorは、個々の`FileEntry`スロット向けのADR-87 WD1のstatしてからダイジェストの階層です。その`value`は`"<digest> <size> <mtime_ns> <ctime_ns> <inode> <recording_instant_ns>"`をパックします: 検証（`FileDigest.stat_fresh?`）はまずファイルをstatし、タプルが動いたとき、またはレーシーウィンドウガードが発火したとき（ファイルのmtimeがエントリーの記録時刻より厳密に古くない）にのみ、完全な内容ハッシュ（`FileDigest.hexdigest`）へフォールバックします。valueにパックされたSHA-256ダイジェストは依然として唯一の変更**authority（権威）**のままです —— 動かなかったstatは検証がその再計算をスキップできるようにするだけです;statは動いたが内容は同一（素の`touch`）である`:stat`エントリーは再ハッシュされ、正しく鮮度ありと判定されます。`:stat`階層は検証専用ディスクリプタ（ADR-45の依存関係ディスクリプタ、プラグインの`watch:` glob）に乗ります;キャッシュ*キー*ディスクリプタは決定的な`:digest` comparatorを保ちます。`cache.validation: digest`（または、それが優先される`RIGOR_STRICT_VALIDATION=1` env）は、statを信頼できないファイルシステムのために、すべてのエントリーを`:digest`へ強制的に戻します。このキーのデフォルトは`auto`（#190）です: `CiDetector`がCIプロバイダを認識したときは`digest`へ解決され——新鮮なチェックアウトはすべてのstatタプルを再生成するため、stat階層は決してショートサーキットできず、statシグネチャのglobスロットは毎回のランで陳腐と読まれてしまう——、それ以外のあらゆる場所では`stat`へ解決されます。解決はランごとに行われ（`Configuration#cache_validation_strict?`）、`RIGOR_CI_DETECT=0`のキルスイッチを尊重し、明示的な`stat` / `digest`は常に優先されます（永続ワークスペースのCIランナーは`stat`でstatフロアへオプトインし直します）。
+- **`Descriptor.new(files: [], gems: [], plugins: [], configs: [], dependencies: [], globs: [])`**: すべてのスロットとディスクリプタ自体をdupしてフリーズします。
+- **`Descriptor.compose(*descriptors) -> Descriptor`**: スロットごとのキー単位ユニオン:
+  - `files`は`path`でグループ化し、より厳格な比較器を優先（`:stat > :digest > :mtime > :kind > :exists`。`:stat`と`:digest`を分けることで混合ティア入力での`Conflict`を防止）。同じ厳格さのエントリーは`value`が一致しなければならず、そうでなければ`Descriptor::Conflict`が発生します。
+  - `gems`は`name`でグループ化（`requirement`、`locked`が一致必須）。
+  - `plugins`は`id`でグループ化（`version`、`config_hash`が一致必須）。
+  - `configs`は`key`でグループ化（`value_hash`が一致必須）。
+  - `dependencies`は`gem_name`でグループ化（`gem_version`、`mode`が一致必須）。
+  - `globs`は`slot_key`（`root` + `pattern` + `mode`）でグループ化（`value`が一致必須）。
+  - 呼び出し元は`Descriptor::Conflict`を「このスライスを破棄し、再利用しない」として扱います。
+- **`descriptor.cache_key_for(producer_id:, params: {}) -> String`**: 以下を組み込んだ正規16進SHA-256:
+  1. `Descriptor::SCHEMA_VERSION`（`23`）。
+  2. `producer_id`。
+  3. 再帰的に正規化された`params`（ハッシュキーは文字列化してソート、シンボルは文字列化、配列は順序保持）。
+  4. ディスクリプタの正規ハッシュ形式。
+- **`descriptor.to_canonical_bytes -> String`**: UTF-8バイナリ正規JSON。スロットは辞書順（`configs`、`dependencies`、`files`、`gems`、`globs`、`plugins`）、エントリーはキーフィールド順でソート。
+- **`Descriptor#==` / `#hash`**: 正規バイト列形式を比較。
 
-`:exists` comparatorは`File.exist?`の答えを`"true"` / `"false"`として運びます（`FileEntry::PRESENT` / `FileEntry::ABSENT`）。`FileEntry.absent(path:)`が`"false"`の行を構築します——[ADR-45](../../adr/45-unchanged-project-fast-path/)のWD1（#577）の**不在の依存関係**であり、パスが欠けているために読み取りが失敗したとき`Plugin::IoBoundary#read_file`が記録するものです。これによって、ファイルの不在の上で計算されたエントリーは、そこに何かが現れた時点で古いものとして読まれます。`#absent?`がその行を識別します。`FileEntry.present(path:)`が`"true"`の行を構築します——WD1b（#613）であり、反対方向の同じ依存関係です。これは存在プローブが求めていたものを見つけ、かつプラグインがバイトを読み取らなかった場合（自身がglobした探索ルート、その存在だけでモードを切り替えた設定ファイルなど）に`Plugin::IoBoundary#file?` / `#directory?`によって記録されます。どちらの方向の検証も`File.exist?`1回です: 変更のないツリーでドリフトしうるstatのタプルもダイジェストもないので、存在の行がウォームなヒットをばたつかせることは決してありません。また、これは最も弱いファイル行でもあります——インプレースの書き換えは存在の行を新鮮なまま残します——そのため、真に存在そのものだけに依存している依存関係の行にのみ用いられます;読み取りはそれより上の`:stat`行を記録します。
+スロット種別または比較器の追加には`Descriptor::SCHEMA_VERSION`のバンプが必要です。
 
-`:kind` comparator（#1962）は、`Runner#expand_paths`が問い合わせる順序で、各述語がシンボリックリンクを辿った結果として`FileEntry.kind_of`がそのパスに対して返す答え、すなわち`"directory"`、`"file"`、`"other"`（FIFOやソケット）、または`"absent"`（欠落パスやぶら下がりシンボリックリンク）を運びます。`FileEntry.kind(path:)`がこれを構築し、実行記述子と`--incremental`スロット（#1977）が解析ルート、`pre_eval:`エントリー、およびプロジェクトのシグネチャルートごとに1つずつ記録します。これらの答えはまさにこの点に依存しており、存在行とは異なり、ディレクトリが同名のファイルに置き換わったときに陳腐化として読まれます。ディレクトリの中身は関知するところではありません;解析対象ファイルはキーに入り自身の行を持っており、シグネチャルートのファイルは#979の行を持っているため、解析ルート配下に`.rb`以外のファイルが追加されても鮮度ありのまま保たれます。検証はダイジェストなしの高々3回のstat呼び出しであるため、ウォームなヒットをばたつかせることもありません。`compose`では`:mtime`と`:exists`の間にランク付けされます。
+## `Rigor::Cache::Store`
 
-### `Descriptor.new(files: [], gems: [], plugins: [], configs: [], dependencies: [], globs: [])`
-
-ディスクリプタを構築します。すべてのスロットはデフォルトで空配列になります。スロットはdupされてフリーズされるため、構築後に呼び出し元が変更することはできません。ディスクリプタ自体もフリーズされます。
-
-### `Descriptor.compose(*descriptors) -> Descriptor`
-
-任意の数のディスクリプタを1つのディスクリプタに合成します。スロットごとの合成ルールは**キーによるユニオン（union、合併型とも）**です。
-
-- `files`は`path`でグループ化します。グループ内のエントリーはより**厳格な**comparatorを優先します（`:stat > :digest > :mtime > :exists`;`:stat`と`:digest`を別々にランク付けすることが、両方の下で貢献したパスが値の`Conflict`を決して発生させないことを保証します。両者の`value`文字列は構築上異なるからです）。最も厳格なcomparatorの中で、すべてのエントリーが`value`について合意していなければ`Descriptor::Conflict`が発生します。
-- `gems`は`name`でグループ化します。グループ内のすべてのエントリーは`(requirement, locked)`の下で構造的に等しくなければなりません。そうでなければ`Conflict`が発生します。
-- `plugins`は`id`でグループ化します。`(version, config_hash)`で同じ等値ルールが適用されます。
-- `configs`は`key`でグループ化します。`value_hash`で同じ等値ルールが適用されます。
-- `dependencies`は`gem_name`でグループ化します。`(gem_version, mode)`で同じ等値ルールが適用されます。
-- `globs`は`slot_key`（`root` + `pattern`）でグループ化します。`value`で同じ等値ルールが適用されます。
-
-自分自身のディスクリプタに重複した等しいエントリーを追加する単一の貢献者は無害です。`compose`はそれを折り畳みます。コンフリクトは例外的なケースです。呼び出し元（キャッシュレイヤー）は`Conflict`を「このキャッシュスライスは再利用できない、削除する」として扱い、いずれかのコントリビューションを黙って選択することはしません。
-
-### `descriptor.cache_key_for(producer_id:, params: {}) -> String`
-
-プロデューサー・入力・ディスクリプタの組み合わせに対して標準的なhex SHA-256キャッシュキーを返します。キーは以下を組み込みます。
-
-1. `Descriptor::SCHEMA_VERSION`（現在は`23` — v2はADR-10のgemバージョンごとのキャッシュスライスのために`dependencies`スロットを追加した;v3は`build_env_for`が欠落した`signature_paths:`名前空間を合成し始める前にmarshalされたRBS環境を無効化する;v4はADR-60 WD3のレコードアンドバリデートのプラグインプロデューサーキャッシュのために`globs`スロットを追加した;v5はADR-87 WD1のstatしてからダイジェストの検証のために`:stat` `FileEntry` comparatorを追加した;v6は`append_stub_declarations`が参照型スタブそれぞれに必要な宣言の種別を出力し各宣言を個別に検証するようになる前にmarshalされたRBS環境を無効化する。これによりぶら下がった`interface`や型エイリアスの参照がスタブのバッチ全体を捨てることはなくなった（#237）;v7は`:extends`テーブルを運ぶようになる前に書かれたdefインデックスのシードバンドルを無効化する（#526）;v8は、探索したが見つからなかったパスについて`IoBoundary#read_file`が不在の行を記録するようになる前に書かれた実行結果とプラグインプロデューサーのエントリーを無効化する（ADR-45 WD1、#577）——8より前のエントリーは、まさにそれらの行が捕まえるために存在するファイル出現の編集をまたいで新鮮だと検証してしまうからだ; v9は実行記述子のシグネチャルートごとのnamesモード`GlobEntry`リスティング行を追加した（#979）。これは1スロットずれた同じマイグレーション理由によるものである——9より前のエントリーはそれらを一切運ばないため、`sig/`配下に現れた`.rbs`をまたいで新鮮だと検証してしまう; v10は`:prepends`テーブルを運ぶようになる前に書かれたdefインデックスのシードバンドルを無効化する（#1123）; v11は自身のキャッシュから提供されたプロデューサーがその依存関係行をプラグインの`IoBoundary`にリプレイするようになる前に書かれた実行結果およびプラグインプロデューサーのエントリーを無効化する（#1558、v8と同じマイグレーション理由）; v12〜v18は定数上に記録されている; v19は実行記述子が解析ルート、`pre_eval:`エントリー、およびシグネチャルートごとに`:kind`行を運ぶようになる前に書かれた実行結果のエントリーを無効化する（#1962、#1555、再びv8と同じマイグレーション理由）; v20はそれらの行が存在行であり、ディレクトリが同名のファイルに置き換わっても鮮度ありと読んでいた間に書かれた`--incremental`スロットのエントリーを無効化する（#1977）; v21とv22は定数上に記録されている; v23は`:surface_writes`行を運ぶようになる前に書かれたdefインデックスのシードバンドルを無効化する（ADR-137スライスS1、#3774））。この定数をバンプするとすべてのキャッシュ済み値が無効化されます。
-2. `producer_id`（キャッシュスライスの名前空間となる安定した文字列）。
-3. `params`（プロデューサーの入力ハッシュ）。再帰的に正規化されます。ハッシュキーは文字列化してソートし、シンボルは文字列化し、配列は順序を保持します。
-4. ディスクリプタの正規ハッシュ形式。
-
-構造的に同等なディスクリプタを同じ`producer_id`と`params`で構築する2つの呼び出し元は、構築順に関係なく同一のキャッシュキーを生成します。
-
-### `descriptor.to_canonical_bytes -> String`
-
-ディスクリプタを正規JSONバイト文字列（UTF-8、転送のためにバイナリエンコード）として返します。スロットは辞書順で現れ（`configs`・`dependencies`・`files`・`gems`・`globs`・`plugins`）、各スロット内のエントリーはキーフィールドでソートされます（filesなら`path`、globsなら`(root, pattern)`など）。これにより2つの同等なディスクリプタは同一のバイト列を生成します。
-
-### 等値性とハッシュ
-
-`Descriptor#==`は正規バイト形式を比較するため、異なる順序で構築された2つのディスクリプタは等しく比較されます。`#hash`は`==`と整合しているため、ディスクリプタはHashのキーとして使用できます。
-
-## 安定性
-
-コンストラクタシグネチャと合成セマンティクスはv0.0.xの公開リード形として安定しています。新しいスロット種（例: `env_vars`）の追加はtaxonomyドキュメントとADR-6に従いスキーマバージョンバンプになります。`FileEntry::VALID_COMPARATORS`（現在は`%i[digest stat mtime exists]`）へのcomparatorの追加は挙動としては加算的ですが、comparatorは`cache_key_for`を通じてキャッシュキーに畳み込まれるため、ADR-87の`:stat`追加は`SCHEMA_VERSION`のバンプ（4 → 5）を要しました —— `:stat`以前のエントリーが、古いライターが決して使わなかったcomparatorの下で信頼されるのではなく、クリーンなミスとして読まれるようにするためです。
-
-## `Rigor::Cache::Store`（v0.0.8スライス2）
-
-ファイルシステムバックのキャッシュストア。ADR-6 § "Decisions in detail"が契約（contract）を固定します。このセクションはプロデューサーとCLIが消費する公開リード形を文書化します。
+ファイルシステムをバックエンドとするキャッシュストア（[ADR-6](../../adr/6-cache-persistence-backend/)）。
 
 ### `Store.new(root:, read_only: false, max_bytes: nil)`
 
-`root`（ディレクトリパス、通常は`.rigor/cache`）をルートにするストアを構築します。ディレクトリは積極的に作成されません。最初の書き込みで`schema_version.txt`マーカーとともに実体化されます。`read_only:`はすべての書き込みを抑制します（ワーカーが親のキャッシュと競合せずに共有できるようにする）。`max_bytes:`はディスク上のサイズに上限を設け、LRUの`#evict!`パスを起動します（本番デフォルトは256 MBで、[ADR-54](../../adr/54-cache-slimming/) WD3に従いCLIが設定します。ここで`nil`にするとキャッシュは無制限になります）。
+- `root`（通常`.rigor/cache`）は初回書き込み時に`schema_version.txt`とともに遅延実体化されます。
+- `read_only: true`はすべての書き込みとディスク修復を抑制します。
+- `max_bytes:`はLRU `#evict!`パスを有効化します（CLIデフォルト: [ADR-54](../../adr/54-cache-slimming/) WD3により256 MB、`nil`で無制限）。
+- ディスクティアの可用性は`Store`の寿命につき1回解決されメモ化されます。利用不能な場合でもプロデューサーブロックは実行されますが（`fetch_or_compute`はプロセス内メモ化も行う）、ディスクI/Oは試行されません。`fetch_or_validate`と`peek_validated`はプロセス内で**決して**メモ化されません。
 
-すべての`fetch_or_compute` / `fetch_or_validate`呼び出しは、まずStoreの生存期間についてディスク層の可用性を解決します（最初のチェック後にメモ化される —— 下記の「スキーマバージョンマーカー」を参照）: 利用不可なら、プロデューサーブロックは依然として走り——`fetch_or_compute`についてはその結果も依然としてインプロセスのメモに着地しますが——ディスクの読み書きは試みられません。`fetch_or_validate` / `peek_validated`は意図的にインプロセスでは**メモ化されません**: 検証は常にファイルシステムを再チェックします。これは2つの状況をカバーします —— 信頼してはならないマーカーに直面した読み取り専用ストアと、キャッシュルートを読めない/修復できない書き込み可能なストア（パーミッションエラー、ディスクフル、ルート削除、読み取り専用マウント）—— どちらも解析実行を決して壊してはなりません。
+### エントリーポイント
 
-### `store.fetch_or_compute(producer_id:, params:, descriptor:, generation_cap:, serialize: nil, deserialize: nil) { ... } -> Object`
+- **`store.fetch_or_compute(producer_id:, params:, descriptor:, generation_cap:, serialize: nil, deserialize: nil) { ... } -> Object`**:
+  - `producer_id`は`/\A[a-z][a-z0-9._-]*\z/`に一致必須。
+  - `generation_cap`（`Integer`または`Store::UNBOUNDED_GENERATIONS` = `:unbounded`）は**必須**（省略時は`ArgumentError`）。
+  - `serialize` / `deserialize`のデフォルトは`Marshal.dump(v).b` / `Marshal.load`で、ラウンドトリップ必須。`deserialize`内のあらゆる`StandardError`はキャッシュミスとして扱われます。
+  - ミス時にのみyieldします。
+- **`store.fetch_or_validate(producer_id:, key_descriptor:, generation_cap:, params: {}, serialize: nil, deserialize: nil, on_hit: nil) { ... } -> Object`**（[ADR-45](../../adr/45-unchanged-project-fast-path/)）:
+  - `key_descriptor`（事前の安定入力）でキー付けし、値とともに`dependency_descriptor`を保存します。ブロックは`[value, dependency_descriptor]`を返さなければなりません（MUST）。
+  - ヒット時、`Descriptor#fresh?`経由で`dependency_descriptor`を検証します（`gems`、`plugins`、`configs`、`dependencies`が空でない場合は`false`を返します）。
+  - 書き込み時の`SystemCallError` / `IOError`は握りつぶされます（値を返し、次回実行で再計算）。プロデューサー契約（contract）違反（Marshal不能な値、カスタム`serialize:`からの非`String`）は例外を送出して実行を中断します。
+  - `on_hit:`（指定時）はリターン前のフレッシュヒット時に保存された`dependency_descriptor`付きで呼び出されます。`Plugin::Base#cache_for`は`IoBoundary`に行をリプレイするためにこれを使用します（[#1558](https://github.com/rigortype/rigor/issues/1558)）。
+- **`store.peek_validated(producer_id:, key_descriptor:, params: {}, deserialize: nil) -> Object?`**（[ADR-87](../../adr/87-null-build-floor/) WD4）:
+  - `fetch_or_validate`の読み取り専用版。フレッシュヒット時はキャッシュ値、ミス／古い／利用不能ディスク時は`nil`を返します。ヒットを記録し（`--cache-stats`用）、ミスは決して記録しません。
+  - `Analysis::RunCacheProbe`がエンジンなしで診断を提供するために使用します。キャッシュ同一性の外に置かれた診断は、プローブによってエンジンなしで再現されるか、プローブを辞退させなければなりません（[#428](https://github.com/rigortype/rigor/issues/428)）。`--cache-stats`や`--no-cache`では適格になりません。`Runner#stats_for_run`はキャッシュ提供時に`nil`を返します。
+- **`store.store_validated` / `store.peek_unvalidated` / `store.discard`**:
+  - `store_validated(producer_id:, key_descriptor:, generation_cap:, value:, dependencies:)`: `fetch_or_validate`の無条件書き込み側。
+  - `peek_unvalidated(producer_id:, key_descriptor:)`: `dependency_descriptor`を検証せずに値を読み取ります。ヒットもミスも記録しません。
+  - `discard(producer_id:, key_descriptor:)`: 1エントリーを削除します（`read_only`時はno-op）。
 
-計算キーのプロデューサーエントリーポイント。下記の`fetch_or_validate`はレコードアンドバリデートのバリアントで、`peek_validated`はその読み取り専用のプローブ半分です。
+### 計算値のキー付け不変条件
 
-- `producer_id`（String） — キャッシュ名前空間。`[a-z][a-z0-9._-]*`のみ受け入れます。この制約により、大小文字を区別しないファイルシステム上でもファイルシステムに適したディレクトリ名が保証されます。
-- `params`（Hash） — プロデューサーの入力引数。{Descriptor#cache_key_for}でキャッシュキーに組み込まれます。プロデューサーはキャッシュキー自体を導出しません。
-- `descriptor`（[`Rigor::Cache::Descriptor`](#rigorcachedescriptor-v008-slice-1)） — キャッシュ済み値の無効化ディスクリプタ。
-- `generation_cap`（Integerまたは`:unbounded`、**必須**） — プロデューサー自身のコンパクション予算。下記 § 「コンパクション（`#evict!`）」に従います。省略可能ではありません: ディスクに到達するプロデューサーは、自身の何世代が蓄積されうるかを表明済みです。
-- `serialize`（callable、省略可能） — プロデューサーの戻り値をバイナリ`String`に変換します。デフォルトは`Marshal.dump(value).b`です。`Marshal`でクリーンでない戻り値（`RBS::Location`メンバーを持つRBSネイティブオブジェクト・生の`IO`など）を持つプロデューサーはシリアライザをMUST提供しなければなりません。
-- `deserialize`（callable、省略可能） — バイトをプロデューサーの値に戻します。デフォルトは`Marshal.load`です。`(serialize, deserialize)`のペアはラウンドトリップをMUST保証しなければなりません。一方の戦略で読み込み他方で書き込むプロデューサーは自分のキャッシュスライスを破壊します。デシリアライザが発生させた例外（`StandardError`）はキャッシュミスとして扱われます。エントリーは破損とみなされ、プロデューサーブロックが再実行され、次の書き込みでそれが上書きされます。これは以下の読み込みフォールトトレランスルールと一致します。
-- ブロック（`yield`）は**キャッシュミス時のみ**呼び出されます。
+すべての計算値キャッシュスロット（`analysis.run-diagnostics`、`analysis.incremental-run-diagnostics`、`analysis.run-effects`、`protection.mutation-file-result`、`plugin.source_rbs_synthesizer`、すべての`plugin.<id>.<producer>`、5つすべての`rbs.*`プロデューサー、および`IncrementalSnapshot`）は以下でキー付けされなければなりません（MUST）:
 
-キャッシュ済み値を返します（ヒット時はディスクからロード、ミス時はブロックが生成）。
+1. **エンジンの同一性**（`Cache::EngineSource`、[#285](https://github.com/rigortype/rigor/issues/285)、[#1009](https://github.com/rigortype/rigor/issues/1009)、[#1014](https://github.com/rigortype/rigor/issues/1014)）:
+   - **バージョンピン留め**（`.git`なしの`<gem_home>/gems/rigortype-<VERSION>`）: `EngineSource.identity`は`nil`を返し、`engine-source` `ConfigEntry`は追加されません。
+   - **可変**（チェックアウト、`github:`、`path:`）: `EngineSource.key_config_entries`は`lib/`と`plugins/`配下の`.rb`、`data/builtins/`と`data/effects/`配下の`.yml`、`data/`と`plugins/*/sig/`配下の`.rbs`のルート相対パスと内容に対するSHA-256を持つ`engine-source` `ConfigEntry`を出力します。
+   - 呼び出し元は`EngineSource.process_identity`を読み取ります（プロセスにつき1回メモ化）。
+   - 読み取り不能な場合、`EngineSource::Unavailable`が発生します。呼び出し元はバージョンのみのキーにフォールバックするのではなく、その実行のキャッシングを無効化しなければなりません（MUST）（`rbs.*`には`nil`ディスクリプタ、`IncrementalSnapshot`には`nil`フィンガープリント、`Protection::MutationCache`にはプリロードプローブ）。
+   - `RbsDescriptor.build`は`engine-source`を運び、`RbsDescriptor.config_entries`はそれを省略します（`RunCacheKey`が1回追加するように）。
+2. **パーサの同一性**（[#4123](https://github.com/rigortype/rigor/issues/4123)）:
+   - `PluginKeyEntries.config_entries`はバージョンピン留めされたツリー上でも、`plugin.source_rbs_synthesizer`とプラグインプロデューサー用に`project-parse` `ConfigEntry`（`Source::ProjectParse.cache_identity` = `<Prism::VERSION>:<target_ruby>`のSHA-256）を追加します。`rigor unused`スキャンキャッシュはそのヘッダーに両方を名指しします。
+3. **プロジェクト依存関係ロックファイルとオプトインgem**（[#564](https://github.com/rigortype/rigor/issues/564)、[#1814](https://github.com/rigortype/rigor/issues/1814)）:
+   - `Analysis::RunCacheKey.descriptor`は`bundler.lockfile`と`rbs_collection.lockfile`設定スロット（内容SHA-256または不在センチネル。`Environment::LockfileResolver.resolve_lockfile_path`と`Environment::RbsCollectionDiscovery.resolve_lockfile_path`で解決）を追加します。
+   - `DependencySourceInference::GemResolver.dependency_entries`経由で解決される非disabledの`dependencies.source_inference` gemが`dependencies:`に追加されます。
+   - 残余: ロックファイル変更なしにバンドルルート配下にインストール／削除されたgemは、削除時は（`sig/*.rbs`行経由で）無効化されますが、出現時は無効化されません。
 
-### `store.fetch_or_validate(producer_id:, key_descriptor:, generation_cap:, params: {}, serialize: nil, deserialize: nil, on_hit: nil) { ... } -> Object`
+### 読み取り障害耐性
 
-レコードアンドバリデートのバリアント（[ADR-45](../../adr/45-unchanged-project-fast-path/)）。`fetch_or_compute`——エントリーを入力のディスクリプタでキー付けるため、プロデューサー実行前にすべての入力が既知でなければMUSTならない——とは異なり、これは`key_descriptor`（前もって既知の安定した入力のみ）でキー付け、値とともに、その値が実際に読み込んだファイルの`dependency_descriptor`を、**計算中に発見された入力も含めて**（例: 解析の途中でプロジェクトファイルを読むプラグイン）格納します。ブロックは`[value, dependency_descriptor]`をMUST返さなければなりません。次回のランでは、格納された依存関係ディスクリプタが`Descriptor#fresh?`を通じてファイルシステムに対して再検証され——記録された各`FileEntry` / `GlobEntry`がまだ一致していなければならず、不在の行（`FileEntry.absent`、ADR-45 WD1の負の半分）はそのパスが依然として欠けている間だけ一致し——古い依存関係は再計算を強制します。**ディスク側**の書き込み失敗（パーミッション、ディスクフル、ルート削除、読み取り専用マウント）は飲み込まれます。新たに計算された値が返され、次回のランで再計算されます。**プロデューサーの契約違反はそうではありません** —— `Marshal.dump`がシリアライズできない値、または非`String`を返すカスタムの`serialize:`は、`fetch_or_validate`から送出され**ランを中断します**。コールドランへ劣化はしません: 書き込みパスは意図的に`SystemCallError` / `IOError`のみをrescueするので、バグは、毎回のランに黙って再計算のコストを課すのではなく、可視になります。値が`Marshal`でクリーンでないプロデューサーは`serialize:` / `deserialize:`のペアをMUST提供しなければなりません。これは、Rigorが前もって見えないファイルをプラグインが読むと古くなってしまう解析前フィンガープリントの、健全な後継です。
+以下の場合、読み取りはサイレントにキャッシュミスを返します（次の書き込みで上書き）:
+- エントリーファイルの欠落（チェックとオープンの間の`Errno::ENOENT`を含む。他の`SystemCallError`は引き続き例外送出）。
+- 最小エンベロープ（ヘッダー + トレーラー）より短いエントリー。
+- マジック／フォーマットバージョンヘッダーの不一致、末尾SHA-256の不一致、または不正なvarint長。
+- `Marshal.load`またはカスタム`deserialize`が`StandardError`を送出。
 
-`Descriptor#fresh?`は、ディスクリプタの`gems` / `plugins` / `configs` / `dependencies`スロットがすべて空であるときにのみそのディスクリプタを鮮度ありとみなします（これらの非ファイル入力は検証対象セットではなくキャッシュの*キー*に属します）。いずれかを持つディスクリプタは決して鮮度ありになりません。
-
-`on_hit:`は、指定された場合、値が返される前に、新鮮なヒット時にエントリーの保存済み依存関係ディスクリプタを引数として呼び出され、ミス時には決して呼び出されません。ヒット時はブロックが実行されないため、提供された値が何から計算されたかを呼び出し元が知る唯一の方法となります。`Plugin::Base#cache_for`は行をプラグインの`IoBoundary`にリプレイする呼び出し可能オブジェクトを渡すため（[#1558](https://github.com/rigortype/rigor/issues/1558)、[`plugin-cache-producers.md`](../plugin-cache-producers/) § `cache_for`を参照）、提供されたプロデューサーの入力は後述の実行結果ディスクリプタおよびその前後で計算される任意のプロデューサーのエントリーに到達します。実行結果スロット自体は何も渡しません: 実行を囲むものは何もないからです。
-
-### `store.peek_validated(producer_id:, key_descriptor:, params: {}, deserialize: nil) -> Object?`
-
-`fetch_or_validate`の読み取り半分（[ADR-87](../../adr/87-null-build-floor/) WD4）で、計算も書き込みもありません: 鮮度のあるヒットではキャッシュ済み値を返し、ミス・古い依存関係ディスクリプタ・利用不可のディスク層では`nil`を返します。ブロックを取らずプロデューサーを決して走らせないため、永続化するものは何もありません。ブートスリミングのプローブがこれを呼び出し、推論エンジンをまったくロードせずにランの診断を提供します。ヒットは記録しますが（`--cache-stats`が依然として釣り合うように）、ミスは決して記録しません —— プローブのミスはフルパスへ引き継がれ、そちらが自身のミスを記録します。
-
-提供されたヒットは、`Runner#run_analysis`が`#compute_run_diagnostics`の後に追加するすべてをスキップします。そのため、そこでキャッシュのアイデンティティの外に置かれた診断には、`Analysis::RunCacheProbe`内での答えが必要です: エンジンなしでそれを再現するか、あるいはその宣言だけから判断して、それを得うるプロジェクトに対してプローブを辞退します。それがない場合、その診断はコールドで発火し、ウォームでは決して発火しません（#428; [`effect-summaries.md`](../effect-summaries/) § 「The boot-slim probe and the two out-of-band passes」）。これを診断している最中に正常に見える実行はプローブ実行ではありません: `--cache-stats`と`--no-cache`は対象外であり、`rigor effects`は独自のプローブを持っています。キャッシュspecは、`Runner#stats_for_run`がキャッシュ提供された実行に対してnilを返すため、ウォーム時にrun-statsブロックが存在しないことをアサートすることによって、そのウォーム側が提供されたことを証明します（`spec/rigor/effects/envelope_cache_spec.rb`）。
-
-### `store.store_validated`、`store.peek_unvalidated`、および`store.discard`
-
-`--incremental`実行結果スロット（後述の[ADR-45](../../adr/45-unchanged-project-fast-path/) WD2）を書き込みおよび引き継ぐための部品群。`store_validated(producer_id:, key_descriptor:, generation_cap:, value:, dependencies:)`は`fetch_or_validate`の書き込み半分単体であり、無条件である: 答えを計算したばかりのライターは、ディスク上のエントリーが依然として検証を通る場合でもその答えを格納する。その実行が出力した答えだからである。同じエントリー形式、同じ失敗契約である。`peek_unvalidated(producer_id:, key_descriptor:)`は、陳腐化していると知っているスロットから行を取得するライターのために、依存関係ディスクリプタを検証**することなく**エントリーの値を返す;ヒットもミスも記録せず、その答えが提供されることは決してない。`discard(producer_id:, key_descriptor:)`は1つのエントリーを削除し、読み取り専用ストアではno-opとなる。
-
-### 計算値のキーにおけるエンジンの同一性
-
-値がアナライザーの*計算*の関数であるキャッシュ —— `analysis.run-diagnostics`・`analysis.incremental-run-diagnostics`・`analysis.run-effects`・`protection.mutation-file-result`・ファイルごとの`plugin.source_rbs_synthesizer`スロット・すべてのプラグインプロデューサー（`plugin.<id>.<producer>`）・5つの`rbs.*`プロデューサー（`rbs.environment`、`rbs.constant_type_table`、`rbs.class_ancestor_table`、`rbs.known_class_names`、`rbs.class_type_param_names`）・`IncrementalSnapshot` —— は、`Rigor::VERSION`だけでなくエンジンのソースをMUSTキーにしなければなりません。バージョンがバイト列を固定するのはRubyGemsからインストールされたgemの場合だけであり、それ以外では固定しません。そのため編集された作業ツリーではウォームな実行が編集前の診断を再生してしまい、エンジン変更の前後比較は、稼いでいないゼロを報告してしまいます（[#285](https://github.com/rigortype/rigor/issues/285)）。
-
-これらのうち`Descriptor`でキー付けされる各スロット（アイデンティティを文字列部分として付加するフィンガープリントを持つ`IncrementalSnapshot`を除くすべて）は、`EngineSource.key_config_entries`からの行 —— アイデンティティのSHA-256を`value_hash`とする`engine-source`の`ConfigEntry`、またはバージョン固定ツリーの場合は行なし —— を受け取るため、各スロットがそれをどのように運ぶかにおいて乖離することはありません。
-
-**別の計算に供給されるスロットにもそれが必要な理由（[#1009](https://github.com/rigortype/rigor/issues/1009)）**。それが強制する再解析が、エンジンが計算した*他の*キャッシュ値を読み取るとき、実行結果のキーを動かすだけでは不十分です。#1009以前は、`plugin.source_rbs_synthesizer`スロットはソースファイルのダイジェストとプラグインの`PluginEntry`（ID、マニフェストバージョン、設定ハッシュ）でキー付けされ、プラグインプロデューサーのキーは`PluginEntry`単独でキー付けされていました。バンドルされたプラグインのシンセサイザーを編集するチェックアウトはそのマニフェストバージョンを維持するため、そのような編集の後は実行結果キーが動き、実行は再解析されました —— しかしシンセサイザースロットは前回のビルドのRBS文字列を提供してしまいました。環境キーの`rbs.virtual_rbs`行（後述の`RbsDescriptor`参照）は渡された文字列をハッシュ化するため、古い文字列が`rbs.environment`もウォームに保ち、新しいビルドのルールが古いビルドのシグネチャを読み取ってしまいました: どちらのビルドもコールドと報告しないウォームな結果です。シンセサイザー出力を変更しない`lib/`のみの編集ではこれが現れなかったため、実行結果キー独自のカバー範囲で十分に見えていました。シンセサイザーキーに行を含めることで、エンジンの編集はアノテーションされたすべてのファイルを再シンセサイズします;出力が変わらないときは`rbs.virtual_rbs`行も変わらないため、`rbs.environment`は依然としてヒットします。
-
-同じ理由でパーサーもこれら2つのキーに属します（[#4123](https://github.com/rigortype/rigor/issues/4123)）。シンセサイザーとプロデューサーは設定された`target_ruby`に対してロードされたPrismでプロジェクトソースをパースしますが、どちらの値も入力ファイルでも`PluginEntry`の一部でもありません。したがって`PluginKeyEntries.config_entries`は、バージョン固定ツリー上でも`engine-source`行の横に`Source::ProjectParse.cache_identity`（`<Prism::VERSION>:<target_ruby>`）のSHA-256である`project-parse` `ConfigEntry`を追加します。`rigor unused`スキャンキャッシュも`Rigor::VERSION`とともに両方をヘッダーに記します。
-
-**`rbs.*`プロデューサーにおける同様の形状（[#1014](https://github.com/rigortype/rigor/issues/1014)）**。5つすべての`rbs.*`プロデューサーは、`RbsDescriptor.build`が構成する1つのディスクリプタ上で`RbsCacheProducer#fetch`を経由してキー付けされます。このディスクリプタはRBS入力（`rbs` gemバージョン、すべてのシグネチャファイルのダイジェスト、ライブラリリスト、合成された仮想RBS、遅延パスパーティション）を運んでいましたが、エンジンに関するものは何も運んでいませんでした。それらが保持するのはそれらの入力ではなく、Rigor自身のコードがそれらから作成したものであるため、キーが静止している間にエンジンの編集が値を動かしてしまっていました。フィクスチャプロジェクトにおいて、`analysis.run-diagnostics`キーが正しく*ミス*していた実行において、ビルド境界をまたいで古い値を提供していた2つが再現されました: `Inference::RbsTypeTranslator.translate`への編集は`rbs.constant_type_table: 1 hit`を残し、同じツリーがコールドで報告する真陽性を落とし、祖先走査への編集は`rbs.class_ancestor_table: 1 hit`を残し、同じツリーがコールドで報告しない`flow.unreachable-clause`偽陽性を提供してしまいました。この行は現在、`RbsDescriptor.build`内に ── 5つすべてに対して一度だけ ── 配置され、意図的に`RbsDescriptor.config_entries`には配置**されません**: その半分は実行キャッシュキーが`.build_run`を通じて読み取るものであり、`RunCacheKey`は同一の行を自身で提供するため、そこに置くと実行キー内で重複し、ローダーなしで`config_entries`をビルドするブートスリミングプローブによって再構築可能でなければならなくなるからです。
-
-コストは意図されたものであり、エンジンビルドごとに一度支払われます: チェックアウトでのエンジンの編集は、その後の最初のウォーム実行で、約1.9 MBの`rbs.environment`ブロブを含む`rbs.*`ファミリー全体を無効化します ── 実行結果キーが同じ理由で動いたため、この実行はすでに完全な再解析です。変更されていないエンジンは影響を受けず、リリースされたgemは行をまったく追加しません。
-
-エンジンを同定できない呼び出し元（`EngineSource::Unavailable`）は、その行なしでキー付けするのではなく、その実行の間シンセサイザー、プラグインプロデューサー、または`rbs.*`プロデューサーを非キャッシュで実行します。`rbs.*`ファミリーにとっては、これは`RbsLoader#rbs_cache_descriptor`が`nil`を返すことであり、`RbsCacheProducer.fetch`はこれを「計算し、格納しない」と読み取ります。
-
-意図的にアイデンティティを省略する`Descriptor`キー付きキャッシュスロットはありません。自前の行を運ばないスロットは、エンジンが値を計算しなかったスロットです: `Descriptor`のファイル、gem、glob、および設定行はプロジェクトの入力に関する記述であり、`RbsDescriptor.config_entries`は上記で説明した共有の半分であり、その1つのコンシューマーが自身のために行を提供します。
-
-`Cache::EngineSource.identity`がこのスロットを供給します。2つのレジームがあります:
-
-- **バージョン固定** —— ツリーが`<gem_home>/gems/rigortype-<VERSION>`にあり、`.git`を持たない場合。`nil`を返し、呼び出し元は設定エントリーを**追加しません**。したがってリリース済みgemのキーは#285以前のものとバイト単位で同一であり、計算コストもゼロです。この述語は固定されていることに対して肯定的なので、認識できないレイアウトはすべて可変側に落ちます。
-- **可変** —— それ以外すべて（チェックアウト、`bundle add rigor, github:`のクローン、`path:` gem）。呼び出し元は`engine-source`設定エントリーを追加します。これはgemルート下の`lib/`および`plugins/`にあるすべての`.rb`、`data/builtins/`および`data/effects/`下のすべての`.yml`、`data/`下のすべての`.rbs`、そして`plugins/*/sig/`下のすべての`.rbs`に対するSHA-256で、各ファイルはその**ルート相対パス**と**内容**を寄与します。`.rbs`ファイルは`RbsDescriptor`によってもダイジェストされますが、それを読み取るのは実行結果キャッシュとenvキャッシュのみです; `--incremental`スナップショットのフィンガープリントおよび`Protection::MutationCache`は`signature_paths`に加えてこのスロット単体でキー付けされます。`data/oss-sweep/`などのツール専用ツリーはエンジン入力ではありません。statタプルではなく内容です: statタプルはキャッシュ*キー*に入れることが禁じられており（`FileEntry`参照）、パス相対の内容ダイジェストこそが、同じコミットの再クローンやCIの新規チェックアウトをまたいでキーを生き延びさせるものだからです。
-
-ソースを読めない可変ツリーは`EngineSource::Unavailable`をraiseし、すべての呼び出し元がこれを「この実行にキャッシュなし」へ変換します。バージョンのみのキーへフォールバックすることは禁止されています: それはこのスロットが塞ぐために存在するまさにその盲点を復活させるからです。`IncrementalSnapshot.fingerprint`にとってそれは`nil`を返すことを意味し、スナップショットを両側で無効化します —— `IncrementalSession`はロードとセーブの両方をそれでガードするので、同じく同定不能な次の実行が突き合わせるための`nil`キーのブロブが書かれることはありません。
-
-本番の呼び出し元は`EngineSource.process_identity`を通じてダイジェストを読み、これはプロセスごとに一度だけ計算します。このメモ化は最適化である前に正しさの表明です: あるキャッシュ値を計算したエンジンはrequireが終わった時点で固定されるので、実行の途中で`lib/`を読み直せば、それを実行していないソースに対して値をキー付けることになります。forkプールのワーカーが親のメモを継承するのが正しいのも同じ理由です —— それは親のイメージを走らせているからです。`identity`自体は非キャッシュのまま、計算そのものであり、specが差し替える継ぎ目です。
-
-エンジンの変更は`IncrementalSnapshot`の**全体**を落とし、一部ではありません。`digests`を除くすべてのセクションはアナライザーが計算した値なので、変わったエンジンはそのどれをも動かしえます —— 依存エッジも含みます。新しいエンジンが旧エンジンの取り逃がしたエッジを記録した場合、再チェックはまさに再解析が必要だったファイルをスキップしてしまいます。唯一のエンジン非依存セクションを残すことも割に合いません: `digests`はこのリポジトリの2.5 MBのスナップショットの2.5%であり、再導出はファイルダイジェストの走査で、節約するはずのフル実行の約0.2%のコストです。したがってエンジンの編集は、設定や`sig/`の編集がすでにそう振る舞うのとまったく同じに振る舞います。
-
-`Protection::MutationCache`はスナップショットをロードする前に`EngineSource`をプローブします。どちらでも健全です —— 同定不能なエンジンは`nil`のフィンガープリントを生み、それがスナップショットのロードを失敗させてキャッシュを無効化します —— が、そうしないとユーザーが目にする理由が`NO_SNAPSHOT`になってしまい、それは`rigor check --incremental`を実行せよという、別の問題に対する対処を伝えてしまいます。
-
-### 計算された値のキーにおけるプロジェクトの依存関係の同一性
-
-値がアナライザーの計算するものの関数であるキャッシュは、エンジンのソースでキーを取るのと同じ理由で、プロジェクトの**依存関係のロックファイル**でもMUSTキーを取らなければなりません。ロックされたgemの集合は、どのバンドル同梱の`sig/`ディレクトリがロードされるか、どの`rbs_collection`のディレクトリがロードされるか、どの[ADR-72](../../adr/72-gemfile-lock-gated-rbs-overlays/)のgemオーバーレイが適用されるか、ADR-82 WD9の欠落gemの定数インデックスが何を所有するか、そして`rbs.coverage.missing-gem`が発火するかどうかを決めます——それでいてロックファイルの編集は、解析されるソースにも`.rbs`ファイルにも触れないので、実行の同一性の他のどの要素もそれとともに動きません。これなしでキーを取ると、ウォームな実行は`bundle add`より前の診断を再生します: `call.undefined-method`が、オーバーレイによってそれが撤回されることを許可する編集をまたいで生き延び、逆向きにプライムすれば、それを取り消す編集の後も沈黙したままになります（[#564](https://github.com/rigortype/rigor/issues/564)）。
-
-`Analysis::RunCacheKey.descriptor`はそのために2つの設定スロット`bundler.lockfile`と`rbs_collection.lockfile`を運び、それぞれ、対応するリゾルバ（`Environment::LockfileResolver.resolve_lockfile_path` / `Environment::RbsCollectionDiscovery.resolve_lockfile_path`）が実行の設定の下で解決するファイルのSHA-256を保持します:
-
-- **パスではなく内容**。キャッシュのキーはマシンローカルなデータを運んではなりません（`FileEntry`を参照）。そして内容だけのスロットこそが、移動したチェックアウト——CIのワークスペース、リネーム——でも同一のロックファイルならヒットさせるものです。
-- **不在も1つの値である**。解決されるロックファイルがないことは、スロットを落とすのではなく自身のセンチネルを運びます: 「不在」と「存在するが空」が同じキーになってはなりません。
-- **依存関係のエントリーではなくキーのスロット**。記録された依存関係ディスクリプタが言えるのは「私が記録したファイルが変わった」だけです;エントリーが書かれた時点では存在せず今は存在するロックファイルを表現できません。それが最初の`bundle install`のケースです。
-
-どちらのスロットも`descriptor`の内側で設定だけから構築されるので、ミスのパス（`Analysis::Runner`）とADR-87 WD4のブートスリムのヒットのパス（`Analysis::RunCacheProbe`）は構成上それらを得ることになり、キーの合意から乖離しえません——そのモジュールが存在して保持している不変条件がこれです。どちらのリゾルバも葉のファイルなので、プローブは`rigor/environment`もRBSの機構もロードせずにそれらへ到達します。
-
-`IncrementalSnapshot.fingerprint`は常に同じ2つのロックファイルをハッシュしてきました（上記の§2段階のゲーティング）;ここで述べているのは、他の計算された値のキャッシュも同じ規則に従わされる、ということです。
-
-アナライザーの出力でキー付けされるキャッシュは、**オプトインされたgemのバージョン**でもキー付けされます（[#1814](https://github.com/rigortype/rigor/issues/1814)、`dependencies.source_inference`、ADR-10スライス3）。走査されたgemのソース（そのメソッドカタログ、リファインメントテーブル、バインドする定数）はすべてのファイルのチェックに到達し、解析されたファイルはそれらを記録せず、またロックファイルのダイジェストは`bundle update`をカバーしますがロックファイルのないプロジェクトはカバーしません。`Analysis::RunCacheKey.descriptor`は、解決される無効化されていないエントリーごとに1つの`DependencyEntry` `(name, version, mode)`をその`dependencies:`スロットに運び、これは`DependencySourceInference::GemResolver.dependency_entries`（リーフファイルでありウォークを行わないため、ブートスリムプローブが到達する）によって構築されます; gemをリストしないプロジェクトは行を追加しません。`IncrementalSnapshot.fingerprint`は同じルールのもとで同じ行を`dependency-source`部分としてハッシュします。バージョン変更なしにインプレースで編集されたgemは認識されません。
-
-残余が1つ、閉じられているのではなく意図的に残されています: **ロックファイルの変更なしにバンドルのルートの下で**gemがインストールまたは削除されたケースは、半分だけカバーされています。発見された`sig/*.rbs`のファイルは記録された依存関係なので削除は無効化しますが、出現は無効化しません。
-
-### 読み込みフォールトトレランス
-
-以下のいずれかに遭遇した読み込みは黙ってキャッシュミスを返します。プロデューサーブロックが再実行され、次の書き込みで破損エントリーが上書きされます。
-
-- エントリーファイルが存在しない —— 存在確認とオープンの間に消えてしまう場合（`Errno::ENOENT`）も含む。これは並行プロセスがルートをクリアまたはコンパクトしているときに見られる挙動である。それ以外のすべての`SystemCallError`（パーミッション、I/O）は依然として送出される: 壊れたファイルシステムは、際限のない再計算へと劣化するのではなく、可視化されたままでなければならない。
-- エントリーが最小エンベロープ（ヘッダー＋トレーラー）より短い。
-- マジック+フォーマットバージョンヘッダーが一致しない。
-- 末尾のSHA-256が一致しない。
-- varint長さプレフィックスが不正。
-- `Marshal.load`が発生させる（例: 受信側に未知のクラス、ペイロードが切れている、ABIスキュー）。
-
-末尾のSHA-256は偶発的な破損（プロセスkillによる部分書き込み、FSエラー）を検出します。ADR-2の信頼済みgemの信頼モデルに従い、セキュリティ境界では**ありません**。
+末尾のSHA-256は部分書き込み／FS破損に対する保護であり、信頼できない入力に対するものではありません（[ADR-2](../../adr/2-extension-api/)）。
 
 ### スキーマバージョンマーカー
 
-`<root>/schema_version.txt`には`Store.schema_marker_value` ── `"<PAYLOAD_ABI_VERSION>.<Descriptor::SCHEMA_VERSION>.<Store::FORMAT_VERSION>"`（`PAYLOAD_ABI_VERSION`は`Rigor::VERSION`）が格納されます。3つの無効化軸が1つのマーカーに畳み込まれます: インストールされたRigorリリース（エントリーのMarshalペイロードはRigor/RBSオブジェクトのブロブなので、他の2つのバージョンがどちらも変わらなくてもリリースアップグレードはABI境界だ —— これは`IncrementalSnapshot`のフィンガープリントが既にカバーするのと同じ軸だ）、ディスクリプタスキーマ、そしてオンディスクのバイトレイアウト。
+`<root>/schema_version.txt`は`Store.schema_marker_value` = `"<PAYLOAD_ABI_VERSION>.<Descriptor::SCHEMA_VERSION>.<Store::FORMAT_VERSION>"`（`PAYLOAD_ABI_VERSION` = `Rigor::VERSION`）を保持します。`Store`インスタンスごとに1回チェックされます:
 
-`Store`インスタンスごとに高々1度チェックされ（結果はブール値「ディスク層が利用可能か」としてメモ化される —— 上記の`Store.new`を参照）、書き込み可能ストアと読み取り専用ストアで異なるセマンティクスを持ちます:
+- **書き込み可能ストア**: 欠落または空 → 現在のマーカーを書き込み、エントリーを保持、ディスク利用可能。一致 → ディスク利用可能。不一致 → すべての子を`FileUtils.rm_rf`し、マーカーを再書き込み、ディスク利用可能。FSエラー → `Store`の寿命中ディスク利用不能。
+- **読み取り専用ストア**: 書き込みや削除は決して行わず、マーカーが存在し完全一致する場合にのみディスク利用可能。
 
-**書き込み可能ストア:**
-
-- マーカーがない → 現在の値を書き込み、続行する。ディスク利用可能。
-- マーカーが存在するが**空** → 存在しない場合とまったく同様に扱われる: 現在の値を書き込み、続行し、エントリーを保持する。ディスク利用可能。空であることは何も情報を持たない —— これはインプレース書き込みが途切れたときの状態、作成と書き込みの間のクラッシュが残す状態、そして下記の「クリアしてから再書き込み」自体が通過する状態であり、曖昧なシグナルに対してキャッシュルートを破棄するのは誤った答えである。拒絶しても、エントリーに対して以前持っていなかった信頼を与えるわけではない。なぜなら既存のエントリー上にマーカーがない場合は上記のルールによって保持され提供されるからである。
-- マーカーが一致する → 続行する。ディスク利用可能。
-- マーカーが異なる → `<root>`以下のすべてのエントリーを削除し（`FileUtils.rm_rf`で各子を`unlink`）、マーカーを書き直し、キャッシュが空であるかのように続行する。ディスク利用可能。
-- マーカーのチェックまたは修復中のファイルシステム失敗（パーミッションエラー、ディスクフル、ルート削除）→ このStoreの生存期間中ディスク利用不可;失敗した呼び出し自体が行ったこと以上の部分的修復は残されない。
-
-**読み取り専用ストア**（LSP / エディタモード、`docs/design/20260516-editor-mode.md`を参照）: ルートに決して触れません —— `mkdir`なし、マーカー書き込みなし、不一致時の破壊的クリアなし。ディスクが利用可能なのは、オンディスクのマーカーが存在し現在と正確に一致するときだけです;マーカーがないか陳腐化している場合（例: 書き込み可能な実行がまだないRigorアップグレード）は、異なるABIのペイロードをアンマーシャルするリスクを冒すのではなく利用不可を報告します。次回の書き込み可能な実行が上記のようにキャッシュを修復します。
-
-したがってバージョンのバンプにより、明示的なマイグレーションステップなしに次回の書き込み可能な実行でキャッシュファイルがすべて削除されます —— Rigorバージョン軸により、これは今やすべてのリリースアップグレードで起こり、アップグレード後の最初の書き込み可能な実行でのコールドリビルドがそのコストです。フォーマットバージョン軸はそれとは独立にディスク回収のために重要です: フォーマットのバンプ単独では古いエントリーが読めなくなる（ヘッダーの不一致 → ミス）だけで、それらを削除することは決してありません ── エビクション上限を下回ったまま無期限に居座りうるのです。それらのバイトを回収するのはマーカーの不一致です（ADR-54）。
-
-### ディスク上のレイアウト
+### ディスク上レイアウト、原子性、ファイル形式
 
 ```
 <root>/
   schema_version.txt
   <producer-id>/
     <ab>/
-      <ab1234567890…>.entry
+      <ab1234567890…>.entry   # 2文字シャード + 62文字SHA-256 16進サフィックス
 ```
 
-キャッシュキー（`descriptor.cache_key_for(...)`による64文字のhex SHA-256）は2文字のプレフィックスと62文字のサフィックスに分割され、ビジーなプロデューサーでもディレクトリごとのファンアウトが管理可能に保たれます。
-
-### アトミック性とロッキング
-
-書き込みは標準的なrename-into-placeの手順に従います。
-
-1. 宛先ディレクトリを`mkdir -p`で作成する。
-2. 宛先ファイルに`flock(LOCK_EX)`を取得する（必要なら`O_CREAT|O_RDWR`で作成する）。
-3. 隣接するtempファイル（`<entry>.tmp.<pid>.<rand-hex>`）にボディを書き込む。
-4. tempファイルを`fsync`する。
-5. tempファイルを宛先に`rename`する。
-6. 宛先ディレクトリをベストエフォートで`fsync`する（一部のプラットフォームはディレクトリを`fsync`できない;失敗は無視される）。
-7. 宛先ファイルディスクリプタをクローズしてロックを解放する。
-
-書き込みまたはrenameが途中で失敗した場合、この試行のtempファイルは後で下記のスイープに見つけられるのではなく、抜ける途中で削除されます（`ensure`）。
-
-読み取り側はロックしません。古いバージョン（常に完全にコミットされたエントリーであり、壊れた書き込みではない — POSIXが同一ファイルシステム上の`rename`アトミック性を保証する）を参照することを許容します。宛先ファイルが存在するが空（`O_CREAT`と最初の成功した`rename`の間の短いウィンドウ）という状況に遭遇した読み取り側は、上記の読み込みフォールトトレランスルールに従いキャッシュミスとして扱います。
-
-`schema_version.txt`はステップ3〜5のみによって公開されます —— 宛先ロックのない、同じテンポラリファイルからのrenameです。これにはアトミック性が必要です: その読み取り側はロックを取得しない別のプロセスの`Store`コンストラクタであり、切り詰められたマーカーを見た読み取り側はマーカーが不一致であると判断し、読み取り途中の兄弟プロセスの下でルートをクリアしてしまうことになります。ロックは不要です: マーカーのすべての書き込み側は同一の値を書き込むため、最後の書き込み側が勝つという問題を解決する必要がないからです。
-
-### ファイルフォーマット
-
-単一のエントリーファイルは以下のレイアウトです。
-
-```
-"RIGOR\x00\x02"      7 bytes — 5バイトマジック、1バイト区切り、1バイトフォーマットバージョン
-varint               ディスクリプターペイロードのバイト長
-descriptor payload   正規JSON Descriptor（UTF-8、転送のためにバイナリエンコード）
-varint               値ペイロードのバイト長
-value payload        zlibでdeflateされたシリアライズ済みバイト（デフォルトでMarshal.dump）
-sha256               32バイト — 直前のすべてのバイトの整合性ハッシュ
-```
-
-ディスクリプタと値は別々に格納されるため、将来のキャッシュ検査ツールがinflate + `Marshal.load`のコストを払わずにディスクリプタだけを読み取れます。フォーマットバージョン（現在は`4`）は`Descriptor::SCHEMA_VERSION`とは異なります。前者はバイトレイアウトを対象とし、後者はディスクリプタスキーマを対象とします。フォーマットバージョンのバンプは読み込みパスでエントリーを無効化します（ヘッダーの不一致 → キャッシュミス）。
-
-フォーマットv2（[ADR-54](../../adr/54-cache-slimming/) WD2）は書き込み時に値ペイロードをdeflateし（`Zlib::BEST_SPEED`にて;レベルはフォーマットの一部ではありません）、読み込み時にinflateします。ディスクリプタペイロードとSHA-256トレーラー（格納された圧縮後バイトに対して計算される）は変わりません。圧縮はプロデューサーには不可視です。カスタムの`serialize:` / `deserialize:`ペアは依然として厳密にそのバイトをラウンドトリップします。v1エントリーはヘッダーチェックに失敗し静かなミスとして読まれます ── マイグレーションはありません。
+- **書き込み原子性**: (1) `mkdir -p`、（2）宛先（`O_CREAT|O_RDWR`）上で`flock(LOCK_EX)`、（3）兄弟`<entry>.tmp.<pid>.<rand-hex>`へ書き込み、（4）一時ファイルを`fsync`、（5）宛先へ上書き`rename`、（6）ベストエフォートでディレクトリ`fsync`、（7）fdクローズ。失敗した書き込みは`ensure`で一時ファイルをunlinkします。リーダーはロックしません。`schema_version.txt`はロックなしでステップ3–5を使用します。
+- **バイナリエントリー形式**（`Store::FORMAT_VERSION = 5`）:
+  ```
+  "RIGOR\x00\x05"       7バイト — マジック + セパレータ + フォーマットバージョン
+  varint               ディスクリプタペイロードのバイト長
+  descriptor payload   正規JSON Descriptor（UTF-8、バイナリエンコード）
+  varint               値ペイロードのバイト長
+  value payload        zlib圧縮されたシリアライズ済みバイト列（Zlib::BEST_SPEED）
+  sha256               32バイト — 先行する全バイト列に対する整合性ハッシュ
+  ```
 
 ### コンパクション（`#evict!`）
 
-`evict!`は読み取り専用ストアではno-opです。そうでなければ、順に3つのパスを走らせます:
+読み取り専用ストアではno-op。それ以外は順に3つのパスを実行します（FSエラーは握りつぶし、すべてのunlinkの後に空のシャードディレクトリ上でベストエフォートの`Dir.rmdir`を実行）:
 
-1. **陳腐化した一時ファイルのクリーンアップ**。1時間より古い`*.tmp.*`の隣接ファイルはすべて`unlink`されます。通常動作では`atomically_replace`が決してそれを残しません（上記の「アトミック性とロック」を参照）;これは、tempファイル書き込みとrenameの間で死んだプロセスに対するバックストップです。
-2. **プロデューサー宣言の世代上限**。一部のプロデューサーは内容キーで管理されます（キャッシュキーが安定したプロジェクトごとのキーではなく、値の依存関係の関数だ）ので、異なる入力で再実行すると新しいエントリーが書かれ、古いものは到達不能になります —— しかし依然ディスク上にあります。すべてのフェッチ呼び出し（`#fetch_or_compute`・`#fetch_or_validate`）は`generation_cap:`をMUST携えなければなりません。これは正の`Integer`（そのプロデューサーの何世代がコンパクションパスを生き延びるか）か、`Cache::Store::UNBOUNDED_GENERATIONS`（`:unbounded` —— プロデューサーは多くのエントリーを同時にライブに保つので、世代数は陳腐化の代理指標にならず、パス3だけがそれを制限する）のいずれかです。上限を超えると、mtimeが最も古い世代から先に`unlink`されます。このキーワードはREQUIREDです: 省略すると`ArgumentError`になるので、後から追加されたプロジェクト全体プロデューサーが黙って上限なしになることはありえません —— #151以前のプロデューサーIDのハードコードされた許可リストが招いていた失敗です。
-
-   値は呼び出し側の判断ではなく、プロデューサー自身の宣言です: `RbsCacheProducer.generation_cap`（2、すべての`rbs.*`サブクラスが継承する）、`Analysis::RunCacheKey::GENERATION_CAP`（`analysis.run-diagnostics`向けに16、解析対象パスのSET×記述されたルートリスト（#1559）ごとに1つのライブ世代 ── そのため`rigor check`と`rigor check lib`は別々の世代となる ── 、およびその`--incremental`の双子である`analysis.incremental-run-diagnostics`向け──インクリメンタルパスはコンパクションパスを実行しないため、そのライターはパスセットが移動したときに自身が置き換える世代も破棄する──）とその双子の`EFFECTS_GENERATION_CAP`（`analysis.run-effects`、ADR-103のエフェクトサイドカー —— 解析対象パスのSET×エフェクトアイデンティティごとに1世代）、そしてプラグイン側プロデューサー向けの`Plugin::Base.producer generation_cap:`（デフォルトは`:unbounded`）です。ファイルごとの`plugin.source_rbs_synthesizer`プロデューサーは`:unbounded`を宣言します。
-
-   Storeはフェッチ呼び出しが到着するたびにプロデューサーIDに対して各宣言を記録し、コンパクションパスはその記録を読みます。このStoreインスタンスが宣言されたのを一度も見ていないプロデューサーIDは、したがって推測でコンパクトされるのではなく放置されます。それが安全な方向です: ランの間に参照されなかったプロデューサーは新しい世代も書いていないので、パスはすでにそこにあったエントリーをスキップできるだけで、ライブなエントリーを立ち退かせることは決してありません。
-3. **サイズベースのLRUパス**。以前のリリースから変わりません: 残るすべての`.entry`ファイルを走査し、mtimeの昇順でソートし、合計が`max_bytes:`以下になるまで最も古いものから`unlink`します。
-
-パス1と2は、**`max_bytes:`が設定されているかどうかに関係なく**走ります —— サイズ予算を強制するのではなく、証明可能なほど死んだバイト（漏れたtempファイル、到達不能な内容キー世代）を回収するので、明示的に無制限のストア（`max_bytes: nil`）も依然としてそれらの恩恵を受けます。パス3だけが`max_bytes:`が設定されていることにゲートされます。いずれのパス中のファイルシステムエラーも飲み込まれます —— `evict!`は決して実行を壊してはなりません。
-
-3つのパスすべてにおける各`unlink`のあとには、そのファイルを保持していたシャードディレクトリ（`entry_path`の`key[0, 2]`成分）に対するベストエフォートの`Dir.rmdir`が続き、`unlink`がちょうどそれを空にしたときにそのディレクトリを削除します。シャードは書き込み時（`FileUtils.mkdir_p`）に作成され、それ以外に削除するものは何もないので、これがなければ、エビクトされた世代や一掃されたtempファイルが空のシャードディレクトリを永久に残していました。これは見た目を整えるためだけのものです —— inodeの回収であって、エビクションポリシーの一部ではありません —— そして競合（並行するライターの`mkdir_p`がシャードを再作成する、あるいは別のパスがすでにそれを削除済みである）は、これらのパスにおける他のファイルシステムエラーと同じように飲み込まれます。
+1. **古い一時ファイルのクリーンアップ**（常に実行）: 1時間より古い`*.tmp.*`兄弟ファイルをunlink。
+2. **プロデューサー宣言世代上限**（常に実行）: 確認されたプロデューサーIDごとにmtime順で最新の`generation_cap`個のエントリーを保持（`RbsCacheProducer`: `2`、`Analysis::RunCacheKey::GENERATION_CAP`: `16`、`EFFECTS_GENERATION_CAP`: `16`、`Plugin::Base.producer`: デフォルト`:unbounded`、`plugin.source_rbs_synthesizer`: `:unbounded`）。未確認のプロデューサーIDは手付かずのまま。
+3. **サイズベースLRU**（`max_bytes:`設定時のみ実行）: 残りの`.entry`ファイルをmtime昇順にソートし、合計サイズが`<= max_bytes`になるまで最も古いものからunlink。
 
 ## `Rigor::Cache::IncrementalSnapshot`（ADR-46）
 
-`rigor check --incremental`の背後にある永続的な成果物。上記のエントリーストアとは別物です: 前回のランの情報を、次回のランで影響を受けたファイルの診断だけを再導出できるだけ記録する、プロジェクトごとに1つのblob（`Marshal`、`Store::DEFLATE_LEVEL`にてzlibでdeflate、キャッシュルート以下）です。すべての操作はフォールトトレラントです —— 存在しない、読めない、スキーマ不一致、フィンガープリント不一致、または破損したスナップショットは`nil`としてロードされフルランを強制するので、スナップショットが解析をwedgeしたり陳腐化させたりすることは決してありません。
+`rigor check --incremental`を支えるプロジェクトごとの永続ブロブ（`Marshal`、`Store::DEFLATE_LEVEL`でzlib圧縮）。障害耐性あり: 欠落、読み取り不能、スキーマ不一致、フィンガープリント不一致、または破損したスナップショットは`nil`としてロードされ、フル実行を強制します。`Cache::Store`による刈り込み対象外（`--clear-cache`まで存続）。
 
-### 2レベルのゲーティング
+### 2段階ゲート
 
-1. **グローバルフィンガープリント（ロードをゲートする）**。`IncrementalSnapshot.fingerprint(configuration:, roots:, explain:)`は、エンジンバージョン + `SCHEMA`、Prismバージョン（`prism:`部分：シードバンドルのdefハンドルがPrismのノードidでノードを名指すため、別のPrismの下で書かれたバンドルは別のスナップショットとなる；[#3562](https://github.com/rigortype/rigor/issues/3562)）、設定ハッシュ（`configuration.to_h`、診断を変更しないキー ── 後述の`effects:`、および`sig-gen`のみが読み取る`test_paths:` ── は省略されます）、解析**ルート**（展開されたファイルリストではない —— なのでルート以下のファイルの追加/削除ではスナップショットは破棄されない）、**解決された**依存関係ロックファイル（`bundler.lockfile:` / `rbs_collection.lockfile:`、それ以外は自動検出された`./Gemfile.lock` / `./rbs_collection.lock.yaml`）、解決された各オプトイン`dependencies.source_inference` gemの`(name, version, mode)`（何もリストしないプロジェクトでは該当部分なし; #1814）、プロジェクトのRBS（`signature_paths`ルート、または`signature_paths`がnilのときは自動検出された`<root>/sig` ── その`.rbs`ファイルの内容）、選択された`core_root:`下の`.rbs`ファイルの内容（`core:`部分、デフォルトコアの場合はなし; [#2517](https://github.com/rigortype/rigor/issues/2517)）、解決されたコレクションロックファイルが自身の`path:`配下に列挙するインストール済み`rbs collection`のgemディレクトリとその`.rbs`ファイルの内容（`collection-sig:`部分、各ファイルは`RbsDescriptor.signature_file_digest`でダイジェスト化されるため読み取り不能なものはマーカーを畳み込む;インストール済みコレクションがなければなし;さもなくば変更されていないロックファイル配下での編集・追加・削除が古い回答をリプレイしてしまう、[#3468](https://github.com/rigortype/rigor/issues/3468)）、および各`pre_eval:`ファイルの**内容**（そのパスは設定内にあり、さもなければ解析対象パスの外部にあるファイルがスナップショットを陳腐化させたまま放置してしまうため）に対するSHA-256です —— ただし解析対象ソースの内容は**含みません**。存在しない`pre_eval:`ファイルは不在（absent）としてダイジェストされるため、作成された場合もスナップショットを破棄します。このバイト列は列挙されたファイル自身のテキストを拘束し、それらが型付けされる対象は何も拘束しません: それらが公開する定数はペイロードの運ぶ一部です（§「`pre_eval_publication`」）。`--explain`下での実行は`explain:true`部分を追加します（それ以外の場合はなしであるため、素の実行のフィンガープリントは変更されません）: ファイルごとのキャッシュが`:info`フォールバック行を保持するため、フラグなしでプライムされたスナップショットがフラグ付きの実行に提供されてはならず、その逆も同様です（[#1533](https://github.com/rigortype/rigor/issues/1533)）。これらのモードは`<cache>/incremental/`下の別々のファイルにも永続化されます: 素の実行は`snapshot.bin`（変更なし）、実行モード部分（`--explain`、ADR-116のシャドウハーネス）を伴う実行は`snapshot-<mode digest>.bin`（`IncrementalSnapshot.file_name`）へ書き込まれるため、時折の`--explain`実行がウォームな素のスナップショットを読み取ったり退避させたりすることはなく、逆も同様です（[#1867](https://github.com/rigortype/rigor/issues/1867)）。Language Serverと`Protection::MutationCache#load_snapshot`は実行モードを持たず、素のファイルにとどまります。`rigor type-of`は3番目のリーダーです（[#512](https://github.com/rigortype/rigor/issues/512)）: 素の`check --incremental`（roots = 設定されたパス）のフィンガープリントの下で素のスナップショットをロードし、その`seed_bundles`をインクリメンタル再チェックと同じダイジェストチェックを通じてプローブの発見テーブルに畳み込むため、バイト列が動いたファイル（またはエディタバッファのもの）は再走査されます。`parameter_inference: true`の下では、スナップショットの`param_table`から`param_inferred_types`もシードします（[#2282](https://github.com/rigortype/rigor/issues/2282)）が、これは設定されたすべてのファイルが依然としてそのバンドルダイジェストと一致し、スナップショットと異なるバッファがない間だけに限られます: テーブルはプロジェクト全体を対象とするため、1つでも動いたファイルがあれば古い型を提供するのではなくそれを破棄します。これは読み取り専用であり、スナップショットを決して書き込まず、ミス時（スナップショットなし、フィンガープリント不一致、バンドルなし）にはメッセージなしで単一ファイルスコープを維持します。スナップショットファイルは`Cache::Store`による予算管理やプルーニングの対象外であり、`--clear-cache`まで残ります。不一致はスナップショットを破棄します。
+1. **グローバルフィンガープリント**（`IncrementalSnapshot.fingerprint(configuration:, roots:, explain:)`）: 以下に対するSHA-256:
+   - エンジンバージョン + `SCHEMA`、`prism:`（`Prism::VERSION`、[#3562](https://github.com/rigortype/rigor/issues/3562)）、`configuration.to_h`（`effects:`と`test_paths:`を省略）。
+   - 解析`roots`（展開されたファイルではない）。
+   - 解決済みロックファイル（`Analysis::RunCacheKey.resolved_lockfile_paths`、[#1532](https://github.com/rigortype/rigor/issues/1532)）および解決済みの非disabledな`dependencies.source_inference` gem（[#1814](https://github.com/rigortype/rigor/issues/1814)）。
+   - プロジェクト`.rbs`内容（`signature_paths`または`<root>/sig`）、選択された`core_root:` `.rbs`内容（`core:`部分、[#2517](https://github.com/rigortype/rigor/issues/2517)）、インストール済み`rbs collection` gemディレクトリと`.rbs`内容（`RbsDescriptor.signature_file_digest`経由の`collection-sig:`、[#3468](https://github.com/rigortype/rigor/issues/3468)）。
+   - `pre_eval:`ファイル内容（不在ファイルは不在としてダイジェスト）。
+   - 実行モード部分（`--explain`下の`explain:true`、[#1533](https://github.com/rigortype/rigor/issues/1533)、ADR-116シャドウハーネス）。
+   - モード分離（[#1867](https://github.com/rigortype/rigor/issues/1867)）: 通常実行は`<cache>/incremental/snapshot.bin`に永続化し、モード付き実行は`snapshot-<mode digest>.bin`（`IncrementalSnapshot.file_name`）に永続化。
+   - **その他のコンシューマー**:
+     - LSP（`LanguageServer::ProjectContext#project_diagnostics`、[#1613](https://github.com/rigortype/rigor/issues/1613)）は保存ラウンドごとにフィンガープリント + `Effects::Identity.digest`を再計算し、不一致または`nil`時に再ベースライン（baseline）。
+     - `Protection::MutationCache#load_snapshot`は通常の`snapshot.bin`を読み取り。
+     - `rigor type-of`（[#512](https://github.com/rigortype/rigor/issues/512)、[#2282](https://github.com/rigortype/rigor/issues/2282)）は`snapshot.bin`を読み取り専用でロードし、ダイジェストチェック経由で`seed_bundles`をフォールドし、すべての設定済みファイルとバッファがスナップショットダイジェストに一致する場合にのみ`param_table`から`param_inferred_types`をシード。
+     - 外部依存関係ファイルを読み取るプラグインは`incremental_state_fingerprint`（スナップショット）と`IoBoundary`（実行結果スロット、[#1652](https://github.com/rigortype/rigor/issues/1652)）を使用しなければなりません。
+2. **ファイルごとのダイジェスト**: 変更集合`ΔF`を計算し、`ΔF ∪ dependents[ΔF]`に加えて古い`plugin_reads`を持つファイルを再解析し、残りを`Payload#cache`から提供します。
 
-   Language Serverのインプロセスセッションも同じ方法でゲートされます（[#1613](https://github.com/rigortype/rigor/issues/1613)）。`LanguageServer::ProjectContext#project_diagnostics`は保存ラウンドごとに設定を再読み込みしてこのフィンガープリントを再計算し、セッションがプライムされたときのものと比較します。不一致、または計算できないフィンガープリント（`nil`）は、セッションと古い入力から構築されたEnvironment / プロジェクトスキャンを破棄して再ベースラインするため、そのラウンドはコールド実行と等しくなります;変更のないフィンガープリントは素の`IncrementalSession#recheck`パスを取ります。再ベースラインは`ProjectContext#generation`をバンプしません: 変更に気付いたラウンドはすでに新しい入力から計算されているためです。`effects:`アイデンティティ（`Configuration#to_h`が省略する`Effects::Identity.digest`）もそれと並んで比較され、プライミング時にすでに`nil`だったフィンガープリントは変更とみなされません。フィンガープリントのコストはプロジェクトサイズに比例します: 573ファイルのプロジェクトで約18 ms、1,300ファイルのアプリで65〜95 ms（無変更保存ラウンドのおよそ4%）です。
+### 出力順序と検証
 
-   ロックファイルのパスは`Analysis::RunCacheKey.resolved_lockfile_paths`によって解決されます ── これはADR-45の実行結果キーの`bundler.lockfile` / `rbs_collection.lockfile`スロットを構築する呼び出しと同じものであり、2つのキャッシュは同じファイルによってgemセットを特定します（[#1532](https://github.com/rigortype/rigor/issues/1532)）。`./Gemfile.lock`を使用しているプロジェクトはそのファイルを以前とまったく同様にダイジェストするため、`SCHEMA`は動きませんでした。解決されたロックファイルが`./Gemfile.lock`と異なるプロジェクトは、フィンガープリントの相違を1回確認します（安全なコールド実行）: `bundler.lockfile:`が別のファイルを名指すもの、`auto_detect: false`かつ`./Gemfile.lock`が存在するもの（現在は読み取られないため、その部分は`absent`）、および`bundler.lockfile:`が存在しないファイルを名指すもの（自動検出へのフォールバックなし）── 最後は`./Gemfile.lock`も存在する場合に限られます。どちらのファイルも存在しない場合、masterと現在は両方ともその部分を`absent`としてダイジェストするため、フィンガープリントは動きません。`rigor-ffi`が`:ffx` / `:ffi`ターゲットのために`./Gemfile.lock`を読み取るように、依存関係ファイルを独自に読み取るプラグインは、代わりに`incremental_state_fingerprint`フックを通じてそれをカバーします。これはスナップショットゲートのみをカバーします。実行結果スロットはプラグインをロードすることなく変更のない実行に答えるため、プラグインの`IoBoundary`行を通じてのみそのような入力を認識し、プラグインは境界を通じてそれを読み取らなければなりません（MUST）: `rigor-ffi`はそうしています（[#1652](https://github.com/rigortype/rigor/issues/1652)）。`IoBoundary#glob`は`:names`行を記録し、これは一致の出現または消失を認識しますが、編集や`touch`は認識しないため、一致の内容に依存するプラグインは`#read_file`でそれを読み取り、その行が編集を運びます。
-2. **ファイルごとのダイジェスト（判断を駆動する）**。フィンガープリントが一致すると、`Payload`が無条件にロードされ、そのファイルごとの内容ダイジェストが変更セット`ΔF`を決定します;影響を受ける閉包`ΔF ∪ dependents[ΔF]`に、プラグインの読み取りが陳腐化したすべてのファイル（後述の`plugin_reads`）を加えたものが再解析され、残りは`Payload#cache`から提供されます。
-
-### 出力順序
-
-ファイルごとのキャッシュからファイルを提供する実行は、同じツリーの同じオプションによるフル実行が出力する順序で診断をリストしなければならず（MUST）、これによりウォームな出力はコールドとバイト単位で同一になります（[#1524](https://github.com/rigortype/rigor/issues/1524)）。オプションは重要です: プールバックエンドはその`.rigor.yml`の準備行をファイルごとのストリームの先頭にリストしますが、シーケンシャル実行はそれらをファイル前の行の間にリストします。クロージャが空のプール実行はワーカーをディスパッチしないため、`#prepare`は使い捨てのレジストリ上で1回実行され（その信頼拒否は実行に到達しない）、同じ行がそこにリストされます（[#1541](https://github.com/rigortype/rigor/issues/1541)）。フル実行は、ファイル前の実行レベル行をリストし、次にファイルごとのストリーム ── 解析順序（展開されたプロジェクトファイル、次にテンプレートユニット）に従って1ファイルずつ解析された各ファイルの行 ── をリストし、その後に解析後の実行レベルストリームをリストします。したがって、絞り込まれた実行（再チェックのクロージャ、空のクロージャ、`--verify-incremental`パーティション）は、提供された行を単に結果に追加するわけではありません: `IncrementalSession`はそれらを絞り込まれた実行の`Runner`に渡し（`served_per_file_diagnostics:`）、`Runner`は解析後ストリームが追加される前に、解析順序における各提供ファイルの場所にその行をファイルごとのストリームへと繋ぎ合わせます。絞り込まれた実行が生成した行は、それらの相対的な順序を維持します。行の配置の乱れによって実行が中断されることは決してありません（[ADR-5](../../adr/5-robustness-principle/)）。
-
-キャッシュは行が名指すパスによってキー付けされており、ここで順序がフル実行のものから依然として乖離しうる既知のケースが2つあります:
-
-- **別のファイルに配置された行**。プラグインは、あるファイルを解析中に、別のプロジェクトファイルに配置された行を報告することがあります。キャッシュはその行をそれが名指すパスの下に保持し、そのファイルの場所にリストしますが、フル実行ではそれを解析が生成したファイルの行の後にリストします。キャッシュはどちらのファイルがそれを生成したかも判別できないため、2つのファイルのうち一方のみを再解析する再チェックでは、行が二重にリストされたり脱落したりする可能性があります。これは提供されたときだけでなく、そのような行が存在するときはいつでも乖離します: インターリーブはターゲットファイルのランクにおけるプレースマーカーとしてその行を使うため、間のファイルから提供された行がその前に差し込まれます。
-- **実行がもはやリストしない提供されたパス**。セッションの一覧取得と絞り込まれた実行自身の展開との間に削除されたファイルは、解析順序内に場所を持ちません;その行は保持され、他のすべてのファイルの後にリストされます。
-
-`--verify-incremental`は行を多重集合として比較し、次に順序を比較します（#1542）。多重度が異なる行を持つ再チェックは集合レポートで失敗します。多重集合としては一致するが別の順序でリストされる行を持つものは、2つのリストが乖離する最初のインデックスを名指す「same set, different order」レポートで失敗します。行は完全に（行が運ぶすべてのフィールドで）比較されるため、パス、行、列、ルール、メッセージでの同点が一致と誤認されることはありません。
-
-パーティションは変更のないツリーを再解析するため、提供されたすべての行は依然として正しく、欠落した無効化エッジは現れえません（[#1967](https://github.com/rigortype/rigor/issues/1967)）。`--verify-incremental-edits=N`はパスしたパーティションの後に編集リプレイを追加します: 解析対象リスト全体にわたって選ばれた`N`個のファイルそれぞれについて、`IncrementalSession#replay_edit`は、そのファイルをエディタバッファ経由で置き換えた状態で（エディタモードオプションB、ディスク上では決してない）、`--incremental`実行が保存するはずのスナップショットのMarshalコピーとして渡されたベースラインを再チェックし、その行は同じバッファ付きツリーのフル実行（すべての解析対象ファイルに対する`analyze_only:`）と多重集合としても順序としても等しくなければなりません。各ファイルは`Analysis::EditReplay.edits`が構築する編集のもとでリプレイされます: 空にしたファイル、すべての本体文を削除して`class` / `module`宣言だけに縮小したファイル（元のファイルと同一または空のときはスキップ）、および`class` / `module`本体の文を1つだけ欠いた最大`EditReplay::MAX_DROPS`（2）個のファイルのコピー（`private`や`module_function`などの可視性呼び出しを先に、次にファイル全体に広がる他の文、元のファイルまたは先の編集と同一のものはスキップ）。空にするとすべての宣言が取り除かれるため、削除された宣言が発火するクラスレベルのキーがほとんどのリーダーを再チェックし、より細かい欠落エッジを覆い隠してしまいます。スケルトンは宣言を保つため、より細かいエッジがリーダーを閉包に入れる要因になりえます: #2163の欠落した`refinement:`エッジは空にするリプレイをパスし、スケルトンの方で失敗します。本体を削除しても、スケルトンが届かない一部のエッジではより広いキーが動いてしまいます: 欠落した`visibility:`読み取りは、#2161の`module_function :two`から`private :two`への形状に対してその両方の編集をパスします。再オープンの他の定義も本体とともに消えてしまうためです。1つの文だけを削除するとそれらが残るため、`visibility:`読み取りがリーダーを再チェックする唯一のエッジになります（[#2277](https://github.com/rigortype/rigor/issues/2277)）。追加はリプレイされません。オプションBがそうするように再チェックが辞退したリプレイはカウントされるだけで比較はされず、すべてのリプレイが辞退した実行は失敗します。
-
-したがってケース1はパーティションに応じて順序の不一致または集合の不一致としてゲートに失敗します: 重複または脱落を再現する再チェックは順序のみで失敗し、再現しないものは集合で失敗します。ケース2は順序チェックの前後に常に集合の不一致として失敗します。どちらも`spec/rigor/analysis/incremental_session_spec.rb`によって固定されており、同specはフル実行に対して行ごと・行順で順序もチェックします。
+- キャッシュされた実行は、同じオプションでのフル実行と厳密に同じ順序で診断を出力しなければなりません（MUST）（[#1524](https://github.com/rigortype/rigor/issues/1524)、[#1541](https://github.com/rigortype/rigor/issues/1541)）。`IncrementalSession`は絞り込まれた`Runner`に`served_per_file_diagnostics:`を渡し、それが解析後ストリームの前に提供された行を解析順序へ挿入します。
+- 2つの既知の順序の逸脱: （1）別のプロジェクトファイルに位置付けられたプラグイン行は名指しされたパス配下にキー付け・挿入される、（2）絞り込み展開前に削除された提供パスは他のすべてのファイルの後ろに追加される。
+- `--verify-incremental`（[#1542](https://github.com/rigortype/rigor/issues/1542)）は全行をマルチセットとして比較し、次に厳密な順序を比較します。`--verify-incremental-edits=N`（[#1967](https://github.com/rigortype/rigor/issues/1967)、[#2277](https://github.com/rigortype/rigor/issues/2277)）はエディタバッファを使用して`IncrementalSession#replay_edit`経由で`Analysis::EditReplay.edits`（空、宣言スケルトン、および最大`EditReplay::MAX_DROPS = 2`の単一文ドロップ）をリプレイします。
 
 ### エディタモード（`--tmp-file` / `--instead-of`）
 
-増分実行は`Analysis::BufferBinding`を運ぶことができます: ディスクからではなくエディタの一時ファイルからバイトが読み取られる1つのプロジェクトパスです。2つのルールがその実行を拘束し、いずれも上記のティアからは導かれません。
+- `Analysis::BufferBinding`は論理パスを解析対象集合内の一致する実パスへ綴り直します（[#960](https://github.com/rigortype/rigor/issues/960)）。
+- 変更検出はディスク上のstatタプルではなく、スナップショットの記録済みダイジェストに対するバッファの内容ダイジェストを使用します。
+- バッファを伴うセッションはスナップショットを書き戻してはならず（MUST NOT）、再利用可能なスナップショットが存在しない場合は辞退します。
 
-- **バインディングは文字列等価ではなく、解析対象セットに対して解決される**。`--instead-of`はエディタがCLIに渡すどのような綴り（絶対パス、`./`プレフィックス付き、相対パス）でも運びます;解析対象セットは実行のパス引数が生成する綴りを運びます。論理パスがそのセットのメンバーでないバインディングは、同一の実際のパス（real path）を持つメンバーへと綴りを直されなければなりません（MUST）。これがなければ置換は暗黙のうちにどこにも適用されず、実行はディスク上のファイルを読み、空のクロージャを報告し、バッファ前の回答を提供してしまいます（[#960](https://github.com/rigortype/rigor/issues/960)）。
-- **記録されたstatタプルではなく、バッファ自身のコンテンツダイジェストが変更を決定する**。置換されたパスが変更されたとされるのは、まさにエディタのバイト列のハッシュがスナップショットに記録されたダイジェストと異なるときです —— エディタ内での編集はディスク上のstatタプルを決して動かさないため、ユーザーが何を入力しようとstatティアはファイルを最新として読み取ってしまいます。クロージャはその場合`{path} ∪ dependents[path]`となります;バイト列が記録されたダイジェストと等しいバッファはクロージャを空のままにします。キャッシュされたすべての回答がまさにそのバイト列のもとで計算されたものだからです。
-
-バッファを伴うセッションはそのスナップショットを書き戻してはなりません（MUST NOT）。そのファイルごとのダイジェストや診断はエディタ内にのみ存在するバイト列を記述しているため、それらを永続化すると、次の`rigor check --incremental`が、ディスク上のファイルが決して存在しなかった状態ですでに解析されたと信じ込んでしまうことになります。したがって、既存のスナップショットを再利用できないセッションはベースラインを実行するのではなく辞退します —— どうせ計算したものは次のキーストロークをウォームアップできないためです。
-
-### `Payload`（現在の`SCHEMA = 58`）
+### `Payload`（`SCHEMA = 58`）
 
 ```
 Payload :: Data[
   cache, sources, digests, analyzed,          # per-file diagnostics, read-sets, content digests, analyzed set
-  symbol_sources, ancestry_sources,           # the ADR-46 dependency edges (method-symbol and class-ancestry)
-  symbol_fingerprints,                        # path -> { "Class#method" => sha256 } — per-method fingerprints: the def's source under its file's parse context (#3537, below)
-  missing, class_decls, constant_decls,        # name-keyed edges + per-file declared-class sets / constant publication census
+  symbol_sources, ancestry_sources,           # ADR-46 method-symbol and class-ancestry dependency edges
+  symbol_fingerprints,                        # path -> { "Class#method" => sha256 } under parse context (#3537)
+  missing, class_decls, constant_decls,        # name-keyed edges + per-file declared-class / constant-publication census
   seed_bundles,                               # ADR-85 per-file pre-pass contribution (plain data + def-node handles)
-  plugin_fact_digest,                         # ADR-88 plugin-fact surface fingerprint (see below)
-  return_summaries,                           # ADR-89 observed-key return summaries (see below)
-  param_table,                                # ADR-67 WD6c the inferred-param seed table the run analysed under
-  effect_collections, effects_identity,       # ADR-103 the effects sidecar and its own identity (see below)
-  run_level_rows,                             # the two run-level rows a narrowed run replays (see below)
-  effect_plugin_digest,                       # #1898 the plugin effect-fact digest the collections were stamped under
-  plugin_reads,                               # #1553 path -> the plugin reads its last analysis made (see below)
-  discovery_digests,                          # #1583 discovered-not-analysed path -> packed stat digest (see below)
-  plugin_disclosures,                         # #2020 path -> the run-scoped plugin rows its last analysis registered (see below)
-  synthetic_surface_digest,                   # PR #2286 the ADR-16 synthetic-method index the cache was built under (see below)
-  pre_eval_publication,                       # #3535 qualified constant name -> exact key of the type `pre_eval:` published (see below)
-  header_anchors                              # #3538 name a compact header has by its nesting -> name the fold settled (see below)
+  plugin_fact_digest,                         # ADR-88 plugin-fact surface fingerprint
+  return_summaries,                           # ADR-89 observed-key return summaries
+  param_table,                                # ADR-67 WD6c inferred-param seed table
+  effect_collections, effects_identity,       # ADR-103 effects sidecar + identity
+  run_level_rows,                             # two replayed run-level inputs
+  effect_plugin_digest,                       # #1898 plugin effect-fact digest
+  plugin_reads,                               # #1553 path -> plugin Boundary reads
+  discovery_digests,                          # #1583 discovered-not-analysed path -> packed stat digest
+  plugin_disclosures,                         # #2020 path -> run-scoped plugin rows
+  synthetic_surface_digest,                   # #2286 ADR-16 synthetic-method index digest
+  pre_eval_publication,                       # #3535 qualified constant name -> exact type key
+  header_anchors                              # #3538 nesting name -> fold-settled name
 ]
 ```
 
-`missing`内の`class:<last segment>`キーはミス時だけでなくHIT時にも記録されます（[#639](https://github.com/rigortype/rigor/issues/639)）: プロジェクトクラスを単に参照しているコンシューマー —— メソッド呼び出しのない`Post` —— はそのクラスが存在することに依存しており、宣言ファイルを削除すると、フル実行が正直な未解決の回答を返す一方で、ウォームな`--incremental`実行では削除前の型を提供し続けてしまいます。したがって、そのプロデューサーは対称でなければならず（MUST）、変更されたファイルだけでなく削除されたファイルも差分しなければなりません（MUST）: 消失した宣言は出現した宣言とまったく同様にキーを満たし、削除されたファイル以前のセット全体が消失します。このエッジは宣言ファイルへの肯定的なエッジではなく意図的に名前キーとされているため、宣言内部の本体編集が参照側を再チェックすることはありません。`class_decls`はすでにファイルごとの宣言セットを保持しているため、行は動かず`SCHEMA`は変更されません。`rigor:v1:`ペイロードのクラス名（[#3795](https://github.com/rigortype/rigor/issues/3795)）は、保持しているか不在かにかかわらず、プロジェクトのソースに問い合わせるすべての候補（`module Outer; class Checker`内の`Inner`に対する`Outer::Checker::Inner`、`Outer::Inner`、`Inner`）に対して同じキーを記録します。より近い候補が出現または消失すると、ペイロードが名指すクラスが変わるためです。
+古い`SCHEMA`ブロブは`nil`としてロードされます（マイグレーションなしのクリーンなコールド再構築）。
 
-`missing`内の`defines:<method name>`キーは、`Inference::BlockCallTiming.project_defines_anywhere?`がどちらの答えを返したときでも記録されます（[#1459](https://github.com/rigortype/rigor/issues/1459)）: その答えはすべてのファイルのメソッドテーブル全体を読み取るため、任意のクラスやモジュール、どちらの側であっても、`def`、`attr_*`、`alias` / `alias_method`、または`define_method`によって「いずれかのファイルがその名前を定義しているか」の関数になります。`LastLine.reads_line?`はその上の`gets` / `readline`を辞退するため、どのファイルもその名前を定義していない間にリーダーが得た`$_`の絞り込みは、あるファイルが定義し始めたときに消えなければならず、最後の1つが定義をやめたときに戻らなければなりません。そのプロデューサーは、変更・追加・削除された各ファイルの定義済み名前（`methods`、`def_nodes`、`singleton_def_nodes`テーブルに加えて、側のない名前付き`deferred_ranges`行 ── ブロック内の`def`、およびリテラル名付きの`define_method` / `define_singleton_method`呼び出し、[#2184](https://github.com/rigortype/rigor/issues/2184) ── に対する`ScopeIndexer.defined_method_names`）を、ファイルのシードバンドルと再チェックスキャンの間で差分し（`Incremental.changed_defined_names`）、ファイルに出現または消失したすべての名前に対してキーを発火します。`method:`および`toplevel:`キーが使う出現シンボル差分はその代わりにはなりません: それは`def`のみ、しかも出現したものだけを見るからです。シードバンドルはすでにその3つのテーブルを運んでいるため、行は動かず`SCHEMA`は変更されません。このチェックの他のリーダーもこのキーを記録します。`ErrorInfo.rescue_entry`は、節が`$@`を読むrescueエントリーで`backtrace`に対してこれを問い合わせるため、`backtrace`定義が出現または消失すると、そのような節を持つすべてのファイルが再チェックされます。[#1967](https://github.com/rigortype/rigor/issues/1967)以前はすべてのrescueエントリーで問い合わせており、`rescue`を持つすべてのファイルを再チェックしていました。
+#### 名前キー付き`missing`エッジ
 
-`CheckRules::RubyDeprecations#project_defines?`もどちらの答えを返したときでも同じようにこのキーを記録します（[#2133](https://github.com/rigortype/rigor/issues/2133)）: `call.deprecated-ruby2-keywords`の報告は、いずれかのファイルがどこかで（任意のクラス、どちらの側、またはトップレベルで）呼ばれた名前のメソッドを定義している間は抑制されるため、それを定義し始めた、または定義をやめたファイルはその呼び出しを再チェックしなければなりません。これ以前は、このルールはキーを記録せずにテーブルを読んでおり、編集は定義側のファイルだけを再解析していました。
+| キー | 記録元 | プロデューサー / 差分ソース |
+| --- | --- | --- |
+| `class:<last segment>` | クラス参照（ヒットとミス、[#639](https://github.com/rigortype/rigor/issues/639)）および`rigor:v1:`候補ルックアップ（[#3795](https://github.com/rigortype/rigor/issues/3795)） | 変更・削除ファイル間の`class_decls`の対称差 |
+| `defines:<method name>` | `BlockCallTiming.project_defines_anywhere?`（[#1459](https://github.com/rigortype/rigor/issues/1459)）、`ErrorInfo.rescue_entry`（`$@` / `backtrace`、[#1967](https://github.com/rigortype/rigor/issues/1967)）、`RubyDeprecations#project_defines?`（[#2133](https://github.com/rigortype/rigor/issues/2133)）、ヒット時の`Scope#discovered_method?`（[#2121](https://github.com/rigortype/rigor/issues/2121)） | `Incremental.changed_defined_names`（`methods`、`def_nodes`、`singleton_def_nodes`、`deferred_ranges`上の`ScopeIndexer.defined_method_names`、[#2184](https://github.com/rigortype/rigor/issues/2184)） |
+| `visibility:<class>#<name>`、`visibility:<entry>#*`、`visibility:*#<name>` | `Scope#discovered_method_visibility`、`DefinerResolution`の係争スロットおよび`module_function_row?`、`VisibilityMismatch.private_singleton_candidate?`（[#2134](https://github.com/rigortype/rigor/issues/2134)、[#2161](https://github.com/rigortype/rigor/issues/2161)） | `Incremental.changed_visibility_slots`（`method_visibilities`、`contested_discovered_method_visibilities`、非`:instance`の`deferred_ranges`上の`ScopeIndexer.visibility_entries`） |
+| `global_census:<entry>` | `SpecialGlobalWrite`（`alias:<g>`、`defines:<m>`、`defines_any`、`refines:write`、`refines_any`、`main_mixin`、[#2158](https://github.com/rigortype/rigor/issues/2158)） | `IncrementalSession#global_census_affected`（`Incremental.changed_global_census_keys`）+ `global_write_reporters` |
+| `mark:<last segment>`、`mark:*` | `Scope#parameter_envelopes_of`（[#1833](https://github.com/rigortype/rigor/issues/1833)）、`Inference::SelfCallIvarWrites`（[#2137](https://github.com/rigortype/rigor/issues/2137)） | `IncrementalSession#mark_affected`（`Incremental.changed_class_marks`） |
+| `refinement:<method>`、`refinement:*` | `SelfCallIvarWrites#refined?`およびすべてのリファインメントテーブルコンシューマー（[#2163](https://github.com/rigortype/rigor/issues/2163)） | `IncrementalSession#refinement_affected` |
+| `mixin:<qualified name>` | 外部チェーンエントリー上の`settle`判定（[#1661](https://github.com/rigortype/rigor/issues/1661)、[#3005](https://github.com/rigortype/rigor/issues/3005)） | `IncrementalSession#mark_affected`（`unpositioned_mixins`と`<dynamic>` `ENVELOPE_DYNAMIC_MARK`上の`Incremental.changed_unpositioned_owners`） |
 
-`Scope#discovered_method?`も、HIT時のみ、そのクラスを宣言するすべてのファイルへのクラスエッジとともにこのキーを記録します（[#2121](https://github.com/rigortype/rigor/issues/2121)）。そのテーブルは`def`シンボルエッジがカバーしないメンバー ── `attr_*`、`alias` / `alias_method`、`define_method`（クロスファイルの`def`はここから除外される） ── を保持しているため、これ以前は、コアクラス上の`attr_accessor`によって抑制された`call.undefined-method`のようにテーブルが答えた呼び出し元はそれの読み取りを記録せず、メンバーを削除しても編集されたファイルだけが再解析されていました。クラスエッジは宣言ファイルの宣言シグネチャが動いたとき（メンバーが同じファイルの別のクラスに移り、ファイルの定義済み名前は変わらないとき）に呼び出し元を再チェックします;名前キーは、そのメンバーがクラスを宣言しないファイルから宣言されていたとき（`Mutex.class_eval { attr_accessor :a }`）に再チェックします。ミス時はここには何も記録されません: ミスに基づいて行動するリーダーは自身の負のエッジを記録します。
+### Defフィンガープリントのパースコンテキスト（[#3537](https://github.com/rigortype/rigor/issues/3537)）
 
-`missing`内の`visibility:<class>#<method name>`キーは、`Scope#discovered_method_visibility`がどちらの答えを返したときでも、それが読み取るクラスとメソッド、どちらの側に対しても記録され（[#2134](https://github.com/rigortype/rigor/issues/2134)）、可視性を読み取る問いに対する`DefinerResolution`のcontested-slotチェックによっても記録されます（回答ブロックはスロットを読まずにRBSから答える場合があります）。シングルトンルールの他のテーブル読み取りもこれを記録します: そのワイルドカードスロット競合チェックはチェーンの各プロジェクトエントリーに対して`visibility:<entry>#*`を記録し、プロジェクト全体の「その名前はどこかでprivateか」ゲート（`CheckRules#private_singleton_candidate?`）は`visibility:*#<method name>`を記録します。`private :foo`はリーダーが他にエッジを持たないファイル内の再オープンや`Parent.class_eval`ブロックから書かれることがあるため、これ以前はそれを読んだ判定は、そのファイルが修飾子を追加または削除しても再チェックされませんでした: 親の可視性を読む`def.override-visibility-reduced`と`def.override-return-widened`、およびゲートがその名前のprivateエントリーを見つけられずチェーンを読まなかったシングルトンの`def.method-visibility-mismatch`です。そのプロデューサーは、変更・追加・削除された各ファイルの可視性エントリー ── `method_visibilities`テーブルのすべての`[class, slot, visibility]`と`contested_discovered_method_visibilities`兄弟テーブルのすべての`[class, slot]`（`ScopeIndexer.visibility_entries`） ── を、ファイルのシードバンドルと再チェックスキャンの間で差分します（`Incremental.changed_visibility_slots`）。動いたすべてのエントリーに対して`visibility:<class>#<name>`（シングルトンスロット`[:singleton, name]`は`name`として読む）を発火し、すべての動いたエントリーに対して`visibility:*#<name>`を発火します: テーブルは後勝ちでマージされるため、`public :foo`を削除すると別ファイルの`private :foo`が露出することがあります。クラスでキー付けすることで、あるクラスの可視性への編集がそのメソッド名のすべてのリーダーを再チェックするのを防ぎます。シードバンドルはすでに両方のテーブルを運んでいるため、行は動かず`SCHEMA`は変更されません。
+`Inference::ScopeIndexer::ParseContext.of(parse_result)`はPrismのパース結果からファイルごとに1つのダイジェスト（シードバンドル内の`parse_contexts`）を計算します:
+- `ParseResult#encoding`。
+- BOMで始まる場合は2行目末尾までのソースバイト列。
+- 尊重される最後のマジックコメント（任意の場所の`frozen_string_literal`、`shareable_constant_value`、`rbs_inline`、1–2行目の`encoding`/`coding`）の末尾までのプレフィックスバイト列。`warn_indent`は除外されます。
 
-`DefinerResolution.module_function_row?`もこのキーを記録します（[#2161](https://github.com/rigortype/rigor/issues/2161)）: 自己extendされたモジュールのprivateメソッドのシングルトンコピーは、いずれかのファイルがそのモジュール上のその名前に対して`module_function`行を保持しているときはpublicになり、その答えはすべてのファイルのdeferred-range行を読み取ります。そのため`visibility_entries`はファイルの`:instance`以外の種別の各def行に対して`[:module_function, owner, name]`エントリーも運び、差分は動いたものに対して`visibility:<owner>#<name>`と`visibility:*#<name>`を発火します: 再オープン内での`private :x`から`module_function :x`への入れ替えは、ファイルの可視性テーブルと宣言されたクラスを変更しないためです。シードバンドルはすでに`deferred_ranges`テーブルを運んでいるため、行は動かず`SCHEMA`は変更されません。
+`ParseContext.def_fingerprint(node, context)`とファイルの宣言シグネチャの双方がこのコンテキストを畳み込みます。
 
-`missing`内の`global_census:<entry>`キーは、`global.*`書き込みルール（`CheckRules#global_aliased?`、`#program_may_answer?`、および`#refined_writer_in_effect?`）が問い合わせる各`Inference::GlobalWriteCensus`エントリーに対して記録されます（[#2158](https://github.com/rigortype/rigor/issues/2158)）: `global_census:alias:<global>`、セッターのメソッドおよび各ハッチに対する`global_census:defines:<method>`、`global_census:defines_any`、`global_census:refines:write`、`global_census:refines_any`、そしてすべてのトップレベルmixinに対する1つの`global_census:main_mixin`（`GlobalWriteCensus.dependency_key`）。複数のエントリーにわたる問い（`CheckRules#census_holds_any?`）は、1つでも存在する場合は存在するエントリーのみを記録し（それらのすべてが消失するまで答えは変わらないため）、1つも存在しない場合はすべてのエントリーを記録します。これは次の不変条件に基づいています: すべてのセンサスエントリーは書き込みを抑制される方向へしか動かせず、報告された書き込みは常に`IncrementalSession#global_write_reporters`を通じて再チェックされます。書き込みを報告対象にする将来のセンサスエントリーはこれを破るため、そのリーダーはすべてのエントリーを記録しなければならなくなります;いいえのときにすべてのエントリーを記録するのは多層防御です。共有の`main_mixin`キーは意図的な精度のトレードオフです: リーダーはすべてのトップレベルmixinについて尋ねるため、どこかにmixinが出現または消失すると、そのステップに到達したすべての書き込みが再チェックされます。センサスはプログラム全体の事実です: 任意のレシーバー上に任意の綴りで定義された`write`またはハッチは書き込みを抑制し、変数のエイリアスやRBSが除外しないモジュールのトップレベルmixinも同様です。これ以前は、そのようなエントリーを書くのをやめたファイルは自身だけを再解析し、抑制された書き込みはその答えを保ち続けていました;実行はすでに前回の結果に`global.*`診断を保持するすべてのファイルを再チェックしており、そちらが逆方向をカバーしています。そのプロデューサー（`IncrementalSession#global_census_affected`）は、変更・追加・削除された各ファイルのセンサスをシードバンドルと再チェックスキャンの間で差分し（`Incremental.changed_global_census_keys`）、出現または消失したすべてのエントリーのキーを発火するため、ファイルのセンサスを変えない編集は何も再チェックしません。`defines:`キーはその代わりにはなりません: そのプロデューサーはメソッドテーブルを読み取り、そこには委譲マクロ、文字列`eval`、計算名、グローバルエイリアス、またはmixinが保持されないためです。シードバンドルはすでに各ファイルのセンサスを運んでいるため、行は動かず`SCHEMA`は変更されません。
+### `discovery_digests`（[#1583](https://github.com/rigortype/rigor/issues/1583)、[#2021](https://github.com/rigortype/rigor/issues/2021)）
 
-`missing`内の`mark:<last segment>`キーは、リーダーがどちらの答えを返したときでも`Scope#parameter_envelopes_of`によって記録されます（[#1833](https://github.com/rigortype/rigor/issues/1833)）: ファイルは自身が宣言しないクラスにクラスマーク（`Scope::DiscoveryIndex`のobject-extendedマークやrefinedマーク、`[:removed, name]`エントリー）を追加できるため、リーダーから宣言ファイルへのエッジも`class:`も、マークの出現または消失を検知しません。そのプロデューサー（`IncrementalSession#mark_affected`）は、変更・追加・削除されたファイルのマークを、シードバンドルと再チェックスキャンのマージ済みエンベロープテーブルの間で差分し（`Incremental.changed_class_marks`）、マークが動いたすべてのクラスに対してキーを発火します; `mark:*`はobject-extendedマークが動いたときに、すべてのバケットを走査するリーダーのために発火します。シードバンドルはすでにエンベロープテーブルを運んでいるため、行は動かず`SCHEMA`は変更されません。`Inference::SelfCallIvarWrites`もこれを通じてチェーンのバケットを読み取ります（[#2137](https://github.com/rigortype/rigor/issues/2137)）: 宣言されたクラスが変わらないファイルからのチェーン上のクラスの`refine`はクラスキーを発火しないため、これ以前はivar書き込み証明がその答えを保ち続けていました。
+- パス引数上の実行は、設定された`paths:`（加えて外部解析済みファイル用の`Analysis::RequireRelativeClosure`経由のリテラル`require_relative`閉包。その辿られた寄与はADR-119 WD3により`possible`としてマークされ、設定済みスロットを上書きせず最後にフォールド）へと探索を広げます。
+- `discovery_digests`は探索済み未解析ファイル用のパック済みADR-87 statダイジェスト（`Runner#discovery_only_file_set`）を格納します。編集、追加、削除があるとセッションを再ベースラインします（エディタモードオプションBでは辞退）。設定された`paths:`上で実行時は空。
 
-`Inference::SelfCallIvarWrites`の`refined?`は、どちらの答えを返したときでも`refinement:<method name>`および`refinement:*`キーを記録します（[#2163](https://github.com/rigortype/rigor/issues/2163)）。これはリファインメントテーブルのすべてのコンシューマーが行わなければならないことです（プロデューサーは`IncrementalSession#refinement_affected`）: どこかの`refine`ブロックが呼び出し先が呼ぶ名前を任意のクラス上で定義しているとき、証明は諦めます。チェーン外のrefinedクラス（`Kernel`、`String`、`IO`）はチェーンの読み取りファイルに`mark:`を持たないため、これ以前は宣言を変えずにその名前のrefineを開始または停止したファイルが、呼び出し元を以前の答えのまま残していました。
+### `plugin_disclosures`（[#2020](https://github.com/rigortype/rigor/issues/2020)）
 
-`missing`内の`mixin:<qualified name>`キーは、解決チェーン上のすべての外部エントリーのうち`settle`判定が自身の答えを超えてファイルするすべての修飾候補名に対して、エントリーのフックキーの隣に記録されます（[#1661](https://github.com/rigortype/rigor/issues/1661)）: 新しいファイルがRBS既知のモジュールを、テーブルが位置づけられないmixin（`module Comparable; include(*MODS); end`、`Comparable.include(x) if c`、ブロック内の`include`）で汚染することがあり、これによりチェーンのリーダーは辞退しますが、外部エントリーにはリーダーのエッジが名指す宣言ファイルが存在しません。同じプロデューサー（`IncrementalSession#mark_affected`）が、変更・追加・削除されたファイルの`unpositioned_mixins`テーブルをシードバンドルと再チェックスキャンの間で差分し（`Incremental.changed_unpositioned_owners`）、位置づけられないエッジが動いたすべてのクラスまたはモジュールに対してキーを発火します。また[#3005](https://github.com/rigortype/rigor/issues/3005)以降は、`<dynamic>`マーク（`DiscoveryIndex::ENVELOPE_DYNAMIC_MARK`）が動いたすべてのクラスまたはモジュールに対しても発火します: `module Comparable`内の本体レベルの`send(:then)`を持つ新しいファイルは、汚染と同様にそれを経由するチェーンのリーダーを辞退させ、そのマークはそのような呼び出しでのみ動き、素の再オープンでは動きません。テーブルはレシーバー形式のオーナーを書かれた綴りでキー付けし（`class File; Constants.include(*MODS); end`は`Constants`の下に入る）、ネストを運ばないため、オーナーは自身のキーと`::<owner>`で終わる記録されたすべての`mixin:`キーを発火します（`IncrementalSession#mixin_keys`）: 相対綴りは末尾のセグメントを共有するすべてのモジュールへ過剰発火し、`Foo::Base`のような修飾オーナーは外部の`ActiveRecord::Base`のリーダーを発火しません。これが`mark:`とは別のキーになっているのは、素の再オープン（`module Comparable; def zz = 1; end`）がモジュールのエンベロープバケットマークを動かし、外部エントリー上の`mark:Comparable`があらゆる再オープンでチェーンのすべてのリーダーを再チェックしてしまうためです。シードバンドルはすでにテーブルを運んでいるため、行は動かず`SCHEMA`は変更されません。
+- **記録**: `Analysis::RunDisclosureCredit`は`Analysis::RunDisclosureLedger#to_h`内で`#disclose_once` / `#emit_once`呼び出しを各解析済みファイルに帰属させます（`#prepare`読み取りを含む`files`と`reads`）。空のバッチは省略されます。
+- **リプレイ**: 再チェックと`--verify-incremental`パーティションはキャッシュされたファイルのレコードを`[plugin_id, key]`で重複排除してリプレイします（現在の実行が勝ちます）。
+- **鮮度切れ**: いずれかの`[plugin_id, key]`の`reads`が古くなると、1つのライブ登録ファイルがリプレイ保留で閉包に参加し、そのキーをドロップした場合は他のすべてのライブ保持者が再実行されます。
+- **境界**: 外部プラグイン読み取りと登録ファイル自身のテキストの双方に依存するキーは、すべての保持者が再実行されるまで不健全です。境界外の状態（`@seen`、直接の`File.read`）は契約誤用です（ADR-2）。forkワーカーは`plugin_reads`とともにレコードをマーシャリングして戻します。
 
-留め置く価値のあるスキーマの履歴: `6`はシードバンドルを`(node_id, name, fingerprint)`のdefノードハンドルとして格納した（ADR-85）;`8`はB1のコメントのみゲートのために各バンドルのコメントを剥いだ`code_fingerprint`を追加した;`9`は`plugin_fact_digest`を追加した（ADR-88）;`10`は`return_summaries`を追加した（ADR-89）;`11`は`param_table`を追加した（ADR-67 WD6c）;`12`はエフェクトサイドカーを追加した（ADR-103 WD13）;`13`は`constant_decls`（ファイルごとの定数PUBLICATION CENSUS —— `{name => [literal] | :unpublishable}`であり、その差分が`constant:`エッジのプロデューサーを駆動する）を追加し、各シードバンドルにそれ自身の`constant_writes`センサスを与えた（[#644](https://github.com/rigortype/rigor/issues/644)）;`14`〜`21`はシードバンドル文法のバンプであり、それぞれ`IncrementalSnapshot::SCHEMA`の番号付きコメントでissueに対して記録されている;`22`は`run_level_rows`（[#796](https://github.com/rigortype/rigor/issues/796)、[#794](https://github.com/rigortype/rigor/issues/794)）を追加した;`23`は各シードバンドルに`parameter_envelopes`テーブルを与えた（[#992](https://github.com/rigortype/rigor/issues/992)）; `30`は各シードバンドルに`source_rbs_digest`を与えた（[#1536](https://github.com/rigortype/rigor/issues/1536)、後述）; `31`は`plugin_fact_digest`および名前なしシンセサイザー出力の`source_rbs_digest`が値をダイジェストする方法を変更した（[#1574](https://github.com/rigortype/rigor/issues/1574)、後述）; `35`は各シードバンドルに`siblings` Hash（発見インデックスのペアの`possible_*` / `contested_*`側、ADR-119 WD1、[`inference-engine.md`](../inference-engine/) § 「Discovery Index」、プロデューサーが可能ファクトを受け入れるまでいずれも空）を与えた; `40`は`plugin_reads`（[#1553](https://github.com/rigortype/rigor/issues/1553)、後述）を追加した; `41`は`discovery_digests`（[#1583](https://github.com/rigortype/rigor/issues/1583)、後述）を追加した; `43`は`plugin_disclosures`（[#2020](https://github.com/rigortype/rigor/issues/2020)、後述）を追加した; `44`は`synthetic_surface_digest`（[#2286](https://github.com/rigortype/rigor/pull/2286)、後述）を追加した; `45`はivarライター行（`ivar_set`、`ivar_set_class`、`own_write`）を各シードバンドルの`global_write_census`に追加した（[#1154](https://github.com/rigortype/rigor/issues/1154)）; `53`は各`return_summaries`の戻り値の`describe(:short)`文字列をその型の厳密なキーで置き換えた（[#3536](https://github.com/rigortype/rigor/issues/3536)、後述）; `54`は`pre_eval_publication`を追加した（[#3535](https://github.com/rigortype/rigor/issues/3535)、後述）; `55`は各シードバンドルに`parse_contexts`行を与え、その下で各defフィンガープリントと宣言シグネチャを取得した（[#3537](https://github.com/rigortype/rigor/issues/3537)、後述）;`56`は`header_anchors`を追加した（[#3538](https://github.com/rigortype/rigor/issues/3538)、後述）;`57`は定数上に記録されている;`58`は各シードバンドルに`surface_writes`テーブル（そのファイルのサーフェス書き込み行）を与えた（[ADR-137](../../adr/137-surface-writes/)スライスS1、[#3774](https://github.com/rigortype/rigor/issues/3774)；[`inference-engine.md`](../inference-engine/) § 「Discovery Index」）。古いスキーマのblobは`SCHEMA`ゲートに不一致となり`nil`としてロードされます —— マイグレーションではなく、クリーンなコールドリビルドです。
+### `plugin_reads`（[#1553](https://github.com/rigortype/rigor/issues/1553)）
 
-### defフィンガープリントのパースコンテキスト（[#3537](https://github.com/rigortype/rigor/issues/3537)）
-
-マジックコメントはすべての`def`およびすべての宣言の外側に置かれ、その下のコードが何にパースされるかを変更します: `# encoding: utf-8`の代わりに`# encoding: binary`を書くと、各defのバイト列と行番号を保ったまま、その中のすべての文字列リテラルのエンコーディングが変わります。したがってdefのソーススライスのみから取られたdefフィンガープリントは、2つの異なるdefを等しいと比較してしまいます（[ADR-134](../../adr/134-read-ledger/) WD3、スライスF3）。
-
-`Inference::ScopeIndexer::ParseContext.of(parse_result)`はファイルごとの1つのダイジェストであり、ファイルのシードバンドルに`parse_contexts`（`{path => digest}`）として格納されます。パーサが尊重するマジックコメント、またはRigorが読み取るマジックコメントがファイルの意味を変えるときにはいつでもMUST動かなければならず、変えないときでもMAY動いて構いません: コンテキストが動くとそのファイルの依存側が再チェックされ、誤った答えになることは決してありません。これはテキストの2回目のスキャンからではなく、Prismがパースについて報告するものから導出されます:
-
-- `ParseResult#encoding`（PrismがマジックコメントとしてリストしないVimのもの（`# vim: set fileencoding=…`）を含め、任意の綴りのエンコーディングコメントに従う）;
-- バイトオーダーマーク（BOM）で始まるソースについては、2行目の末尾までのソースバイト列。マークの後ろではエンコーディングコメントが何を述べていようとPrismはUTF-8を報告する一方でリテラルはそのコメントのエンコーディングを取るため、エンコーディングだけではそのような2つのファイルを区別できません。エンコーディングコメントが尊重されるのは、先頭に空白文字しかない1行目、またはshebangの下の2行目、かつPrismがマジックコメントとしてリストしない綴りの場合のみであり、2行のバイト列がテキスト、行、およびその前にあるものを保持します;
-- ファイルの先頭から最後にリストされたマジックコメントの末尾までのソースバイト列: ファイル内の任意の場所にあるキーが`frozen_string_literal`、`shareable_constant_value`、または`rbs_inline`のもの、あるいは1行目または2行目の`encoding`または`coding`（`-`を`_`として読み取り、大文字・小文字を区別せず比較）。`[key, value]`ペアではなくプレフィックスであるのは、そのようなコメントが尊重されるかどうかがその前にあるものに依存するためです: `frozen_string_literal`は最初のトークンより前にある場合のみ、`shareable_constant_value`はその行に単独で置かれその下の定数書き込みに対してのみ尊重されます。3行目以降の`encoding`または`coding`コメントは決して尊重されず、プレフィックスを延長しません。
-
-`warn_indent`はリストされません: これはそのファイル自身にパース警告を追加するものであり（そのファイルはバイト列が変わるたびに再解析される）、他ファイルが読み取るものは何も追加しません。先頭行より下にリストされたコメント（ファイル中ほどの`shareable_constant_value`）があると、その上のすべての編集でコンテキストが動くようになります。
-
-2つの比較対象がこのコンテキストを運びます:
-
-- **すべてのdefフィンガープリント**は`ParseContext.def_fingerprint(node, context)`、すなわちコンテキストとdefのソーススライスのSHA-256です。これを取得する3箇所（シードバンドルのdef行、ライブノード上の`Runner#symbol_fingerprints`、および再チェックによる変更ファイルのスキャン）はMUST同じ方法で取得しなければならず、そうでなければ変更されていないdefが変更されたペアとして読み取られます。
-- **宣言シグネチャ**はコンテキストで終わるため、コンテキストが動いたファイルは宣言不安定となり、その祖先およびファイルレベルの依存側が再チェックされます。これが`def`スライスが保持しないリテラルをカバーする半分です。
-
-### `discovery_digests` — 設定されたパス配下のパス引数（[#1583](https://github.com/rigortype/rigor/issues/1583)）
-
-設定された`paths:`と異なるパス引数に対する実行は、クロスファイルの発見を設定されたパスにも同様に拡張します（[#684](https://github.com/rigortype/rigor/issues/684)）。そのため`rigor check lib/b.rb`は`lib/a.rb`が定義する定数を解決します。`IncrementalSession`が行うすべての実行 ── ベースライン、再チェックの`analyze_only:`クロージャ実行、および`--verify-incremental`パーティション（`reanalyze_subset`） ── も同じ方法で拡張します。#1583以前はベースラインだけが行っていたため、`lib/b.rb`に対する再チェックやパーティションは`lib/b.rb`単独を発見し、フル実行とは異なる答えを返していました。
-
-設定されたパスの外にある解析対象ファイルも、リテラルの`require_relative`でロードする対象を、それ自体がその外にあるターゲットを通じて発見します（[#2021](https://github.com/rigortype/rigor/issues/2021)、`Analysis::RequireRelativeClosure`）。それらのターゲットは他の発見されたが解析されていないファイルとまったく同じです: `discovery_digests`、実行結果キャッシュのファイルごとのエントリー、およびすべてのセッション実行の発見に加わります。設定されたパスの下にあるターゲットは実パスで比較して走査を終了し、`exclude:`は設定されたファイルを落とすのと同様にターゲットを発見から落とします。走査が名指すファイルではないターゲットは、実行結果ディスクリプタ、`--incremental`ベースライン行、およびスロットの派生行に`:kind`行として記録されるため、そこにファイルが出現すると答えが動きます;セッションも各ウォーム実行で再走査するため、出現したファイルは`discovery_digests`を変更し再ベースラインします。
-
-走査されたファイルは不確実として発見されます: プレパスはそのメソッド寄与のすべてを`possible`と分類し（ADR-119 WD3、`ScopeIndexer::Certainty.every_contribution`）、シードバンドルパスは実行ごとにそれを再走査してバンドルを保持しません。そのクラス、モジュール、定数は解決され、そのメソッドは存在しますが、走査が到達しないファイルがそれらを再定義しているかもしれないため、その本体から戻り値型、アリティ、可視性は読み取られません。走査されたファイルは他のすべての発見されたファイルの後に畳み込まれ、先のファイルが書いた各defノード（インスタンスまたはシングルトン）、可視性、およびパラメータエンベロープのスロットをスキップするため、走査されたファイルのスロットが設定されたファイルのスロットを上書きすることは決してありません。定数値の型は他のファイルと同様に走査されたファイルから読み取られ、その継承と動的ディスパッチ宣言（`include`、`extend`、`prepend`、レシーバー上の`define_method`、`method_missing` / `respond_to_missing?`）は、走査されたファイルのディレクトリに対する実行と同様に引き続き適用されます。
-
-発見されたが解析されていないファイルは、解析対象ファイルが解決に使うインデックスに供給されますが、自身のファイルごとの行、エッジ、ダイジェストは持ちません。セッションはすべてのベースラインで各ファイルのADR-87パック済みstatダイジェストエントリー（`Runner#discovery_only_file_set`）を`discovery_digests`に記録します。再チェックはまずその集合を再globし、メンバーが編集、追加、または削除されていればセッションを再ベースラインします: そのようなファイルはシンボルごとに追跡されていないため、閉包を絞り込むことはできません。再ベースラインは引数セットのみを解析し（そのバナーはコールド実行として読まれる）、新しいダイジェストを永続化するため、次の変更のない実行は再びウォームになります。別の設定されたパス下の編集（`paths: [lib, ext]`、`rigor check --incremental lib`、`ext/`の編集; [#1560](https://github.com/rigortype/rigor/issues/1560)）も同じルートを取ります。
-
-この集合はエディタバッファなしのランナーによってglobされます。バッファ付き実行は発見を拡張しないため、エディタモードオプションB（[#146](https://github.com/rigortype/rigor/issues/146)）はスナップショットのライターが記録した同じ集合を比較します: 変更のないプロジェクトはオプションBを提供し、発見のみの編集は再チェックに再ベースラインさせるため、オプションBは辞退します（オプションAへフォールバック）。
-
-設定されたパスに対するセッション（引数なし、または`paths:`と等しい引数）は解析対象を超えるものを何も発見しません: `discovery_digests`は空であり、チェックは何もglobしません。引数に対するセッションは、各ウォーム実行で設定されたパスの追加のglobを1回と発見されたファイルごとに`File::Stat`を1回支払い、さらに拡張された再チェックが行うようになったそれらのファイルに対する発見の畳み込み（シードバンドル提供、変更のないファイルの再パースなし）を支払います。
-
-### `plugin_disclosures` — 再チェックがリプレイする実行スコープのプラグイン行（[#2020](https://github.com/rigortype/rigor/issues/2020)）
-
-プラグインは`#prepare`から、またはファイルごとのフックから実行スコープの行（`Plugin::Base#disclose_once`、または`#emit_once`を通じた位置付きバッチ）を登録します。`#prepare`はすべての再チェックで実行されますが、ファイルごとのフックは再チェックが解析するファイルに対してのみ実行されるため、#2020以前は、何も解析しない再チェックがフックから登録されたすべての行を落とし、次の変更のない実行ではそれらのいずれも報告されませんでした。
-
-- **記録**。ファイルが解析されている間、すべての`#disclose_once` / `#emit_once`呼び出しがそのファイルに帰属させられます（`Analysis::RunDisclosureCredit`）。プラグインがすでに登録したキーの繰り返しもこれに含まれます: ツリー内のdiscloserは通知が対象とする入力をメモ化し、各ファイルのフックからそれを再登録するため、最初のファイルだけに帰属させるとそのファイルが削除されたときにその行が失われてしまいます。`plugin_disclosures`は`Analysis::RunDisclosureLedger#to_h`を保持します: `files`は各解析対象ファイルをプラグインIDでタグ付けされたそれらのレコード（`[plugin id, key]`ごとに1つ）にマッピングし、`reads`は各`[plugin id, key]`をそれが最後に登録されたときに登録元プラグインの境界が保持していたすべての行（`#prepare`が行った読み取りを含む）にマッピングします。空で登録されたバッチは記録されません。
-- **リプレイ**。再チェックはキャッシュから提供するすべてのファイルのレコードをランナーに渡し、ランナーはそれらを今回の実行自身の登録と並べて出力します。`[plugin id, key]`で重複排除され、今回の実行が登録した行が勝ちます。`--verify-incremental`パーティションも同じ方法でそれらをリプレイします。
-- **陳腐化**。再チェックは各`[plugin id, key]`の行を検証し、検証を通らなくなった行を持つすべてのキーに対して、1つの生きている登録ファイル（パス順で最初のもの、削除されたものは決して選ばない）を閉包に入れ、そのキーのリプレイを留保します。そのファイルがそのキーを登録すると、それを保持していた他のすべてのファイルがそのレコードを受け継ぎます。それが何も登録しないとき（編集によってそのテキストから通知が消えた、ファイルがもはやパースできない、プラグインがraiseした）、再チェックはそのキーの他のすべての生きている保持者を加えて閉包を再度実行し、それらのいずれも登録しなかった場合にのみそのキーを落とします。したがって修正された入力はウォーム実行で報告されなくなります。再解析されたファイルのレコードは今回の実行のもので置き換えられ、削除されたファイルのものは落とされます。すべてではなく1つの登録者を再解析することで、プラグインが読んだ入力への編集（rigor-rails-i18nのビューバッチ下での1つのビューテンプレート）がそのキーを登録したすべてのファイルを再解析するのを防ぎます。
-- **境界**。1つの形状だけが不健全なまま残ります: 登録またはレコードがプラグインの読んだ入力と登録元ファイル自身のテキストの両方に依存するキーです。入力が変わり、選ばれたファイルが依然としてそのキーを登録するとき、他の保持者は再解析すれば別のレコードまたは何も登録しないはずのところでもそのレコードを受け継ぎます（それぞれ自身が再解析されるまで）。ファイルのテキストのみに依存するキーは影響を受けません: 登録をやめた保持者は編集されたファイルであり、いずれにせよ再解析され、2回目のパスで他のファイルが落ち着きます。`#disclose_once`はキーがワーカー間で変動しないことを求めており、契約を守るプラグインではこの形状を除外しています。プラグインの境界を通じて読まれた入力のみが追跡されます: プラグインがファイルをまたいで運ぶ状態（`@seen ||= …`）や境界を迂回して読む入力（`ENV`、直接の`File.read`）は、決して消えないリプレイ行を残しえます。どちらも契約の誤用です（ADR-2）。
-- **プール**。各forkワーカーは自身のファイルのレコードを記録し、プラグイン読み取りの傍らでそれらをマーシャルして返します。
-
-### `plugin_reads` — 閉包内のプラグイン読み取り（[#1553](https://github.com/rigortype/rigor/issues/1553)）
-
-ファイルの解析中に行われたプラグイン読み取りはそのファイルのキャッシュ済み行の入力ですが、どのADR-46エッジもそれを記録しません: エッジは型と宣言の読み取りを記録するためです。`plugin_reads`は各解析対象ファイルを、その解析中に`Plugin::IoBoundary.attributing`が収集した行（`#read_file`、`#file?` / `#directory?`プローブ、およびパスが不在だった読み取りの`FileEntry`行、ならびに`#list_directory`および`#glob`の`GlobEntry`行）に、各読み取りが入力を観測したとおりにマッピングします。解析中に何も読まなかったファイルにはキーがありません。
-
-- **閉包**。再チェックは、いくつのファイルが行ったかにかかわらず一意な各行を1回検証し、検証を通らなくなった行を保持するすべてのファイルが影響を受ける閉包に加わります: 読み取られたファイルが編集または削除された、読み取りまたはプローブが不在と判断したパスが出現した、またはリストやglobの一致集合が動いた場合です。リーダーのテキストは変更されていないため、自身の依存側を持たずに単独で加わります。
-- **更新**。再解析されたファイルの行は今回の実行のもので置き換えられるため、もはや行わなくなった読み取りはそれをガードしなくなります;削除されたファイルの行は落とされます。陳腐化した行を見つけた再チェックは変更扱い（`Recheck#no_change?`がfalse）になるため、ソースファイルが1つも動かなくてもそのスナップショットは保存されます: 更新された行は次の再チェックで検証を通り、リーダーを再解析しなくなります。
-- **プール**。各forkワーカーはファイルごとに行を収集し、依存関係レコードの傍らでそれらをマーシャルして返します。プラグインがプロセスごとに1回行う読み取りは、そのプロセス内で最初にそれをトリガーしたファイルに帰属します。各ワーカーは独立したプロセスであるため、シーケンシャル実行が1つのファイルに帰属させる読み取りを、プール実行はすべてのワーカー内の1ファイルずつに帰属させたり、ファイルごとのループの前に読み取りが起きた場合はどのファイルにも帰属させなかったりすることがあります。これは閉包にリーダーを過剰に含めますが、保守的です。
-- **パス**。行はプラグインが渡したパスを、シンボリックリンクを解決せずに絶対パス化して名指します（境界自身のルール）;内容行はリンク先をstatするため、そのターゲットへの編集は陳腐化します。
-- **境界**。この閉包は、読み取りがリーダー自身の行（プラグイン診断など）について決定することをカバーします。他のファイルが消費する**型**を決定する読み取りは、ADR-88のプラグインファクトサーフェス（プラグインの公開ファクト、プロデューサー値、または`incremental_state_fingerprint`フック）の背後に置かなければならず（MUST）、そちらがスナップショット全体を無効化します。この閉包内で帰属されるのは読み取りのみであり、`IoBoundary.attributing`が定めるルールです: プラグインがメモ化した値は読み取りなしで後のファイルに到達するため、その読み取りを行ったファイルだけが閉包に加わります。
-- **エンジン再利用**。エンジンが再利用する値は、その計算時の読み取りが帰属されます（[ADR-134](../../adr/134-read-ledger/) WD6およびI9、[#3200](https://github.com/rigortype/rigor/issues/3200)）。行はこの節が名指すファイル・プローブ・リスティングの行です；`#open_url`行は帰属シンクに到達しないため対象外です。そのような行はすべて、読み取り側ファイバー上で開いている各ADR-84キャプチャウィンドウと、記録されているときは帰属シンクをインストールしたファイバー上にファイリングされ（`IoBoundary#replay`が返す行を含む）、ウィンドウはそのエッジの傍らにその行を保持する読み取りセットへと閉じます。クロスファイル推論済み戻り値メモのヒットはエントリーの読み取りセットをリプレイします：その行はヒットがサービスするファイルの帰属シンクへ、そしてヒットの周囲で開いているすべてのウィンドウへ送られるため、ヒットの周囲で計算されたエントリーもそれらを運びます。シンクはヒットがどのファイバー上で実行されているかにかかわらず、その上に依存関係記録があるか否かを問わずそれらを受け取ります。エッジを差し控えるウィンドウも行を差し控えません。すべてのcarrying cache（§「キャッシュの持ち越し」）はその行をエッジとともに格納し、ヒット時に両方を引き渡します。どのファイルの解析とも無関係に行われた読み取り（`#prepare`内、またはそこで計算されたプロデューサーによるもの）はどのファイルにも帰属せず、この閉包には何も入れません。
-- **コスト**。すべての再チェックは一意な行ごとに1回の検証を支払います: statタプルが動いていない内容行に対する`File.stat`、プローブ行に対する存在チェック、リスト行に対する再globです。陳腐化した行を見つけた再チェックはそのリーダーも再解析し、スナップショットを1回書き直します;次の再チェックでは何も見つかりません。実行結果スロットが提供するnull実行はセッションを構築せず、ここでは何も検証しません。
+- 各解析済みファイルを`Plugin::IoBoundary.attributing`が収集した`FileEntry` / `GlobEntry`行にマップします（シンボリックリンクを解決しない絶対パス。内容行はシンボリックリンク経由でstat）。
+- **閉包とリフレッシュ**: 古い行は読み取りファイル単独を閉包に引き込み、更新されたスナップショットが保存されるよう`Recheck#no_change?`をfalseにマークします。
+- **プール**: プロセスにつき1回のプラグイン読み取りはワーカーごとの最初のトリガーファイルに帰属されます（保守的な過剰包含）。
+- **エンジン再利用**（[ADR-134](../../adr/134-read-ledger/) WD6/I9、[#3200](https://github.com/rigortype/rigor/issues/3200)）: 境界行（`#open_url`を除く）は開いたADR-84ウィンドウ内で捕捉され、キャリングキャッシュによって提供されたファイルの帰属シンクおよび囲むウィンドウへリプレイされます。`#prepare`読み取りはファイルに帰属されません。
 
 ### `plugin_fact_digest` — プラグインファクトの健全性（[ADR-88](../../adr/88-incremental-plugin-fact-soundness/)）
 
-プラグインが貢献する型（Sorbetカタログのシグネチャ、dry-typesのエイリアス、ActiveRecordのカラム型）は、ADR-52のコンパイル済みディスパッチパスを通じて消費されます。このパスは`symbol_sources` / `ancestry_sources`エッジを構築する`DependencyRecorder`のチョークポイントを決してまたがないため、プラグインファクトはクロスファイルエッジを記録せず、そのうちの1つを変える編集がコンシューマーを陳腐化させたまま放置しかねません。`plugin_fact_digest`はこれを塞ぎます: グローバルフィンガープリントには見えないプラグインファクトの**サーフェス**をフィンガープリントします —— （a）すべてのADR-9ファクトストア公開、（b）すべてのADR-60プロデューサーの計算済み**値**（意図的に、監視入力ではなく値そのもの —— ツリー全体の`watch:` globなら、さもなくばあらゆる編集で無効化してしまう）、そして（c）各プラグインのオプションの`Plugin::Base#incremental_state_fingerprint`フック（[`plugin-cache-producers.md`](../plugin-cache-producers/)を参照）。ダイジェストの変更はスナップショットを破棄します（保守的なフル再解析）。型を貢献するが（a）/(b)/（c）のいずれも露出しないプラグインはスナップショットを再利用不能にし、名指しされます —— 黙って陳腐化した再利用をするのではなく、自身のサーフェスを宣言させる強制関数です。`--incremental`の注記は各不透明プラグインの理由を述べます: サーフェスを宣言していない、あるいは宣言された入力をダイジェストできない（またはフックがraiseした）ためです。読み取れないファクトストアはプラグインを名指さずに一度だけ報告されます。
+`DependencyRecorder`から不可視なプラグインファクト（fact）サーフェス（surface）をフィンガープリントします: (a) ADR-9ファクトストア公開、（b）ADR-60プロデューサー値、（c）`Plugin::Base#incremental_state_fingerprint`。ダイジェストの変更はスナップショットをドロップします。（a）/(b)/（c）なしで型を寄与するプラグインは不透明として名指しされ、スナップショット再利用を無効化します。
 
-各値は`Cache::ValueDigest`でダイジェストされ、これは値単独の純粋関数でなければなりません（MUST、[#1574](https://github.com/rigortype/rigor/issues/1574)）: プロデューサーの値はある実行で計算され、次の実行ではそのADR-45エントリーから提供されます。2つは等しいものの異なるオブジェクトを共有しており、共有関係を読み取るダイジェスト（`Marshal.dump`バイト列の1つがそうであったように）は、両者の切り替えのたびにスナップショットを無効化してしまっていました。このダイジェストはMarshalが保持する区別 ── クラス、HashおよびSetの挿入順序、Hashのデフォルト値、非ASCII文字列のエンコーディング ── を保持し、同一性やfrozennessを無視します。これはDataまたはStructのメンバー、例外のmessage・backtrace・cause、およびあらゆるオブジェクトのインスタンス変数をコアクラス自身のメソッドを通じて読み取るため、オーバーライドによってフィールドが隠蔽されることはありません。ダイジェストが読み取れない値 ── Ruby外部の状態、デフォルトproc、無名クラス、または循環構造や256レベルを超えてネストされたもの ── は、それを所有するプラグインを不透明にし、その種の公開ファクトも同様にします。Marshalが保持するいくつかのものは意図的にダイジェストの対象外とされているため、それらのみに限定された変更によってスナップショットが動くことはありません: String、Array、Hash、Setに設定されたインスタンス変数（`==`も同様に無視します）、オブジェクトに`extend`されたモジュール、および例外のmessage・backtrace・cause以外のC実装クラスが`instance_variables`の外部に保持する隠しフィールドです（`NameError#name`はmessageを通じてのみダイジェストに到達します）。
+値は`Cache::ValueDigest`（[#1574](https://github.com/rigortype/rigor/issues/1574)）でダイジェストされます。これは値等値性の純粋関数です（クラス、Hash/Set挿入順、Hashデフォルト、非ASCII Stringエンコーディング、Data/Structメンバー、例外メッセージ／バックトレース／原因、ivarを保持し、オブジェクト同一性とフリーズ状態を無視し、外部状態、デフォルトproc、無名クラス、256レベル超のネストを不透明として拒否）。
 
-### `synthetic_surface_digest` — 合成メソッドインデックス（[#2286](https://github.com/rigortype/rigor/pull/2286)）
+### `synthetic_surface_digest`（[#2286](https://github.com/rigortype/rigor/pull/2286)）
 
-ADR-16の合成メソッドインデックス（`SyntheticMethodScanner`、[`macro-substrate.md`](../macro-substrate/)）は、クラス本体のDSL呼び出し ── `devise :confirmable`やTier Cの`attribute :name, T`など ── から構築されます。これらの呼び出しを記録する宣言シグネチャはなく、それを書いたファイルを名指す依存関係エッジもないため、`devise`を追加または削除する編集はモデルを宣言安定のままにし、そのコンシューマーを閉包の外に残してしまいます。`synthetic_surface_digest`はキャッシュが構築された実行時点での`SyntheticMethodIndex#surface_digest`です: 先勝ち順のすべての`(kind, class, method)`行（戻り値型、Tier Bの`origin_module`、プラグインID付き）に加えて合成されたクラス名を含み、空のインデックスではnilになります。呼び出し箇所のパスと行番号は除外されるため、`devise`の行を移動するだけの編集では保持されます。再チェックは実行後に自身のランナーのダイジェストを比較し（インデックスは実行のプレパスで構築される）、それが動いており再チェックがいずれかのファイルを提供していた場合に再ベースラインし、`--incremental`はこれをコールドとして報告します。プールモードでも比較は同じです: コーディネータがインデックスを構築します。
+`SyntheticMethodIndex#surface_digest`（戻り値型、ティアB `origin_module`、プラグインID、合成クラス名を持つ先着優先の`(kind, class, method)`行。呼び出しサイトのパス／行は省略。空時は`nil`）を格納します。プリパス後に比較され、いずれかのファイルが提供されたときの不一致は再ベースラインします（コールドとして報告）。
 
-### `pre_eval_publication` — `pre_eval:`の定数公開（[#3535](https://github.com/rigortype/rigor/issues/3535)）
+### `pre_eval_publication`（[#3535](https://github.com/rigortype/rigor/issues/3535)）
 
-`pre_eval:`ファイルが宣言する定数は、プロジェクトシードされたスコープの下で型付けされるため（[`inference-engine.md`](../inference-engine/) §「Cross-file value constants」）、`LIMIT = Builder.limit`は解析されたツリー内で`Builder.limit`が返すものを公開します。フィンガープリントの`pre_eval:`部分は列挙されたファイルのバイト列をダイジェストしますが、これは`lib/builder.rb`への編集では動かず、`LIMIT`のリーダーから`lib/builder.rb`への依存関係エッジも走りません。したがって公開内容はスナップショットが運ぶ一部です（[ADR-134](../../adr/134-read-ledger/)スライスF2）: `pre_eval_publication`は、公開された各修飾名を、スナップショットを書いた実行が型付けたその公開型の`Cache::ValueDigest.exact_digest`へマップします。そのようなキーを持たない型はnilを格納します。何も公開されていない場合は`{}`です。
+各`pre_eval:`公開済み修飾定数名を、その公開型の`Cache::ValueDigest.exact_digest`にマップします（キー付け不能なら`nil`、なければ`{}`。[ADR-134](../../adr/134-read-ledger/)スライスF2）。プリパス後に比較され、移動／欠落／`nil`キーは`missing`が`constant:<last segment>`（[#644](https://github.com/rigortype/rigor/issues/644)）を保持するすべての提供ファイルを閉包に引き込み、収束するまで絞り込みパスを再実行します。`nil`ペイロードまたは未型付けランナーは、ファイルが提供された場合に再ベースラインします。
 
-すべての実行（絞り込まれた実行を含む）はプレパスで公開内容を型付けします。公開内容は実行内で型付けされるため、再チェックは実行後に自身のランナーが型付けたものを格納されたものと比較します。2つのキーが異なる場合、どちらか一方がそれを欠いている場合、またはどちらかのキーがnilである場合、その名前は動いたことになります: 等しい非nilのキーのみが動かなかったことの唯一の証明です。実行が提供したファイルのうち`missing`セットが動いた名前に対する`constant:<last segment>`を保持する各ファイルがクロージャに加わり、絞り込まれた実行が再び行われます;リーダーは解決されたかどうかにかかわらず（[#644](https://github.com/rigortype/rigor/issues/644)）、解析中のファイルの下ですべての定数参照においてそのキーを記録するため、別のファイルのメソッドを通じてのみその定数を読み取るファイルもそれを保持します。実行がそのようなリーダーを提供しなくなったときにラウンドは終了し、各ラウンドは提供されたセットから少なくとも1つのファイルを取り出します。キー以外の理由（両側でnilキー）で動いた名前は、リーダーを提供するすべての再チェックでそのリーダーを再チェックします。
+### `header_anchors`（[#3538](https://github.com/rigortype/rigor/issues/3538)）
 
-公開内容を持たない（nil）ペイロード、またはそれを一度も型付けしなかったランナーは未知（unknown）です: 再チェックがいずれかのファイルを提供していた場合は再ベースラインし、`--incremental`はこれをコールドとして報告します。公開内容はプールが分割される前にコーディネータによって型付けされるため、プールモードでも比較は同じです。`pre_eval:`リスト自体への変更は設定ハッシュを動かし、フィンガープリントでスナップショットを破棄します。
+クロスファイルフォールドによって再アンカーされたコンパクトヘッダーの`{nesting name => fold-settled name}`を格納します（なければ`{}`。[ADR-134](../../adr/134-read-ledger/)スライスF4）。ディスカバリ後に比較され、ファイルが提供されたときの不一致（または`nil`ペイロード）は復元されたシードバンドル上で完全な再ベースラインをトリガーします。
 
-### `header_anchors` — フォールドが再アンカーしたコンパクトヘッダー（[#3538](https://github.com/rigortype/rigor/issues/3538)）
+### ワールドの部品と読み取り監査（[ADR-134](../../adr/134-read-ledger/)スライスS2）
 
-`module Wrap`内に書かれた`class Outer::Leaf`は、`Wrap::Outer`が存在しない限り`::Outer::Leaf`を再オープンし、クロスファイルフォールドがプロジェクトのすべての宣言名からどちらであるかを決定します（[`inference-engine.md`](../inference-engine/)、コンパクトヘッダーの項目）。これは再アンカーしたヘッダーごとに1行、`{ネストによるヘッダーの名前 => 確定名}`を公開します。`Wrap::Outer`（またはトップレベルの`Outer`）を宣言し始めたりやめたりするファイルは行を動かし、それとともにすべてのプロジェクトテーブル内のヘッダーのクラスのキーを動かします。そのファイルはそれらのキーのどれも名指しません：ヘッダー自身のファイルは不変であり、`Outer::Leaf`のリーダーから編集されたファイルへの依存関係エッジも走りません。したがって行はスナップショットに格納されます（[ADR-134](../../adr/134-read-ledger/)スライスF4）：`header_anchors`はスナップショットを書いた実行が畳み込んだテーブルであり、ヘッダーを再アンカーしなかったときは`{}`です。
+- `Rigor::Scope::DiscoveryIndex::WorldRegistry::PARTS`はすべてのワールド部品とそのバリデータ（`fold`、`carried`、`identity`、`external`、`file_derived`、`file_local`、`run_state`）、比較可能（デフォルト`:exact`）、および`by:`ビルダー／バリデータを宣言します。`WorldRegistry.findings`は空でなければなりません。
+- `Rigor::ReadAudit`（`RIGOR_READ_AUDIT=1`、`ReadAudit.enable!`、または`ReadAudit.audit { }`でない限りオフ。逐次）: `DiscoveryIndex`リーダーを`Scope::DiscoveryView`（`DiscoveryView::ROW_RULES`、`WorldRegistry::RAW_HANDOFFS`はビューをバイパスしてテーブル全体の読み取りをログ出力）でラップし、`DependencyRecorder.record_for`ウィンドウごとに`(member, key[, inner])`行を記録します。`DiscoveryIndex#with`はビューを剥がします。
+- `ReadAudit::Report`と`ReadAudit::Contributors`（`tool/read_audit_census.rb`）はすべてのキー付き行がADR-46エッジに対してパスまたは名前でカバーされていることを検証します。
 
-すべての実行（絞り込まれた実行を含む）はそのディスカバリーパスでアンカーを畳み込みます。再チェックは実行後に自身のランナーが畳み込んだテーブルを格納されたものと比較し、異なりかつ再チェックがいずれかのファイルを提供していた場合は再ベースラインし、`--incremental`はこれをコールドとして報告します。再ベースラインはセッションの復元されたシードバンドルに対するベースライン実行であるため、そのような実行と同様に答え、これはすべてのケースでスナップショットなしの実行が答えるものと同じではありません。クロージャではなくプロジェクト全体が再解析されます：移動した行はすべてのテーブル内のクラスを一度に再キー付けし（そのdef、祖先関係、可視性、定数とマーク、およびその下にネストされたクラス）、それらのテーブルのそれぞれが独自のリーダーエッジを持ちます。等しいテーブルは、それらの背後の名前をどのファイルが宣言していようと行が動かなかったことを証明します：あるファイルから別のファイルへ移動した宣言は絞り込まれた実行をそのままにします。再アンカーされたコンパクトヘッダー自身がプロジェクトに追加または削除されたときも行は動き、同様にプロジェクトを再解析します。
+### キャリングキャッシュ（[ADR-134](../../adr/134-read-ledger/) WD5、[#1654](https://github.com/rigortype/rigor/issues/1654)）
 
-アンカーを持たないペイロード（nil）、またはディスカバリーが一度も走らなかったランナーは未知（unknown）であり、同様に再ベースラインします。プールが分割される前にコーディネータでフォールドが走るため、比較はプールモードでも同じです。
+- **不変条件I6**: メモヒットはコンシューマーのアキュムレータおよびすべての開いた捕捉ウィンドウに、ミスがファイリングしたものを保持させます。
+- ミスが依存関係読み取りをファイリングするエンジンメモは`Rigor::Analysis::CarryingCache`（`fetch`、`hit?`/`keep`、`forget`、`CarryingCache::READ_SETS`内の読み取り集合）または`DependencyRecorder.carry` / `DependencyRecorder.serve` / `DependencyRecorder.replay`を使用しなければなりません（MUST）。
+- `!DependencyRecorder.active?`のときに格納されたエントリーは記録中の呼び出し元の下でミスします。`pre_eval:`は別の実行世代を使用します。
+- 循環カット: void末尾ウォークカットは忘れられ（`CarryingCache.forget`）、`Dynamic[top]`再帰循環エントリーは最外フレームのウィンドウが閉じるまで保持されます。
+- **キャリングキャッシュ**: 戻り値メモ（ADR-84 WD2）、クラスグラフ定義者メモ（`class graph user def`、`class graph typing def`、`class graph singleton def`、`class graph self pure`）、`project method defines`、`ancestry non-escaping`、`overridable method gate`、`user class fallback defines name`、`RbsDispatch`祖先メモ（`core stdlib ancestor dispatch`、`mixin ancestor dispatch`）、void末尾サマリー（`void tail origin`、`void tail walk`）。手動キャリーメモ: `singleton hook verdict`、`resolution chain relevance`（キャリングキャッシュでもある）、`recorded ancestor constant scopes`、`instance def owners`、`subclassing opacity`。チェーンエッジは`DependencyRecorder.file_chain_once`経由でファイリングされます。
+- **メモ監査（`RIGOR_MEMO_AUDIT`）**: `MemoAudit.check`は読み取りを保留してヒットを再計算し、読み取り欠落時に`MemoAudit::CarryMismatch`を記録します。例外: `class-mixed view`（[#3831](https://github.com/rigortype/rigor/issues/3831)）。
 
-### 世界の構成要素と読み取り監査（[ADR-134](../../adr/134-read-ledger/)スライスS2）
+### `return_summaries` — セマンティック伝播ゲート（[ADR-89](../../adr/89-semantic-propagation-gates/)）
 
-`Rigor::Scope::DiscoveryIndex::WorldRegistry::PARTS`（`lib/rigor/scope/discovery_index.rb`内の`MEMBER_CLASSES`の隣で宣言）は、キャッシュなしの解析が読み取るすべての構成要素、およびその変化を検知するバリデーターを名指します。すべての`Scope::DiscoveryIndex`メンバーは少なくとも1つの構成要素によって満たされ、1つのメンバーが2つを持つこともあります（定数テーブルはリテラルフォールドと`pre_eval:`公開を結合する；リファインメントはフォールドとウォークされたgemを結合する）。バリデーターはADR-134 WD3のものです：`fold`、`carried`、`identity`、`external`、`file_derived`、`file_local`、および実行自身のトークン用の`run_state`（これは世界の構成要素ではない）。構成要素のcomparableはその自身の属性であり、`:unordered`と列挙されない限り`:exact`であり、どの構成要素も`:unordered`とは列挙されていません：順序付きミックスインリストを`set_valued`と呼ぶ`DiscoveryIndex::MEMBER_CLASSES`から読み取られるのではありません。
+1. **宣言シェイプ**: defごとのシグネチャシェイプ + スーパークラス／include／レイアウト + `parameter_envelopes`（[#992](https://github.com/rigortype/rigor/issues/992)）から値使用バケットを除いたもの（[#3762](https://github.com/rigortype/rigor/issues/3762)）。宣言安定ファイルは祖先／ファイルレベルの依存者をドロップします。
+2. **観測キー戻り値サマリー**: defごとの`(receiver, args) → return`（splat呼び出しは`(receiver, args, true)`としてキー付け、[#1237](https://github.com/rigortype/rigor/issues/1237)）、ADR-56内容変更エフェクト集合、および`guard_constants`（プロジェクトで最後のセグメントが書かれているtruthinessホップ走査が訪問した定数綴り。先頭`::`を保持、[#3186](https://github.com/rigortype/rigor/issues/3186)、[#3437](https://github.com/rigortype/rigor/issues/3437)）。
+   - 戻り値型は`Cache::ValueDigest.exact_digest`経由で比較されます（[#3536](https://github.com/rigortype/rigor/issues/3536)、[ADR-134](../../adr/134-read-ledger/) WD8。`nil`は何とも等しくありません）。キャリア（carrier）クラスは`marshal_dump`や`_dump`を定義してはなりません（MUST NOT）。
+   - 通過した各ペアについて、再チェックはスキップされたシンボル依存者にプローブの依存関係エッジ（[#3180](https://github.com/rigortype/rigor/issues/3180)、[#3199](https://github.com/rigortype/rigor/issues/3199)）、観測済み呼び出し先キー、および`IoBoundary`プラグイン読み取り（[#3187](https://github.com/rigortype/rigor/issues/3187)）をクレジットしなければなりません（MUST）。
+   - プローブまたはシンボル依存者が`disclose_once` / `emit_once`行を保持するペアは通過してはなりません（MUST NOT）（[#3187](https://github.com/rigortype/rigor/issues/3187)）。
+   - キーが`RETURN_SUMMARY_KEYS_PER_DEF`（`8`、[#3116](https://github.com/rigortype/rigor/issues/3116)）または`RETURN_SUMMARY_TOTAL_CAP`を超えたとき、ADR-84メモ呼び出しが拒否されたとき、またはプールモードではサマリーはドロップされます（保守的な完全依存者再解析）。
+3. **ソースRBSゲート**（[#1536](https://github.com/rigortype/rigor/issues/1536)）: シードバンドルは`source_rbs_digest`（`Environment::SourceRbsSynthesis.digest`、WD6/WD12通知を省略）を運びます。`Analysis::SourceRbsGate`は前後SHA-256が内容ダイジェストに一致するときにのみバンドルをスタンプし、合成RBSの移動／追加／削除はプロジェクト全体の再解析を強制します。`#prepare`後のレジストリに対してシンセサイザー集合を照合し、不一致時はゲートを非信頼化します（`nil`ダイジェスト）。
 
-- `carried`または`external`の構成要素はそれを検証するコードを名指し（`by:`）、`carried`の構成要素はそのビルダーが読み取る入力を列挙します。`external`の構成要素も、その下でスナップショットが書かれない場合（`discovery_seed`は何も列挙しない）を除きそれらを列挙します。各入力はスナップショットをプライミングし、新しいセッションでその入力を編集し、ウォームな答えをコールド実行のものと比較するサンプルを名指します。編集をバリデーターが見逃すことが知られている入力はissueを名指し（`stale:`）、そのサンプルは古い答えを固定します。
-- `WorldRegistry.findings`は成り立つレジストリについては空です；どの構成要素も満たさないメンバー、存在しないメンバーを満たす構成要素、未知のバリデーターやcomparable、および`by:`のない`carried`または`external`の構成要素を名指します。
-- レジストリから再利用を決定するものは何もありません。`World#moved`はADR-134のゲートG-Aを待ちます。
+### `effect_collections` / `effects_identity` / `effect_plugin_digest`（[ADR-103](../../adr/103-effect-labels/) WD13、[#1898](https://github.com/rigortype/rigor/issues/1898)）
 
-`Rigor::ReadAudit`が監査バリアです。環境変数に`RIGOR_READ_AUDIT=1`があるか、`ReadAudit.enable!`または`ReadAudit.audit { }`が実行されない限りオフです；そのフックは初回使用時にprependされるため、それを有効にしないプロセスは監査コードを一切実行しません。監査がオンのとき：
+- `effect_collections`は各解析済みパスをその直接の`Rigor::Effects::FileCollection`にマップします。
+- `effects_identity`（`Rigor::Effects::Identity.digest`）は`configuration.to_h`から独立して収集をゲートし、不一致時は収集のみをドロップしてベースラインを強制します。
+- `effect_plugin_digest`（`PluginFacts#digest`）は実行後にチェックされ、収集が提供されたときの不一致は再ベースラインを強制します。[`effect-summaries.md` § キャッシング](../effect-summaries/#キャッシング)を参照してください。
 
-- `DiscoveryIndex`リーダーは、`file_local`および`run_state`以外の構成要素を持つすべてのメンバーに対して`Scope::DiscoveryView`を返します。ビューは読み取りごとに解析中のファイルのウィンドウ（`DependencyRecorder.record_for`が開く）へ**行**をファイリングします：`(member, key)`、またはネストされたテーブルの下では`(member, key, inner)`です。ミスはヒットがファイリングする行をファイリングします：エントリーがネストされたテーブルであるテーブルでは、不在キーの読み取りは存在キーの読み取りと同様に`(member, key, PRESENT)`をファイリングします。ビューは最初のエントリーからテーブルの形状を判別するため、空テーブルでのミスは`(member, key)`をファイリングします。`PRESENT`はネストされたテーブルの存在を、`EMPTY`はテーブルの空性を、`ALL`はプレフィックス配下のすべてのエントリーを表します。raiseする`fetch`は先に自身の行をファイリングしています。
-- 1つの監査で2回解析されるコンシューマーは1つのウィンドウを保持し、両方の行と記録を保持します。すべてのウィンドウの外側でファイリングされた行は別に保持され、レポートによってカウントされます。
-- 各`file_derived`構成要素が名指すビルダー（`by:`）はウィンドウのスパン内で実行されます：ウィンドウはそのビルダーがファイリングした行（`Window#builder_rows`）を、残りの解析がファイリングした行と分けて保持します。フットプリントハーネス（`spec/support/footprint_harness.rb`）は、移動した`file_derived`エントリーを自身の構成要素のビルダーがファイリングしたキー付き行によってのみ説明します；バケットの存在の行はバケットが追加・削除されたところにのみ一致し、テーブル全体の読み取りは何にも一致しません。`fold`メンバーのインデックスエントリーは、同じキーにおけるシードのエントリーが移動したところにのみ移動しうる；フォールドは同じ名前の下でシードを再キー付けするため、移動したヘッダーアンカーは何も免責しません。
-- ビューのパブリックメソッドは`DiscoveryView::ROW_RULES`です。他のどのメッセージもテーブルによって応答され、そのメッセージの名前とリーダーのサイトの下でテーブル全体の読み取りとしてファイリングされます。監査は何も封印しません。
-- リーダーが本物の`Set`または`Hash`のみを受け取るコンシューマーにテーブルを手渡すメンバーは`WorldRegistry::RAW_HANDOFFS`に列挙され、ビューを取得しません；その各読み取りはリーダーのサイトでテーブル全体の読み取りとしてファイリングされます。
-- `DiscoveryIndex#with`は与えられたテーブルからビューを取り除くため、派生インデックス、シード、バンドル、スナップショットのいずれもビューを保持しません。
-- 実行は監査オフのときと同じものを返します：同じ診断と同じ記録済みエッジです。ログはプロセスごとに1つで非同期化されていないため、監査された実行は逐次です。
+### スナップショットが運ぶ実行レベル行
 
-`ReadAudit::Report`は各キー付き行をそのウィンドウのADR-46エッジに対して判定します。`ReadAudit::Contributors`はどのファイルが行のエントリーに寄与するかを述べます：自身のフォールドがそれを保持するファイルと、フォールドからの除去がそれを動かすファイルです。行は、コンシューマーが他のすべての寄与元への肯定的なエッジを保持するとき**パスによる**カバーとなり、行のキー・その最後のセグメント・その内側キー・または`key#inner`を名前とする名前キー付きエッジを保持するとき（エッジの種別は比較されない）**名前による**カバーとなり、それ以外は未カバーとなります。不在エントリーの行も同じ一致によってnamedまたはunnamedとなります；一致は寛容であり、センサスはそのヘッダーでその旨を述べます。どのキー付き行もその寄与元の中に持たないファイルへの肯定的なエッジは未説明（unexplained）であり、メモヒットがリプレイしたものはマークされます。フォールドされたすべてのファイルが寄与する行はどのエッジも説明せず（テーブル全体の読み取りと同様にすべてのファイルを名指す）、センサスはそれらの行をカウントします。テーブル全体の読み取りはサイトごとに寄与ファイル数とともに列挙されます。`constant_sources`は他の任意のフォールドメンバーと同様にフォールドに対して判定されます：`ReadAudit::FoldWorld`は`ScopeIndexer.recording_seed_tables`を`ProjectSeedTables.from_index`がマップするテーブルに追加します。`tool/read_audit_census.rb`がレポートを出力します。
+`Runner::RunLevelFacts` `replay`宣言（[ADR-116](../../adr/116-hot-file-restructuring/) WD3）— 絞り込み実行は2つの入力のみをリプレイします（このリストの変更には`SCHEMA`のバンプが必要）:
 
-### キャッシュの持ち越し（Carrying caches）（[ADR-134](../../adr/134-read-ledger/) WD5、[#1654](https://github.com/rigortype/rigor/issues/1654)）
+1. **`definition_build_failures`**（`rbs.coverage.definition-build-failed`、[#696](https://github.com/rigortype/rigor/issues/696)）: フリーズされた`unresolved_type_name_detail`を含む5要素タプル（[#997](https://github.com/rigortype/rigor/issues/997)）。閉包内の`virtual:`バッファまたは削除ファイルを名指すエントリーは`PoolCoordinator#redemand_stale_failures` / `RbsLoader#redemand_definition`経由で再要求されます（[#1929](https://github.com/rigortype/rigor/issues/1929)）。
+2. **`hkt_scan_failure`**（`rbs.coverage.hkt-scan-failed`、[#784](https://github.com/rigortype/rigor/issues/784)、[#794](https://github.com/rigortype/rigor/issues/794)）。
 
-メモヒットは計算を実行せずに応答するため、計算がファイリングするADR-46依存読み取りを何もファイリングしません。それが健全であるのは、すべてのヒットがそのエントリーを計算したコンシューマーのためのものであり、かつキャプチャウィンドウが開いていない間だけです：実行全体の戻り値メモは、エントリーを計算したウィンドウの読み取りセットをそれがサービスする他のすべてのファイルにリプレイし、実行スコープのメモは他のファイルから直接ヒットされます。ADR-134の不変条件I6が規則です：**ヒットは、そのミスがファイリングしたものをコンシューマーのアキュムレータおよび開いているすべてのキャプチャウィンドウに保持させたままにする**。
+その他のすべての実行レベル行（`synthesized-namespace`、`quarantined-signature`、`environment-build-failed`、`inline-rbs-dropped`、`signature-standdown`、`conforms-to`、プラグイン`prepare` / プール縮退行）は非キャッシュのままです。次のフル実行までの既知の残余: (1) `sig:`のみの失敗上の消失した需要（[#796](https://github.com/rigortype/rigor/issues/796)）、（2）名指しされた競合バッファまたは`hkt_scan_failure`に触れない仮想RBS編集、（3）編集によって唯一の需要が除去された再導出クラス（[#2060](https://github.com/rigortype/rigor/issues/2060)）。
 
-- ミス計算が依存読み取り（肯定的なエッジ、名前キー付きエントリー、またはプラグイン境界行）をファイリングするエンジンメモは、**carrying cache**でなければならず（MUST）、`Rigor::Analysis::CarryingCache`（`fetch`、またはヒットとミスが1つのブロックにできない箇所では`hit?`と`keep`）を通じてのみ、あるいは自身のエントリーオブジェクトを保持するキャッシュについては`DependencyRecorder.carry`および`DependencyRecorder.serve`を通じてのみ読み書きされなければなりません（MUST）。
-- スレッドが記録している間に行われたミスはADR-84キャプチャウィンドウ内で実行され、エントリーはウィンドウの読み取りセット（そのエッジ、名前キー付きエントリー、プラグイン境界行）とともに格納されます。ヒットはセットをリプレイします（`DependencyRecorder.replay`）：コンシューマー自身のファイルの読み取りを除いてコンシューマーのアキュムレータへ、そしてヒットの周囲で開いているすべてのキャプチャウィンドウへ送られるため、ヒットの周囲で計算されたエントリーもヒットの読み取りを運びます。
-- **何も記録していない状態で格納されたエントリーは、記録の下ではミスである**。読み取りセットを持たないため、記録する呼び出し元はウィンドウ内でそれを再計算し、1つを伴って結果を格納します。
-- **解析対象ファイルより先に型付けするパスは自身のバケットを保持する**。`pre_eval:`事前パスは何も記録せず、かつ自身が公開する定数が存在する前にそのファイルを型付けするため、自身の実行世代の下で実行されます：戻り値メモおよび世代でキー付けされた他のすべてのメモはその答えを分けて保持し、記録するか否かにかかわらずすべての実行が解析対象ファイルの答えを計算します。
-- **打ち切りが読み取りセットを途中で止めたエントリーはそのまま持ち越されない**。
-  - void-tailウォークは、再び出会ったdefで末尾呼び出しの循環を打ち切ります。その後に入ったdefは、自身から打ち切り点までの循環のみを見たウィンドウ内で計算されるため、メモ化されず（`CarryingCache.forget`）、後の問い合わせは打ち切り点が出会ったメモ化済みdefからそれを再計算します；そのdefとそれより前に入ったすべてのdefは循環全体を見ました。循環上のすべてのdefがnilを返すため、メモ化されるものは答えを変えません。
-  - 戻り値メモは再帰循環内で計算された`Dynamic[top]`を保持しますが（ADR-84 WD6）、ガードは進行中のフレームにそのサマリーから応答しており、その答えはどこで問われたかに依存するためそのまま保持されます。記録の下ではそのようなエントリー、および完了前にその1つが提供された計算のすべてのエントリーは、最外フレームのウィンドウが閉じるまで保持されます；その後そのウィンドウの読み取りセットが保持された各エントリーのものに結合します。記録する実行は、記録しない実行が保持し提供するものと同じものを保持し提供します。
-- 何も記録しない実行は呼び出しごとに整数テスト1回（`DependencyRecorder.active?`）を支払い、テーブルは記録が1つを格納するまで読み取りセットを保持しません：読み取りセットはテーブル内の`CarryingCache::READ_SETS`配下に置かれます。
-- carrying cacheは、戻り値メモ（ADR-84 WD2、最初のもの）、クラスグラフ定義者メモ（`class graph user def`、`class graph typing def`、`class graph singleton def`）およびそれらを通じて計算されたフォールド許可（`class graph self pure`）、`project method defines`、`ancestry non-escaping`、`overridable method gate`、`user class fallback defines name`、2つの`RbsDispatch`祖先メモ（`core stdlib ancestor dispatch`、`mixin ancestor dispatch`）、およびvoid-tailサマリー（`void tail origin`、`void tail walk`）です。`spec/integration/carry_audit_spec.rb`はcarry監査の下でそれぞれのヒットに到達します。
-- 3つのメモは手動で持ち越し、エントリーとともにエッジを格納するかエントリーからそれを導出して、すべてのヒットでそれらをファイリングします：`singleton hook verdict`、`resolution chain relevance`、`recorded ancestor constant scopes`。`resolution chain relevance`はcarrying cacheでもあります：その評決の計算は、保持されたエッジが名指さない、その名前の各クロージャエントリーの可視性スロットを読み取るため、ヒットは保持されたエッジより前にそれらの読み取りをファイリングします。`instance def owners`と`subclassing opacity`はすべての呼び出しで自身の読み取りをファイリングします。解決チェーン自身のエッジは、それを構築するメモによってではなく、チェーンが使用される場所（`DependencyRecorder.file_chain_once`）でファイリングされます。
-- **carry監査（carry audit）**。`RIGOR_MEMO_AUDIT`がオンのとき、スレッドが記録している間に`MemoAudit.check`はヒットの再計算をその依存読み取りを差し控えた状態で実行し、ヒットが提供された後にコンシューマーのアキュムレータまたは最も内側の開いたウィンドウが欠いている各読み取りが、スレッドのリスト上の`MemoAudit::CarryMismatch`（メモのラベルで名指される）となります。したがってヒットサイトはチェックの前にファイリングします。再計算はすべてのメモをバイパスするため、その読み取りは何もない状態からの計算のものです。唯一の例外は`class-mixed view`（[#3831](https://github.com/rigortype/rigor/issues/3831)）、すなわち発見インデックスごとに保持される`:class_mixed`マークの2回のエンベロープ全体スキャンです：これは読み取りをファイリングせず、再計算外のすべてのヒットは新鮮なスキャンに対してチェックされ、再計算は格納されたペアを読み取ります。再計算が構築するすべてのチェーンで再構築されるため、このスキャンは`lib`上でメモ監査のコストを倍増させていました。これはエッジと名前キー付きエントリーを比較し、プラグイン境界行は比較しません：差し控えられたウィンドウはその行を引き渡すため、再計算が自身でそれらをファイリングします。監査は`MemoAudit.check`サイトでのみメモを見ます：監査ラベルのないメモ、メモフィールド、およびFrameが保持するメモはその対象外です。
+### 実行結果キールートと`analysis.incremental-run-diagnostics`（[ADR-45](../../adr/45-unchanged-project-fast-path/) WD2）
 
-### `return_summaries` — 意味的伝播ゲート（[ADR-89](../../adr/89-semantic-propagation-gates/)）
+- 通常の`analysis.run-diagnostics`は`RunCacheKey.with_roots`を使用します（ルート順序と正確な綴りを保持、[#1559](https://github.com/rigortype/rigor/issues/1559)）。
+- `--incremental`は`analysis.incremental-run-diagnostics`を書き込み、`Analysis::IncrementalRunSlot.serve`経由でnull実行を提供します:
+  - **キー**: `RunCacheKey.descriptor`（`template-units`なし、`explain: false`、`dependencies:`含む）+ `incremental.roots`（絶対パス、`IncrementalRunSlot::Target.normalize_roots`経由でソート）+ エフェクト収集オン時の`incremental.effects`（`.effects_entries`、[#3667](https://github.com/rigortype/rigor/issues/3667)）。
+  - **値**: `IncrementalRunSlot::Entry(diagnostics, roots, baseline, pinned, reads, snapshot)`（`roots` `.as_written`が一致必須、`snapshot`は`(size, mtime_ns, ctime_ns, inode)`）。
+  - **依存関係ディスクリプタ**: 解析済みファイルごとの`:stat`（`FileDigest.refresh_stat`）、`Runner#incremental_slot_rows`（`observed` + `derived`）、`baseline`、`pinned`、およびファイルごとの`reads`。
+  - **キャリー**: 再チェックは`peek_unvalidated`経由で前回の`Entry`を読み取り、`baseline`をキャリーし、再解析されたファイルの`reads`を更新し、削除されたファイルをドロップし、置き換えられたパス集合エントリーを`discard`します。前回エントリーが欠落しているか`snapshot` statが不一致の場合は何も書き込みません。
+  - **書き込みガード**: `IncrementalRunSlot::WriteGuard`はファイルシステムクロックのティック境界マーク（`TICK_WAIT_LIMIT = 50 ms`）を取得し、監視中の入力／ロックファイル／gem／ルート種別のいずれかがマーク以降に動いた場合、またはクロック逆行／クロスデバイススタンプ／粗いティック／Windows上では書き込みを拒否します。`:stat`行に`WriteGuard#mark_racy`を設定します。
+  - **書き込まれない場合**: エディタバッファ、プール実行、`--explain`、エンベロープ有効なエフェクト実行（`!IncrementalRunSlot.envelope_quiet?`、[#3667](https://github.com/rigortype/rigor/issues/3667)）、不透明プラグイン、未帰属境界行、セッションダイジェスト欠落（`forget_unbound_digests`）、書き込みガード拒否。
+  - **提供されない場合**: `--no-cache`、`--verify-incremental`、`--explain`、ワーカープール、`--coverage`、`--cache-stats`、または`RIGOR_*_TRACE`。
 
-B1のコメントのみゲートを本体の編集へ一般化します: 変更されたファイルの依存側は、それが消費しうる何かが実際に変わったときにのみ再解析されます。「何も変わっていない」ことを証明する2つの永続化済みサマリー:
+## バンドル済みRBSプロデューサーと`Rigor::Cache::RbsDescriptor`
 
-- **宣言の形状**（祖先／ファイルレベルの依存側が消費する） —— ADR-85のシードバンドルが、defごとのシグネチャ形状（名前、種別、パラメータ構造、可視性）に加えてスーパークラス／include／レイアウト、および結合された[#992](https://github.com/rigortype/rigor/issues/992)パラメータエンベロープテーブル（これは`memoize :f`のようなdefごとの形状が記録しないラッピングマクロでも動く）から値使用バケット（[#3762](https://github.com/rigortype/rigor/issues/3762)）を除いたもの（これは任意の定数読み取りで動き、その唯一のリーダーは代わりに`mark:<value-used>`を通じて再検査する）を保持します。本体の編集はそれを等しく保ちます;アリティ、可視性、またはメソッド追加/削除の編集はそうしません。宣言が安定している変更済みファイルは、その祖先／ファイルレベルの依存側を閉包から外します。
-- **観測キーの戻り値サマリー** —— ADR-84のメモから収穫したdefごとの`(receiver, args) → return`ディスクリプタに、ADR-56の内容変異エフェクトセット（戻り値を超えて呼び出し先から見えるサーフェス）およびdefの本体が読み取る公開済み定数の綴り（後述）を加えたもの。再チェック時、宣言が安定している変更済みdefは、格納された各キーでメモを通じて再評価されます;すべての戻り値が等しく、エフェクトが等しく、**かつ**綴りが等しければ、そのdefのシンボル依存側が外されます。いずれかの不一致、シグネチャの変更、defの欠落、不適格なdef（ivar/cvar書き込みや`yield`値も露出するもの）、またはサマリーの欠落は、依存側を保ちます —— 保守的な方向です。格納されたサマリーは、defの現在のシンボル依存側が直接または他のdef経由でそのdefを観測するすべてのキーを、それぞれdefの現在の戻り値とともに保持していなければならず（MUST、[#3160](https://github.com/rigortype/rigor/issues/3160)）、defを観測するすべてのファイルはそのシンボル依存側の1つでなければなりません（MUST）。それを示せないdefはサマリーを持ってはならず（MUST）、サマリーを持たないdefはそのシンボル依存側を保ちます。キーが少ないことは保守的な方向ではありません: 欠落したキーは、その下でdefを観測するリーダーをスキップしてしまいます。
+### バンドル済みRBSプロデューサー契約
 
-  格納された戻り値は、型がどう表示されるかではなく、型の等価性によって比較されます（[#3536](https://github.com/rigortype/rigor/issues/3536)、[ADR-134](../../adr/134-read-ledger/) WD8）。サマリーはキーごとに戻り値型の`Cache::ValueDigest.exact_digest`を保持します: すなわち、型内のすべてのキャリアのクラスおよびすべてのフィールド、ならびに`Constant`がピン留めする各値を、そのクラス、バイト列、エンコーディング（ASCIIのみのStringのものを含み、したがってRegexpソースのものも含む）、Floatゼロの符号、およびHashまたはSetの順序とともに書き出すエンコーディングのSHA-256です。エンジンが構築する型（`Rigor::Type`配下のキャリアと`Constant`がピン留めできる値）全体にわたって、2つの型がキーを共有してはならないのは（MUST）フィールドごとに同一の型であるときのみです: キーはキャリアの`==`が区別するそのような2つの型を畳み込んではならず（MUST NOT）、`==`が畳み込む2つを区別してMAY構いません（`"a"`と`"a".b`、`1..2`と`1.0..2.0`、2つのタイムゾーンにおける1つの瞬間、Hashシェイプのキー順序）。このエンコーディングはすべてのRuby値に対して厳密なわけではありません。`timeout:`のみが異なる2つのRegexp、ローカルゾーンがUTCである1つの瞬間における`Time.local`と`Time.utc`、Rangeサブクラスインスタンスと同じ両端を持つRange、インスタンス変数を持つStringと持たないString、および`marshal_dump`や`_dump`が差異のあるフィールドを隠している2つのオブジェクトを畳み込むことが知られています。今日そのようなペアを保持するキャリアはありません; 1つが戻り値型に到達できるようにする変更は、まずエンコーディング内の畳み込みをMUST閉じなければなりません。キャリアクラスは`marshal_dump`または`_dump`をMUST NOT定義してはなりません。そのようなキーを持たない戻り値型（エンコーディングが読み取れない状態を保持するキャリア、またはエンコーディングがraiseするもの）はnilとして格納され、nilは自身を含めあらゆるキーと等しくないとしてMUST比較されなければならないため、defはそのシンボル依存側を保持します。`describe(:short)`はキーではありません: これは`Struct`クラスの`keyword_init`、Stringのエンコーディング、無名クラスの名前における位置、および`App`の境界を省略します。
+5つすべてのバンドル済みRBS由来プロデューサーは`Rigor::Cache::RbsCacheProducer`を継承し、[`sig/rigor/cache.rbs`](https://github.com/rigortype/rigor/blob/master/sig/rigor/cache.rbs)の`_CacheProducer`を満たします（`fetch(loader:, store:)`）。基底クラスの挙動: `loader.rbs_cache_descriptor`（`RbsDescriptor.build`）を読み取り、`store.fetch_or_compute(producer_id: self::PRODUCER_ID, params: {}, descriptor:, generation_cap: self.generation_cap)`を呼び出して`self.compute(loader)`にyieldするか、ディスクリプタが`nil`のときは非キャッシュで`compute(loader)`を呼び出します。デフォルトの`generation_cap`は`2`です。
 
-  ゲートがスキップしたリーダーは再解析されませんが、編集されたdefを通じてそのdefが到達するすべてのものに到達するようになります: 以前は呼んでいなかった呼び出し先、または別のキーのもとで呼ぶ呼び出し先です（[#3180](https://github.com/rigortype/rigor/issues/3180)）。ゲートのプローブは格納されたすべてのキーでdefを評価しており、それはリーダーがそのdefを観測するすべてのキーであるため、プローブが読み取って観測したものがリーダーの行うことを拘束します。これには本体がプローブしただけの定数（`defined?(B::X)`）も含まれます: リーダー自身の真偽値ガードは問い合わせるすべての綴りに対して`constant:`エッジを記録し、プローブはガードの1ホップが編集された本体内で走査するすべての綴り（末尾のセグメントをまだどのファイルも書いていないものを含み、これは後述の`guard_constants`からは除外される）に対してそれを記録します。そのため`B::X`の公開が後に動くと、リーダーが解析されたかスキップされたかにかかわらずリーダーが再解析されます（[#3199](https://github.com/rigortype/rigor/issues/3199)）。ゲートがパスした各ペアに対して、再チェックはしたがって以下を行わなければなりません（MUST）:
-  - ペアに対してプローブが記録したすべての依存関係エッジ（シンボル、継承、名前キーを問わず、def自身のファイルを含む）を、ペアのシンボル依存側のうち解析しなかった各ファイルに追加する。これは、シーケンシャル実行が格納したサマリー上で再チェックがゲートをパスしうるプールモードでも成り立つ;
-  - ペアの評価が読み取ったdefについてプローブの戻り値メモが保持するすべてのキーを、下記の更新において今回の実行で観測されたものとしてカウントする。プローブがキーを列挙できないdefはサマリーを持たない;
-  - スキップされたそのような各リーダーに、ペアのdefを評価中にプローブが行ったプラグイン読み取り（`Plugin::IoBoundary`）を、リーダーの解析が帰属させたのと同じように帰属させ（[#3187](https://github.com/rigortype/rigor/issues/3187)）、プラグインが読んだものへの後の編集がリーダーを再解析するようにする。
+| クラス | `PRODUCER_ID` | 出力型 | コンシューマー / 注記 |
+| --- | --- | --- | --- |
+| `Rigor::Cache::RbsConstantTable` | `"rbs.constant_type_table"` | `Hash{String => Rigor::Type}` | `Reflection.constant_type_for` / `Environment#constant_for_name`経由の`RbsLoader#constant_type`。`each_constant_decl`を使用し、`Bot`/`RBS::BaseError`をドロップし、内部エラーを伝播。 |
+| `Rigor::Cache::RbsKnownClassNames` | `"rbs.known_class_names"` | `Set<String>` | `RbsLoader#class_known?`。`each_known_class_name`を使用し、`::RBS::BaseError`のみをrescue（`NameError`/`NoMethodError`/`LoadError`はしない）。 |
+| `Rigor::Cache::RbsClassAncestorTable` | `"rbs.class_ancestor_table"` | `Hash<String, Array<String>>` | `RbsHierarchy#ancestor_names`（トップレベルを剥がしたキー）。 |
+| `Rigor::Cache::RbsClassTypeParamNames` | `"rbs.class_type_param_names"` | `Hash<String, Array<Symbol>>` | `RbsLoader#class_type_param_names`（`Array.dup`を返す）。 |
+| `Rigor::Cache::RbsEnvironment` | `"rbs.environment"` | `::RBS::Environment` | `RbsLoader.build_env_for(libraries:, signature_paths:, virtual_rbs:)`。変換後キャッシュと合成。 |
 
-  スキップされたリーダーは不要なエッジ、キー、またはプラグイン読み取りを得ることがあります（プローブはそのすべてのキーでdefを実行し、リーダーはその一部を観測するだけであるため）;エッジ、キー、または読み取りは再解析する理由を追加するだけなので、再解析のコストがかかるだけであり、誤った答えになることは決してありません。ゲートがパスしなかったペアは何も寄与しません: その依存側はすべて再解析されます。
+#### `RbsEnvironment` Marshalパッチ（`lib/rigor/cache/rbs_environment_marshal_patch.rb`）
 
-  実行スコープのプラグイン登録（`disclose_once`、`emit_once`）はエッジではありません: 提供されるリーダーは自身が保持するものをリプレイするため、リーダーが到達しないものが帰属されたり、そのdefが登録をやめたものが残ったりすると誤った答えになり、台帳はリーダーの登録がどのdefやどのキーを経由して来たかを記録していません。したがってゲートは、プローブがそのような行を1つでも登録したペアも、シンボル依存側のいずれかがそのような行を保持しているペアもパスさせてはなりません（MUST NOT、[#3187](https://github.com/rigortype/rigor/issues/3187)）;その依存側は再解析され、自身の行を新たに確定します。これは広範囲です: すべてのファイルから常設行を登録するプラグイン（rigor-rails-i18nの`emit_once(:view_diagnostics, …)`）は、リーダーを持つすべてのペアに対してゲートをオフにします。これには再解析のコストがかかりますが、誤った答えになることはありません;これを狭めるには台帳に行ごとの来歴が必要です（[#3201](https://github.com/rigortype/rigor/issues/3201)）。
+- **`RBS::Location`**: 加算的かつ冪等（`_dump`は`buffer&.name.to_s`を出力、`_load`はゼロ範囲センチネル`Buffer.new(name:, content: "")`を構築）。バッファ名を保持し（[#696](https://github.com/rigortype/rigor/issues/696)）、ノードごとの位置をドロップ。
+- **`RBS::AST::Annotation`**（[#799](https://github.com/rigortype/rigor/issues/799)）: カスタム`marshal_dump` / `marshal_load`が`Rigor::Cache::AnnotationLocation`経由で`[string, [name, start_line, start_column, end_line, end_column]]`を保持し、`conforms-to`診断がソース位置を維持できるようにします。
+- **`RBS::AST::Comment`**（[#4118](https://github.com/rigortype/rigor/issues/4118)）: カスタム`marshal_dump` / `marshal_load`が`[#string, location]`を保持し、`rbs >= 4.3`の遅延コメントがLSPホバー／シグネチャヘルプ用の内容なしバッファを生き残るようにします。
 
-  リーダーは、戻り値とエフェクト以外にもう1つ、呼び出すdefのサーフェスを消費します: `flow.always-truthy-condition`は、別のファイルが公開した定数を本体が読むプロジェクトメソッドを呼び出す述語に対して、そのメソッドが何を返すかにかかわらず抑制を行います（[`inference-engine.md`](../inference-engine/) § 「真偽値の抑制」の1プロシージャ間ホップ）。そのため、戻り値を保存しつつそのような読み取りを追加または削除する編集はリーダーの答えを動かします（[#3186](https://github.com/rigortype/rigor/issues/3186)）。したがってサマリーはdefの`guard_constants`も保持しなければなりません（MUST）: ホップの本体走査がノード予算内で訪問する定数の綴りをソートして重複排除し、先頭の`::`付きで書かれた参照はそれを保持したまま（ホップは`::X`をトップレベル単独として、`X`をdefのネストを通じて読み取る、[#3437](https://github.com/rigortype/rigor/issues/3437)）、その末尾のセグメントをいずれかのプロジェクトファイルが定数として書いているものだけを保持します（他の綴りはどのリーダーに対してもいいえと答えるため、それを保持すると新しいクラスを名指すあらゆる編集でゲートが失敗してしまいます）。プローブは自身の書き込みセンサスのもとで編集されたdefのリストを計算し、リストが格納されたものと異なるペア、またはいずれかのリストが欠落しているペアはパスしません。
+### `Rigor::Cache::RbsDescriptor`
 
-  再チェックは、解析したファイルおよびゲートがパスしたペアのプローブが観測したものから各サマリーを更新します。以下の「すべてのシンボル依存側」はプローブのエッジが追加される前に読み取られます: defへの最初のエッジを得るスキップされたリーダーは、パスしたペアを通じてのみそれを観測するため、プローブのキーがそのキーのすべてになります。
-  - すべてのシンボル依存側が解析された場合: 今回の実行のキーで置き換え（変更されていないファイルのdefは、そのハンドルが解決されたノードを通じて収穫される）、シンボル依存側が残っていないdefと同様に、解析されたどのファイルもそのdefを観測しなかったときは削除される;
-  - それ以外の場合: 格納されたキーが保持され、今回の実行のものが追加される（依存側が解析されなかった場合はなし）。保持された戻り値が最新であるのは、ゲートがすべての格納された戻り値が動いていないことを証明したか、defのテキストが変更されなかった場合にのみ依存側がその呼び出し先の閉包の外にとどまるためです。格納されたサマリーがない場合は追加先がないため、defはサマリーなしのままになります。
+- **`RbsDescriptor.build(loader)`**（`RbsLoader#rbs_cache_descriptor`としてメモ化、[ADR-54](../../adr/54-cache-slimming/) WD4）:
+  - `gems`: `rbs`（`::RBS::VERSION`）と`prism`（有効化されたgemスペックバージョン）。
+  - `files`: `core_root:`（非デフォルト時、[#2517](https://github.com/rigortype/rigor/issues/2517)）、`signature_paths`、ベンダリング済みgemシグネチャ、およびコアオーバーレイの`:digest`エントリー。
+  - `configs`: `rbs.libraries`（ソート済みライブラリ）、`rbs.virtual_rbs`（空時は省略、ADR-32 WD5）、`rbs.core_root`（非デフォルト時）、`engine-source`（バージョンピン留め時は省略、`EngineSource::Unavailable`送出 → `nil`ディスクリプタ）。
+- **`RbsDescriptor.build_run(loader) -> RunDescriptor`**:
+  - 遅延`files`ダックタイプ（`gems`、`configs`、`files`、`globs`のみ。合成もハッシュ化も決してしない）。
+  - `gems` / `configs`は`RbsDescriptor.config_entries`（加えて`RbsDescriptor.engine_gem_entries`と`Environment::BaseLibraries.resolve` [#2946](https://github.com/rigortype/rigor/issues/2946)）に一致し、環境専用行や`engine-source`行を含まない。
+  - `files`は初回アクセス時に`:stat`エントリーを計算し、`globs`は`signature_paths`ルートごとに`:names` `**/*.rbs`エントリーを出力して（[#979](https://github.com/rigortype/rigor/issues/979)）`data/`ツリーを省略します。
 
-  defに対して観測したキーを列挙できない実行は、そのdefに対して何も記録しません: 1回の実行で、またはマージをまたいで`RETURN_SUMMARY_KEYS_PER_DEF`（8）個を超えるキーのもとで観測されたdef（[#3116](https://github.com/rigortype/rigor/issues/3116);ちょうど上限のdefはすべてのキーを保持する）、ADR-84メモが格納を拒否した呼び出しを1つでも持つdef、`RETURN_SUMMARY_TOTAL_CAP`を超えたdef、およびプール実行後のすべてのdef（ワーカーのメモはセッションに到達しないため、プール実行はサマリーを残さず`--workers`下ではゲートは不活性になる）。スナップショットSCHEMA 53（キールールが50;スキップされたリーダーのエッジとキーが51;`guard_constants`とスキップされたリーダーのプラグイン行が52;後述の戻り値キーが53）。splat呼び出しが観測したキー（[#1237](https://github.com/rigortype/rigor/issues/1237)）は`(receiver, args, true)`として格納され、位置の対応なしにその呼び出しが束縛した方法で再評価されます（[`inference-engine.md`](../inference-engine/)）;スナップショットSCHEMA 48。
+### 実行ディスクリプタ行インベントリ（`Analysis::Runner#build_run_dependency_descriptor`）
 
-両ゲートは、そのランについて`plugin_fact_digest`が一致していることを前提とします（仮定ではなくコード内でアサートされます）;`--verify-incremental`は機構全体に対する常設のバイト同一性のバックストップです。
-
-両サマリーはファイルのRuby側を読み取ります。ソースRBSシンセサイザーがそのコメントから導出するもの ── 自動配線された`rigor-rbs-inline`下のすべての`#:` / `# @rbs`アノテーション ── は、代わりにシンセサイザーの出力を通じて比較されます（[#1536](https://github.com/rigortype/rigor/issues/1536)、ADR-89 2026-09-28修正条項）:
-
-- 各シードバンドルは`source_rbs_digest`を保持します: ロードされたすべての`source_rbs_synthesizer`がそのファイルのために貢献するRBSのダイジェストであり、何も貢献されない場合は`none`、出力を読み取れなかった場合は`nil`となります。`Environment::SourceRbsSynthesis.digest`は、ローダーに供給されるのと同じ関数および`Cache::Store`エントリーを読み取ります。WD6 / WD12の通知はダイジェスト入力から除外され、ロードされたバッファから除外されることは決してありません: これらは実行レベルの`source-rbs-*`行のみに供給され、行番号を引用するためです。失敗した合成も依然として1つの安定した値としてカウントされます。RBSテキストはコメントを含めて全体がダイジェストされます。RBSはバッファの先頭で`# resolve-type-names:`マジックコメントを読み取り、rbs-inlineはそこに`.rb`ファイルの先頭のコメント行をコピーするため、コメント行が環境を変更する可能性があります。したがって、アノテーションが付与されたファイル内の任意のコメントの文言変更は、[#1549](https://github.com/rigortype/rigor/issues/1549)が着地するまでプロジェクト全体を再解析します。
-- `Analysis::SourceRbsGate`は、実行中にランナーが構築したバンドルにスタンプを押します。再利用されたバンドルはそのダイジェストを保持し、再利用にはバイト単位で同一のコンテンツが必要とされるため正確なまま保たれます。スタンプは、そのファイルの読者が計算された前提となる合成RBSを記述しなければなりません。クロージャが決定された読み取りは、その前後で読み取られたファイルのSHA-256がバンドルのコンテンツダイジェストと等しい場合にのみスタンプされます。クロージャ決定後に保存されたファイルが再読み込みされることは決してありません。それは`nil`とスタンプされ、記録されたそのコンテンツダイジェストは`digests`から削除されるため、次の実行で変更されたものとして検知されます。そのような読み取りなしで構築されたバンドルは、すべてのファイルが再解析されたばかりである場合にのみ新鮮な読み取りからスタンプされ、それ以外の場合は`nil`となります。`nil`スタンプは、そのファイルが次にクロージャのために読み取られたとき、または次のプロジェクト全体の実行時に再スタンプされます。
-- 合成出力を移動させた編集を伴う再チェックは、解析対象のすべてのファイルを再解析します。出力が移動するのは、変更されたファイルのダイジェストがそのバンドルのものと異なる場合（またはいずれかが不明な場合）、追加されたファイルが何かを貢献する場合、または削除されたファイルが貢献していた場合です。フォールバックがプロジェクト全体となるのは、`virtual:`バッファの読み取りがその`.rb`ファイルへのエッジを記録しないため、読者を制限する依存集合が存在しないからです（[#1544](https://github.com/rigortype/rigor/issues/1544)でこれらの読み取りの記録を追跡）。それ以外の場合、宣言ゲートはシグネチャ単独で実行されます。
-- ゲートは`plugins:`がどのプラグインを名指しているかによって決定することは決してありません。再チェックランナーが存在する前に、`#prepare`を経ずに同じ設定から自身でロードしたレジストリのシンセサイザーを用いてダイジェストを計算します。アノテーションのないプロジェクトは`rigor-rbs-inline`がロードされた状態で両ゲートを維持し、ローダーがスキップする`enabled: false`エントリーはシンセサイザーを貢献しません。
-- すべての`--incremental`実行後（ファイルを読み取らなかった実行を含む）、ゲートのセットは、`#prepare`の後に実行の環境が構築されたレジストリのセットと、プラグインIDおよび順序で比較されて照合されます。そのレジストリはADR-88の`plugin_fact_digest`が読み取るものと同じです: シーケンシャル実行ではランナーのもの、プール実行ではシーケンシャルプローブのものです。不一致は、ゲートが見ることができなかった`#prepare`内で構築されたシンセサイザーを意味します。その場合、ゲートはそのセッションにおいて信頼不能となり、すべてのバンドルのダイジェストは`nil`として保存され、それ以降のすべての編集はプロジェクト全体を再解析します。再チェックがファイルを省略していた編集については、`run_incremental`はプロジェクト全体を再解析し、`run_buffer_recheck`は辞退します。何も変更しなかった実行は空の実行のままとなります。信頼不能なゲート下でのすべての編集はすでにプロジェクト全体を再解析しているためです。陳腐化したプラグイン読み取り（前述の`plugin_reads`）を見つけた再チェックは変更扱いとなるため、それもプロジェクト全体を再解析します。シンセサイザーが維持しなければならない契約は[`plugin.md`](../plugin/)にあります。
-
-### `effect_collections` / `effects_identity` —— エフェクトサイドカー（[ADR-103](../../adr/103-effect-labels/) WD13）
-
-`effect_collections`は、解析対象の各パスを、そのファイルが貢献した`Rigor::Effects::FileCollection`にマップします —— *直接の*サマリーと未解決の呼び出しエッジであって、伝播済みテーブルでは決してありません。伝播済みテーブルはランのたびにマージ済みの全体に対して再実行されます（リーフのサマリーはすべての呼び出し元に届くので、格納された閉包はそのすべてによって無効化されなければならなくなります）。再チェックは変更された閉包だけを再収集し、残りはここから畳み戻して、セッションのテーブルおよび再チェックランナー自身のグラフ（エンベロープパスが判定する対象、#1898）へと戻します。
-
-`effects_identity`は、上記のグローバルフィンガープリントとは独立した**第2のゲート**です。これが存在するのは、`effects:`ブロックが`configuration.to_h`から意図的に外されているためです: 収集を有効にしても診断は一切無効化されてはならないので、永続化されたサマリーが自分のボキャブラリーとカタログの言うとおりの意味を持つかどうかをランに教えるのは、グローバルフィンガープリントではありえません。このスロットは`Rigor::Effects::Identity.digest` —— ボキャブラリーのバージョン、カタログのアイデンティティ（`Catalog#identity`: スキーマ＋`data/effects/core.yml`の内容ダイジェスト）、そして`effects:`ブロックのダイジェスト —— を、それを書いたランの時点の値で格納し、収集がオフだったときは`nil`を格納します。不一致は収集**のみ**を破棄します。ペイロードの診断側は手つかずで、セッションはその後フルベースラインを取ります。再チェックは閉包だけを再収集するので、部分的な収集をプロジェクト全体の不動点へ閉じることはできないためです。収集オフのランはコレクションを保持せず、`{}` / `nil`を書き、スロットが存在する前とまったく同じに振る舞います。
-
-`effect_plugin_digest`（#1898）は、コレクションがスタンプされたときのプラグインエフェクトファクトのダイジェスト（`PluginFacts#digest`）です。`effects_identity`はプラグインがロードされる前に比較されるため、それを運ぶことができません;代わりに再チェックは実行後にこちらを比較し、それが動いており再チェックがいずれかのコレクションを提供していた場合に再ベースラインします。
-
-契約の全容 —— 両スロット、2つのアイデンティティ、それぞれが何を無効化するか —— は[`effect-summaries.md` § キャッシュ](../effect-summaries/)にあります。
-
-### スナップショットが運ぶ実行レベルの行
-
-実行レベルの行とは、いずれのファイルの解析によってでもなく、環境とそのレポーターから実行ごとに一度生成される行です。**ファイルごとのキャッシュから提供される実行レベルの行はありません** —— `IncrementalSession`は`Runner#per_file_diagnostics`のみをキャッシュするため、すべての実行があらゆる実行レベル行を再生成します（[#788](https://github.com/rigortype/rigor/pull/788)）。`run_level_rows`はその約束を弱めるものではありません: これは診断のキャッシュではなく、絞り込まれた実行が観測できない2つの入力（INPUT）の記録であり、その実行自身が行を生成できるようにリプレイされるものです。
-
-ここには厳密に2つが存在し、そのリストは閉じています。これらは`Runner::RunLevelFacts`が`replay`を宣言する実行レベルファクトであり、`RunLevelRows`および絞り込まれた実行のリプレイはどちらもそれらの宣言から導出されるため（[ADR-116](../../adr/116-hot-file-restructuring/) WD3）、別のファクトを`replay`とマークするとスナップショットの形状が変わり`SCHEMA`をバンプしなければなりません（MUST）:
-
-- **`definition_build_failures`** —— 報告された`rbs.coverage.definition-build-failed`の詳細。そのプロデューサーはクラスのメソッドサーフェスに対する解析自体の要求であり、[#696](https://github.com/rigortype/rigor/issues/696)は報告セットをその要求に拘束し、Rigor所有の要求が寄与することを禁じています —— したがってクロージャが空の実行は何の要求もせず何も報告せず、`--verify-incremental`のパーティションはフル実行のサブセットを報告します。障害それ自体はシグネチャセットの関数であり、それらの障害のうちどれが要求されたか（DEMANDED）のみが変動します —— 前回のフル実行の要求セットをリプレイすることが、この行を呼び出し非依存にするものであり、これこそが#696が存在して保護する特性です。しかしシグネチャセットには3つのソースがあり、フィンガープリントはそのうち2つにしか届きません:
-
-  | ソース | フィンガープリントスロット | カバーされているか？ |
-  | --- | --- | --- |
-  | `signature_paths:`下のすべての`.rbs` | `sig:`（ファイルごとのコンテンツダイジェスト） | はい |
-  | gem / コレクションRBS | `gems:`、`rbs_collection:`（ロックファイルのダイジェスト） | はい |
-  | 仮想RBS —— プラグインのソースRBSシンセサイザーが`.rb`ファイルから導出するもの。[ADR-93](../../adr/93-default-rbs-inline-ingestion/)の自動配線される`rigor-rbs-inline`のもとでは、すべての`#:` / `# @rbs`アノテーション | なし | **いいえ** |
-
-  3つ目をダイジェストすることは、すべてのソースファイルに対してすべてのシンセサイザーを実行することを意味し、これは事実上の環境ビルドです —— そしてフィンガープリントは環境ビルドの前にスナップショットのロードをゲートするために存在します。そのため、フィンガープリントを動かすことなく`.rb`ファイルから重複宣言を削除でき、リプレイされた行はその原因よりも長く生き残ってしまいます。したがって、競合するバッファが今回の実行のクロージャ内のファイルの`virtual:`バッファを指しているエントリー（`PoolCoordinator#stale_replayed_failure?`）はそのままリプレイされるのではなく再導出（RE-DERIVED）されます（[#1929](https://github.com/rigortype/rigor/issues/1929)）: 今回の実行自身の解析がすでにそのクラスを報告していない限り、`PoolCoordinator#redemand_stale_failures`が今回の実行の環境（`RbsLoader#redemand_definition`、両側）でその定義を再度要求し、依然として失敗する場合にのみ、その現在のタプルとともにそれを報告します。この要求は前回のフル実行の解析（それが要求を行った）の代理であり、#696の意味での新しいRigor所有の要求ではありません。プール実行はディスパッチ後にコーディネータ側の環境を持たないため、陳腐化したエントリーがそれを必要とするときにのみ環境を解決します。ファイルが存在しなくなった`virtual:`バッファも、クロージャ内かどうかにかかわらずそのエントリーを陳腐化させるため、インラインソースを削除すると、その宣言が失敗させたクラスが再導出されます。#796のようにエントリーを破棄する代わりにこうするのは、破棄では編集が失敗させたまま残したクラスのうち要求側のファイルがクロージャの外にあるすべてのクラス（編集されたファイル内の欠落したスーパークラスがすべてのサブクラスを失敗させ、サブクラスの要求は別の場所にある）が失われてしまい、ウォームな行がコールドな行より少ないクラスをリストしていたためです。
-
-  [#997](https://github.com/rigortype/rigor/issues/997)はクラスごとの各タプルに5番目の要素 —— `RBS::NoTypeFoundError`以外のすべての失敗種別で`nil`となる`unresolved_type_name_detail` —— を追加しました。これは未解決のトークン、`RBS::Location#to_s`がそれを描画する位置、および（該当する場合）そのトークンが切り詰められた先頭部分である完全なRigorリファインメント名を運びます。これはライブのエラーから、`Environment::RbsLoader#store_definition_build_detail`がタプルの残りを記録するまさにその瞬間に**一度だけ**計算され、その傍らにフリーズされます —— リプレイされたタプルから再導出されることは決してありません。このスナップショットに到達する頃には、再検査すべき背後のライブな`RBS::NoTypeFoundError`を持たないプレーンな文字列になっているからです。これこそが、メンバーおよびバッファ名フィールドがすでにナビゲートしているのと同じ危険（ADR-54環境キャッシュの`RBS::Location`マーシャルパッチはノードごとの位置情報を破棄し、キャッシュヒット時にゼロ範囲の番兵を再構築する）の下で安全を保つ理由です: 5番目の要素は`Location`オブジェクトではなく導出されたデータであるため、ウォームな実行は、キャッシュロードされた宣言の番兵位置から劣化されたものを再導出するのではなく、コールド実行が計算した正確な文字列をリプレイします。
-- **`hkt_scan_failure`** —— `rbs.coverage.hkt-scan-failed`の結果タプル（[#784](https://github.com/rigortype/rigor/issues/784)）。スキャンは環境ごとに1つの結果を持つため、リプレイされた結果はスキャン元の環境とまったく同じ鮮度を持ちます —— 言い換えれば: フィンガープリントと同じ鮮度であり、スキャンが読み取るローダーは合成されたバッファも運ぶため、上の行と同じ仮想RBSの死角を持ちます。定義ビルドの失敗とは異なり、バッファを指定しない単一のタプルであるため、クロージャに帰属させるものはなく破棄するものもありません;陳腐化は残り、以下にリストされています。これをリプレイすることにより、何も変更されていない再チェックで環境の解決を完全にスキップできるようになります（[#794](https://github.com/rigortype/rigor/issues/794)）: それは他の何も必要としないパス上の最後の要求でした。
-
-他のすべての`.rigor.yml`レベルの行はキャッシュされず、実行ごとに再生成されます: `synthesized-namespace`、`quarantined-signature`、`environment-build-failed`、`inline-rbs-dropped`、`signature-standdown`、`conforms-to`の結果、プラグインの`prepare` / プール劣化行。それぞれは実行自身の環境がビルドされたときにすでに保持している状態から読み取られ、どのファイルが解析されたかには依存しません —— したがってリプレイが追加するものはなく、それをキャッシュすることは観測不能な入力ではなく診断をキャッシュすることになります。新しい行はこのテストに不合格となった場合にのみこのセクションに加わります。
-
-プラグインの実行スコープの行は、ファイルごとのフックがそれらを登録したときにこのテストに不合格となります: どのファイルが解析されたかがフックが実行されたかどうかを決めるためです。それらの鮮度はフィンガープリントごとではなくファイルごとであるため、このセクションには加わりません。それらは前述の`plugin_disclosures`を通じてファイルごとにリプレイされ、そのレコードは登録元プラグインが行った境界読み取りとともに陳腐化します。プラグインが`#prepare`で登録する行はテストに合格し、キャッシュされないまま残ります。
-
-リプレイは絞り込まれた実行にのみ提供されます（再チェックのクロージャ、空のクロージャ、`--verify-incremental`のパーティション）;フル実行は自身で両方を導出しセクションを上書きするため、以下のすべての陳腐化は次のコールド実行またはフル実行によって制限されます。ここでの「フル実行」とは、スナップショットを書き直すものを意味します: フィンガープリントが動いた後（`sig:`、ロックファイル、設定、エンジン）または`.rigor`が消去された後のコールドな`--incremental`実行です。素の`rigor check`や`--no-cache`実行は正しい行を報告しますがスナップショットを書き直さず、`--verify-incremental`はスナップショットを決して読まないためOKと判定します。`absorb`は各再チェックの行を永続化するため、以下の陳腐化はその時まであらゆるウォーム実行をまたいで持続します。3つの残余が存在し、率直に述べます:
-
-1. **消失した要求（既存、#796）**。要求側の`.rb`ファイルが壊れたクラスを要求しなくなった場合 —— 削除されたか、通常の編集で参照が取り除かれた —— かつ他の何もそれを要求していない場合、新鮮なフル実行はそのクラスに対して何も報告しませんが、リプレイは依然として報告します。フィンガープリント内の何も動かず、`sig:`ファイル（またはバンドルされたRBS）のみを名指すタプルは決して陳腐化しないため、変更なしにリプレイされます。これは#796のオプション1の代償です —— 代替案（直前の要求セットを新しく解決された環境に対してリプレイすること）は、このセクションが存在して回避しようとしているコストそのものを払って同じ回答を買うことになります。
-2. **クロージャ再導出の外側での仮想RBS変更（既存）**。上記の再導出は重要な形状（編集が今回の実行が解析するファイルにある、またはタプルが名指すファイルが削除された）をカバーし、フィンガープリントは`sig:`をカバーします;どちらもカバーしないのは、名前付きの競合バッファに触れることなく行を変更する仮想RBSの編集、またはバッファをまったく指さない`hkt_scan_failure`タプルです。いずれもフル実行まで残存します。
-3. **編集とともに要求が去った再導出クラス（#1929で導入）**。陳腐化したエントリーは、どのファイルがそれを要求したかを知らずに再導出されます。唯一の要求が編集されたファイルにあり、編集がそれを取り除いた一方でクラスが依然として失敗している場合、再チェックはそのクラスを報告し続け、フル実行は報告しません。#1929以前は破棄がこの形状に対してフル実行の答えを返していたため、そこではリグレッションとなります: コールドの答えに対する偽陽性であり、フル実行まで持続し、`--fail-on warning`のもとでは終了コードを反転させえます。失敗自体は本物であり、陳腐化しているのは要求だけです。これを閉じるにはスナップショット内にファイルごとの要求帰属が必要です（[#2060](https://github.com/rigortype/rigor/issues/2060)）。これによって得られたトレードオフ: 破棄では編集が失敗させたまま残したクラスのうち要求がクロージャの外にあるすべてのクラス（これが一般的な形状: インラインのスーパークラスやmixinがすべてのサブクラスを失敗させる）が失われていました。
-
-`--verify-incremental`はこれらを一切拘束しません: `IncrementalSession#reanalyze_subset`は同じプロセスの新しく計算されたベースラインから行をリプレイするため、結合ロジックを検証するのであって永続化されたスナップショットを検証するわけではありません。これを拘束するプロセス間のオラクルは`spec/rigor/analysis/incremental_session_spec.rb`です —— 単一のスナップショットディレクトリ上の2つの`Cache::Store`、その間での`.rb`の編集を、`--no-cache`のフル実行と比較します。
-
-### 実行結果キーの解析ルート（ADR-45、#1559）
-
-素の`analysis.run-diagnostics`キー（`RunCacheKey.descriptor`）は解析されたファイル（`paths`）を名指しし、それらの展開元であるルートは名指ししません。しかしファイルを1つも寄与しないルートでも出力される行は変わります: `extra`が欠けている状態で`rigor check lib extra`を実行すると`extra:1:1: warning: no such file or directory (skipped)`が出力されますが、`rigor check lib`では出力されません。したがって`RunCacheKey.with_roots`は、実行に与えられたままのルート（順序と書かれた綴りのまま、`Runner#expand_paths`が`:roots`として運ぶ）に対する`roots`設定エントリーを、ランナーのスロットとエンジンなしの`RunCacheProbe`の両方のリーダーの診断キーに追加します。後述の`--incremental`スロットの`incremental.roots`エントリーとは異なり、絶対パス化もソートもされないため、順序を入れ替えた、または綴りを変えたルート集合（`extra lib`、`./lib`、`lib/`、絶対パス）はそれぞれ独立したスロットになります: 放棄されたヒットにはなりますが、別の実行の答えになることは決してありません。このエントリーは`RunCacheKey.descriptor`の一部ではないため、その上に構築される`--incremental`キーとADR-103のエフェクトサイドカーのアイデンティティ（依然として解析対象パスのSETごとに1世代）は変わりません。新しいキーエントリーは新しいスロットであり、スキーマ変更ではありません: その前に書かれたエントリーは単に二度と読まれなくなるだけです。キーはどのルートが要求されたかを固定します;それぞれが存在するかどうか、また何として存在するのかは、スロットの依存関係ディスクリプタ内の`:kind`行です（#1962、実行記述子の行インベントリ）。
-
-### 実行結果スロット（ADR-45 WD2）
-
-スナップショットを永続化するすべての実行の後、`IncrementalSession#run_incremental`はADR-45のレコードアンドバリデートエントリーである`analysis.incremental-run-diagnostics`も書き込み、`rigor check --incremental`はエンジンをロードする前にそこからnull実行を提供します（`Analysis::IncrementalRunSlot.serve`）。この決定、およびヒットが何を保証し何を保証しないかは、[ADR-45](../../adr/45-unchanged-project-fast-path/) WD2に記載されています。以下がその契約です。
-
-- **キー**。ADR-87 WD4プローブが構築するのとまったく同一の`RunCacheKey.descriptor` ── セッションの解析対象パスセットにわたる`RunCacheKey.libraries_config_entries`、`template-units`スロットなし、`explain: false`、オプトインされたgemの`dependencies:`行を含む（#1814） ── に加え、解析ルートにわたる`incremental.roots`設定エントリー（絶対パスに正規化されソートされる; `IncrementalRunSlot::Target`、`.normalize_roots`）。エフェクト収集がオンのとき、ロードされたとおりの`effects:`ブロックにわたる`incremental.effects`設定エントリー（`.effects_entries`、#3667）を追加します（`Configuration#to_h`はこれを省略する）；収集オフではキーは不変です。プロデューサーIDとルートエントリーの双方が、それ単体でも`analysis.run-diagnostics`と区別します。プラグインがテンプレートglobを要求するプロジェクトも書き込まれ提供されます: 後述のテンプレート行が、素のキーの`template-units`スロットがキー付けするはずのものを検証するためです。
-- **値**。`IncrementalRunSlot::Entry(diagnostics, roots, baseline, pinned, reads, snapshot)`。`diagnostics`は実行がベースラインフィルタの前に出力したものです。CLIはフルインクリメンタルパスとまったく同一の方法で、これにフィルタ、`--fail-on`、および出力フォーマットを適用します（`CheckCommand#write_incremental_result`）。`roots`は実行に与えられたとおりのルート（`.as_written`）であり、プローブはそれらを同じ順序で同じように指定した実行にのみエントリーを提供します。`baseline`、`pinned`、および`reads`（`{path => Descriptor}`）は、後の再チェックが前方へ引き継ぐチェーンです; `snapshot`は、書き込み実行が残したスナップショットファイルの`(size, mtime_ns, ctime_ns, inode)`です。
-- **依存関係ディスクリプタ**。セッション自身の`digests`（各回答の計算元となったバイト列）からの、解析されたファイルごとの`:stat`行。実行ごとのメモからではなく新たにハッシュ化されたバイト列が依然として一致し、そのハッシュの後にパックされたタプルがその前に取得されたものである場合、`Cache::FileDigest.refresh_stat`によって再パックされます。`Runner#incremental_slot_rows`の`observed`行（プラグインが読み取ったとおりに記録された、各プロデューサーの`watch:` globを含むすべてのプラグイン境界行）および`derived`行（実行終了時に取得: テンプレートファイルと要求されたglobごとの1つの`:names`行、および解析ルートと`pre_eval:`エントリーごとの`:kind`行）。チェーンの`baseline`および`pinned`（`Runner#baseline_dependency_rows`: シグネチャツリーとシグネチャルートごとの`:kind`行、発見されたが解析されていないファイルと拡張されたすべての実行上のディスカバリールートごとのリスト行 ── 拡張によってファイルが追加されたかどうかにかかわらない、#1583 ── 、解析対象セット外の`pre_eval:`ファイル; `pinned`はプロジェクト自身のシグネチャルート外のシグネチャファイルを保持し、キーのエンジンスロットまたはロックファイルが同定し、`baseline`が残りを保持する）。そして各ファイルの`reads`。ファイルの`reads`は、そのファイルが解析されている間に`Plugin::IoBoundary.attributing`が収集したものです: ライブレコーダーが取得したすべての行、その解析中に提供されたプロデューサーに対して`IoBoundary#replay`が返したすべての行（#1558）であり、保持された行が勝った行も含まれ、およびヒットがそれに提供したすべての推論済み戻り値メモエントリーの行（#3200）です。
-- **引き継ぎ（Carrying）**。フル実行がチェーンを開始します。再チェックは前のスロットの`Entry` ── `peek_unvalidated`で読み取られ、復元したスナップショットのパスセットと同じルートでキー付けされる ── を取得し、`baseline`を変更せずに引き継ぎ、キャッシュから提供したファイルの`reads`を保持し、再解析したファイルのものを置き換え、削除されたファイルのものを破棄します。前のエントリーが存在しない場合、または復元したもの以外のスナップショットファイルを指している場合、何も書き込みません;その後、次のフル実行が新しいチェーンを開始するまで高速パスは無効のままとなります。パスセットが移動した場合、自身のエントリーを書き込んだ後に前のエントリーを破棄します。
-- **書き込みガード**。`IncrementalRunSlot::WriteGuard`は、実行が何かを読み取る前にマークを取得します: `<cache>/incremental/`の下に書き込まれるスタンプファイルの変更時刻とデバイス（ファイルシステム自身のクロック）。マークはティック境界で取得されます: スタンプは、同じデバイス上で最初のスタンプよりも後の変更時刻を保持するものが現れるまで書き込まれ、その後の変更時刻がマークとなります。実行前の保存は最大でも最初のスタンプの変更時刻を保持するため許可され、マークの時点またはマーク以降の、同じティックまたはそれ以降での保存は拒否されます（`>=`）。待機制限（`TICK_WAIT_LIMIT`、50 ms、モノトニッククロック）内にティックしないファイルシステムはマークを取得しないため、スロットは書き込まれません。スタンプが作業ディレクトリのデバイス上にない場合、または実行に与えられたスナップショットフィンガープリント（スタンプ後に再計算）が移動していた場合、マークは取得されず、スロットも書き込まれません。スロットは、書き込み時にガードが監視しているものが何も移動していない場合にのみ書き込まれます: キーまたはフィンガープリントが読み取る可能性のあるすべてのロックファイル（`bundler.lockfile`、`rbs_collection.lockfile`、`Gemfile.lock`、`rbs_collection.lock.yaml`）であり、マーク時に存在していたものはその変更時刻がマーク前である状態で依然として存在し、マーク時に存在しなかったものは依然として存在しないこと;オプトインされた各gemがマーク時点で解決されていたのと同じ`(name, version, mode)`に引き続き解決されていること（#1814）;解析されたファイルの行、`derived`行、およびチェーンの`baseline`（引き継がれたか取得されたもの）;そしてチェーンの`pinned`。内容行が指定するパス、glob行がリストするディレクトリ、および`:stat` globがマッチするファイルはいずれも、マークの時点またはマーク以降の変更時刻を持ってはなりません。マークは解析ルート、`pre_eval:`エントリー、およびシグネチャルートのそれぞれが何であるかを記録します（`FileEntry.kind_of`）。これらのパスのいずれかの`:kind`行はパスの種別がマークのものと異なる場合に、存在行はその存在が異なる場合に移動したとみなされます（#1977）;そのディレクトリの変更時刻は尋ねられないため、隣にあるエディタのロックファイルが書き込みを拒絶することはなく、実行内に現れて再び消えるパスは見えません。glob行は依然としてそのディレクトリの変更時刻を比較するため、リストされたディレクトリ内で作成および削除されたファイル（マークを超過した実行中の`lib/`内のエディタのスワップファイル）は書き込みを拒絶します;それは安全であり、既知の動作です。他の任意の存在行または`:kind`行は、それ自身の変更時刻によって、または不在時はその最も近い既存の祖先の変更時刻によって判定されます。変更時刻を尋ねられたパスが別のデバイス上にある場合、書き込みは拒絶されます。ただし`pinned`行のパスは除外され読み飛ばされます。ファイルが消失した内容行はパスします;その行はすでに陳腐化しているためです。`observed`行および引き継がれた`reads`については尋ねられません: 後の保存は、読み取られたとおりに取得された行を陳腐化させたまま残すためです。プラグインが読み取った行（`observed`および`reads`）とスロットの他のすべての`:stat`行は、その記録時刻をマークまで引き下げて書き込まれます（`WriteGuard#mark_racy`）。これにより、mtimeがマークの時点またはマーク以降であるファイルはレーシーとなり、粗いティック内での同じサイズの保存の後に動いていないstatタプルで信頼されるのではなく、検証時に再ハッシュされます。マークの境界条件:
-  - ガードは尋ねられたときにもう1回スタンプを取得し、そのスタンプの変更時刻がマークより前である場合、またはスタンプが書き込めないか別のデバイス上にある場合は拒絶します: 実行中にクロックが逆行した（NTP補正）ことが確認されます。実行が終了する前に元に戻された逆行は見えません。
-  - 最初のスタンプが丸1秒に着地するファイルシステム（HFS+、FAT、ext3）は待機するにはティックが粗すぎるため、即座にマークを取得しません。
-  - ネイティブWindowsはマークを取得しません: そこでは`File::Stat#ctime`は作成時刻です。
-  - ネットワークまたはFUSEファイルシステム（属性キャッシュを持つNFS、virtiofs、gRPC-FUSE、sshfs）は保存前の変更時刻を報告することがあります;それを検知するものは何もありません。
-- **書き込まれない場合:**エディタバッファ、プール実行、`--explain`実行（キーがexplainスロットを持たないため）、エフェクト収集が有効でエンベロープが発火しうるプロジェクト（`IncrementalRunSlot.envelope_quiet?`、#3667：`effects.check`、または`effects:`ポリシーリスト、あるいはシグネチャツリーもしくはrbs-inlineが書く任意の設定・解析済みソース内のエフェクトアノテーションの下）、不透明なプラグインを伴う実行、ファイルごとのループ中に境界行が変更されどのファイルにも帰属しなかった実行、またはセッションが解析された一部のファイルの内容ダイジェストを保持していない実行の後 ── #1536のソースRBSゲートはクロージャが決定された後に保存されたファイルのダイジェストを忘れ（`forget_unbound_digests`）、そのファイルのリーダーが何から計算されたかをどの行も語れなくなるためです。信頼されていないゲート下の実行は書き込まれます: ゲートがクロージャを決定し、解析されたファイルの行が、それが何を決定したとしても任意の編集に対して辞退するためです。また、書き込みガードがそのマークの後に変更された入力を確認した場合にも書き込まれません。
-  **提供されない場合:** `--no-cache`、`--verify-incremental`、`--explain`、ワーカープール、`--coverage`、`--cache-stats`、または`RIGOR_*_TRACE`プローブの下。エフェクト収集オンで書き込まれたスロットはエンベロープパス行を保持せず、負ってもいません：書き込み時の判定が読み取ったすべてが検証済み行またはキーの中にあります。
-
-null再チェックがすでに何も書き込まないのと同様に（ADR-87 WD3）、ヒットはスナップショットを一切読み書きしません。
-
-## バンドルされたRBSプロデューサー契約
-
-以下に記述されるバンドルされたRBS由来のプロデューサー（`RbsConstantTable`・`RbsKnownClassNames`・`RbsClassAncestorTable`・`RbsClassTypeParamNames`・`RbsEnvironment`）はいずれも一つのシェイプを満たします ── すなわち`fetch(loader:, store:)`に応答し、キャッシュ済みまたは新たに計算された値を返すクラスオブジェクトです。これは[`sig/rigor/cache.rbs`](https://github.com/rigortype/rigor/blob/master/sig/rigor/cache.rbs)において構造的インターフェース`_CacheProducer`として成文化されています。これは構造的インターフェース（RBS／Goの意味での）であり、ADR-28のプロトコル契約ではなく、また[`plugin-cache-producers.md`](../plugin-cache-producers/)のプラグイン側プロデューサーサーフェスとも区別されます。
-
-`fetch`本体はプロデューサー間で同一です。すなわち共有RBSディスクリプタ（`loader.rbs_cache_descriptor`、`RbsDescriptor.build`まわりのローダーごとのメモ）を読み、それから`store.fetch_or_compute(producer_id:, params: {}, descriptor:, generation_cap:)`を呼び出してプロデューサーの`compute(loader)`へyieldします ── あるいはそのディスクリプタが`nil`である場合（ソースをダイジェストできなかったエンジン、#1014）、直接`compute(loader)`を呼び出し何も格納しません。異なるのは`PRODUCER_ID`定数と`compute`本体だけです。その共有された配線は`Rigor::Cache::RbsCacheProducer`基底クラスに置かれます。プロデューサーはそれをサブクラス化し、自身の`PRODUCER_ID`と（privateな）`self.compute(loader)`をMUST宣言します。基底クラスは`self.generation_cap`（2 —— § 「コンパクション」を参照）も宣言し、サブクラスはそれを継承しオーバーライドできます;したがってコンパクション予算なしに`rbs.*`プロデューサーを追加することはできません。基底クラスは`self::PRODUCER_ID`を読むため、定数は具象サブクラス上で解決されます。以下のプロデューサーごとのセクションは、各プロデューサーの`PRODUCER_ID`、`compute`の出力型、およびそれを読む`cache_store`コンシューマーを規定します。
-
-## `Rigor::Cache::RbsConstantTable`（v0.0.8スライス3）
-
-{`Rigor::Cache::Store#fetch_or_compute`}を通じて配線される最初のキャッシュ済みプロデューサー。プロデューサーID: `"rbs.constant_type_table"`。
-
-### 定数テーブルを`RbsLoader#build_env`ではなく選んだ理由
-
-`RBS::Environment`とそのトランジティブなASTノードは`RBS::Location`インスタンスを保持します。`RBS::Location`は`_dump_data`を持たないC拡張クラスであるため、素直な`Marshal.dump(env)`は`TypeError`を発生させます。`RBS::Environment`そのものをキャッシュするには、`Store`上にカスタムシリアライザサーフェス（surface）を設けるか、すべての関連ノードをMarshal安全な形状に変換するスキーマ安定な中間形式を作るかが必要です。いずれもv0.0.8スライスの予算を超えます。[ADR-6 § 8 "RBS::Environment serialisation"](../../adr/6-cache-persistence-backend/)を参照してください。
-
-v0.0.8スライスでは代わりに**翻訳後**の成果物をキャッシュします。すべてのRBS宣言済み定数を`Rigor::Type`形式に翻訳した結果です。`Rigor::Type`の値はMarshalのラウンドトリップが明確に定義された単純なフリーズ済み値オブジェクトであるため、キャッシュ機構はシリアライザの問題をブロックせずに実データで完全な読み書きサイクルを実行できます。
-
-### `RbsConstantTable.fetch(loader:, store:) -> Hash{String => Rigor::Type}`
-
-すべての正規定数名（トップレベルプレフィックス付き、例: `"::Math::PI"`）を対応する翻訳済み`Rigor::Type`にマッピングするハッシュを返します。プロデューサーブロックは`loader.each_constant_decl`を反復します（`env.constant_decls`から`(name, entry)`ペアをyieldします）。翻訳が`Rigor::Type::Bot`を返すか例外を発生させたエントリーはテーブルから除外されます。
-
-`loader.constant_type`の代わりに`each_constant_decl`を経由することで、プロデューサーが再帰リスクから解放されます。`RbsLoader#constant_type`は`cache_store`が設定されているときにキャッシュを参照するためです。
-
-## `Rigor::Cache::RbsKnownClassNames`（v0.0.9グループC）
-
-2番目のキャッシュ済みプロデューサー。環境に現在ロードされているすべてのRBS宣言済みクラス/モジュール/エイリアス名（トップレベルプレフィックス付き）の集合を、Marshal安全な`Set<String>`として実体化します。プロデューサーID: `"rbs.known_class_names"`。
-
-### `RbsKnownClassNames.fetch(loader:, store:) -> Set<String>`
-
-集合を返します。プロデューサーブロックは`loader.each_known_class_name`を反復します（`env.class_decls`と`env.class_alias_decls`の両方を走査します）。イテレータ内のフェイルソフトな`rescue StandardError`により、破損した環境はランを中断させるのではなく名前を返さないようになります。
-
-### `cache_store`下でのクラス既知パス
-
-`RbsLoader#class_known?(name)`は、ローダーが`cache_store:`付きで構築されている場合にキャッシュ済み集合を参照します。コールドランは集合を一度だけ構築して永続化します。ウォームラン（および同じStoreを共有する別のローダー）は環境走査を完全にスキップします。インプロセスの名前ごとキャッシュ（`@class_known_cache`）は単一のローダーインスタンス内での呼び出し間でポジティブとネガティブの両方の回答をメモ化します。ディスクキャッシュはコールドスタートの動作のみを変更し、ウォームなホットパスは変更しません。
-
-## `Rigor::Cache::RbsClassAncestorTable`（v0.0.9 B）
-
-3番目のキャッシュ済みプロデューサー。ロードされたすべてのクラス/モジュールのRBS宣言済み祖先チェーンを、トップレベルなしのクラス名でキー付けされたMarshal安全な`Hash<String, Array<String>>`（例: `"Integer"` → `["Integer", "Numeric", "Comparable", "Object", "BasicObject"]`）として実体化します。プロデューサーID: `"rbs.class_ancestor_table"`。
-
-1つの祖先チェーンを構築するには、そのクラスに対して完全な`RBS::DefinitionBuilder#build_instance`が必要です。これはクラスごとで最もコストの高いRBS操作です。テーブルをキャッシュすることで、ウォームプロセスは結果ハッシュの`Marshal.load`のみを支払えます。後続の`class_ordering`クエリはO（テーブルルックアップ＋祖先リストメンバーシップチェック）になり、環境走査は発生しません。
-
-`RbsHierarchy#ancestor_names`は`loader.cache_store`が設定されている場合にキャッシュ済みテーブルを参照します。インプロセスの名前ごとキャッシュ（`@ancestor_names_cache`）は単一の階層インスタンス内での呼び出し間で結果をメモ化します。ディスクキャッシュはコールドスタートの動作のみを変更します。
-
-## `Rigor::Cache::RbsClassTypeParamNames`（v0.0.9 A）
-
-4番目のキャッシュ済みプロデューサー。ロードされたすべてのクラスのRBS宣言済み型パラメータ名を、トップレベルなしのクラス名でキー付けされたMarshal安全な`Hash<String, Array<Symbol>>`（例: `"Array"` → `[:Elem]`、`"Hash"` → `[:K, :V]`、`"Integer"` → `[]`）として実体化します。プロデューサーID: `"rbs.class_type_param_names"`。
-
-ディスパッチャーはレシーバーの`type_args`からメソッドの戻り値型への代入マップを構築するたびに型パラメータ名を読み取ります。各エントリーは{RbsClassAncestorTable}と基になる`RBS::DefinitionBuilder#build_instance`コストを共有します。両プロデューサーをウォームにすることで同じ定義セットが熱くなります。
-
-`RbsLoader#class_type_param_names(class_name)`は`cache_store`が設定されている場合にキャッシュ済みテーブルを参照します。アクセサは呼び出し元がキャッシュ済みペイロードを変更できないように、フレッシュな`Array.dup`を返します。
-
-## `Rigor::Cache::RbsEnvironment`（v0.0.9 C2）
-
-5番目のキャッシュ済みプロデューサー — そして{`Store#fetch_or_compute`}のデフォルト`Marshal`パスを非Marshal安全なRBSネイティブ値に対して使う最初のもの。このプロデューサーはローダーの完全な`build_env`結果（`from_loader` + `resolve_type_names`後の`RBS::Environment`）をキャッシュします。コールドランはパース+解決コストを一度払って結果を永続化し、ウォームラン（および同じStoreを共有する別のローダー）はマーシャル済みblobをロードし、パース/解決段階を完全にスキップします。
-
-プロデューサーID: `"rbs.environment"`。キャッシュディスクリプタは{`RbsDescriptor.build`}を再利用するため、シグネチャの変更やrbs gemのバンプにより、このプロデューサーと4つの翻訳後キャッシュが同時に無効化されます。
-
-### `RbsEnvironment.fetch(loader:, store:) -> ::RBS::Environment`
-
-環境を返します。プロデューサーブロックは`Rigor::Environment::RbsLoader.build_env_for(libraries:, signature_paths:)`を呼び出します。これは`RbsLoader#build_env`のステートレスなクラスメソッドの対応物であり、プロデューサーはローダーインスタンスを保持する必要がありません。
-
-### `RBS::Location` Marshalパッチ
-
-`RBS::Environment`とそのトランジティブなASTノードは`RBS::Location`インスタンスを保持します。rbs gemのC拡張`RBS::Location`は`_dump` / `_load`を提供しないため、素直な`Marshal.dump(env)`は`TypeError`を発生させます。v0.0.9はキャッシュ機構が必要とする最小限のMarshalフックで`RBS::Location`にパッチを当てます。
-
-```ruby
-class RBS::Location
-  def _dump(_) = buffer&.name.to_s
-  def self._load(name) = new(buffer: Buffer.new(name: name, content: ""), start_pos: 0, end_pos: 0)
-end
-```
-
-このパッチは純粋に加算的（以前に`TypeError`を発生させていたディスパッチのためのメソッドを追加するだけ）で冪等です（`method_defined?(:_dump)`でゲートされます）。
-
-キャッシュされたロケーションはバッファ名（NAME）を保持し、ノードごとのソース位置（POSITION）を破棄します。バッファ名は無害（inert）ではありません: `rbs.coverage.definition-build-failed`は競合するシグネチャファイルを名指ししますが、名前のないダンプではウォーム実行がその節を省略しコールド実行ではそれが出力されるという事態が生じていました（issue #696）。位置が破棄されるのは、それがはるかに大量に存在し（ASTノードごとに1つ）、かつどの解析パスもそれを参照しないためです: Rubyコードに対するすべての診断はPrism自身のロケーションを通じて流れます。キャッシュヒット後にLocationを読み取るコードパス（例: サードパーティツール）はクラッシュするのではなく、無害なゼロ範囲のセンチネルを参照します。
-
-**アノテーションは例外であり、その位置を保持しなければなりません（MUST）**。`RBS::AST::Annotation`は自前の`marshal_dump` / `marshal_load`（issue #799）を定義し、`[string, [name, start_line, start_column, end_line, end_column]]`を運びます。これは`Rigor::Cache::AnnotationLocation`を通じて再構築され、そのネストされた`Buffer`は、運ばれたペア群から`pos_to_loc`に応答するコンテンツのない`RBS::Buffer`サブクラスです ── これは`RBS::Location`のCレベルの`start_line`やその兄弟たちが参照するすべてのものです。2つの`conforms-to`行（`rbs_extended.unsatisfied-conformance`と`dynamic.rbs-extended.unresolved`）は、Rubyの`def`ではなく作者が書いた`%a{…}`に位置づけられるため、アノテーションの位置はキャッシュされた環境内で診断が読み取る唯一の位置です（`effect.unknown-label`もアノテーションに位置づけられますが、`EnvelopeScanner`は構築された環境ではなくプロジェクト自身の`.rbs`をパースして到達します ── この損失を拒否することがそうしている2つの理由の1つです）。保持がない場合、それは`1:1`に潰れていました: `rigor check --verify-incremental`は満たされない`conforms-to`を持つすべてのプロジェクトで失敗し（レプリカは行を位置で正規化しますが、比較の片側のみがキャッシュされた環境に対して実行されます）、ウォームな`--incremental`実行は変更されていないツリー上で行を移動させてしまっていました。位置の保持を`RBS::Location#_dump`で行うのではなくアノテーションに限定したことが、それをコストゼロに保っています: LocationはあらゆるASTノードにぶら下がっており、その位置を保持すると環境ブロブで+2.9%が測定されましたが、アノテーションのみに限定した同じ保持は ── その環境で18個 ── 約10 MBに対して+1.4 KBでした。
-
-この保持の導入前に書き込まれたブロブも引き続きロードされます ── Marshalはivarダンプと`marshal_dump`ペイロードを異なってエンコードし、後者のみが`marshal_load`に到達するためです ── したがって古いブロブが移動した位置を無期限に報告し続けるのを防ぐのは`Store::FORMAT_VERSION`です —— LRUサイズ上限（ADR-54 WD3）は鮮度ではなくサイズで退避を行うため、上限未満のブロブは自律的に期限切れになることはありません。
-
-**コメントはそのテキストを運ばなければなりません（MUST）**。`RBS::AST::Comment`は自前の`marshal_dump` / `marshal_load`（issue #4118）を定義し、`[string, location]`を運んで両方のivarを復元します。rbs 4.2までコメントはそのテキストを`@string`に格納していたため、単純なivarダンプでそれが保持されていました; rbs 4.3は`@string = nil`を格納して要求時にロケーションのバッファコンテンツから`#string`を切り出すため、キャッシュされたロケーションのバッファにはコンテンツがなく、ウォーム環境内のすべてのコメントが`""`として読まれてしまいました。言語サーバーのホバーやシグネチャヘルプのドキュメントはそれらのコメントを読むため、この運び出しがなければウォームキャッシュを持つどのプロジェクトでもそれらが消えてしまっていました。ダンプは`#string`を呼び出し、これによりrbs 4.3ではテキストが実体化され、それ以前のラインでは格納されたivarが読まれます。コメントはrbs 4.3がロケーションから新たに導出する唯一のASTフィールドです。変更前のブロブもすべてのコメントが空のまま引き続きロードされるため、`Store::FORMAT_VERSION`は5へ引き上げられます。
-
-このパッチは`lib/rigor/cache/rbs_environment_marshal_patch.rb`にあり、プロデューサーによってrequireされます。プロデューサーが最初に参照されたときに1プロセスにつき一度だけロードされます。
-
-### 翻訳後キャッシュとの合成
-
-`RbsEnvironment`は`RbsConstantTable`・`RbsKnownClassNames`・`RbsClassAncestorTable`・`RbsClassTypeParamNames`と並存します。翻訳後キャッシュはカバーするルックアップをディスクから返答し、環境を実体化することはありません。`RbsEnvironment`はそれ以外のすべて（例: `RbsLoader#instance_method`と`singleton_method`）を、キャッシュ済み環境をRBSの`DefinitionBuilder`に渡すことで返答します。2つのレイヤーは合成されます。ウォームプロセスは既にキャッシュされたルックアップに対してenv構築・定数変換・祖先走査・型パラメータ走査のコストを払わず、まだキャッシュされていない少数のものに対してのみenvロード＋クラスごとのDefinitionBuilderコストを払います。
-
-## `Rigor::Cache::RbsDescriptor`（共有）
-
-すべてのRBS由来のプロデューサー（`RbsConstantTable`、`RbsKnownClassNames`、`RbsClassAncestorTable`、`RbsClassTypeParamNames`、`RbsEnvironment`）は同じRBS環境状態に依存するため、1つのディスクリプタビルダーを共有します —— ローダーごとに`RbsLoader#rbs_cache_descriptor`としてメモ化され（[ADR-54](../../adr/54-cache-slimming/) WD4）、プロデューサーごとではなくプロセスごとに一度だけ`.rbs`ツリーがダイジェストされます:
-
-```ruby
-Rigor::Cache::RbsDescriptor.build(loader)
-# => Descriptor with:
-#    gems    = [{ name: "rbs",   requirement: ">= 0", locked: ::RBS::VERSION },
-#               { name: "prism", requirement: ">= 0", locked: <activated prism version> }]
-#    files   = [...]   # :digest entries for every .rbs under signature_paths
-#                      # + the vendored gem sigs + the core overlay
-#    configs = [{ key: "rbs.libraries",   value_hash: SHA256(sorted-libraries) },
-#               { key: "rbs.virtual_rbs", value_hash: SHA256(sorted-pairs) },
-#               { key: "engine-source",   value_hash: SHA256(engine identity) }]
-```
-
-`engine-source`行は#1014のスロットです ── § 「計算値のキーにおけるエンジンの同一性」を参照してください。これは`EngineSource.key_config_entries`から取得され、バージョン固定ツリーの場合は存在せず、ダイジェストできないエンジンに対しては`.build`から`EngineSource::Unavailable`を送出し、これを`RbsLoader#rbs_cache_descriptor`が`nil`に、`RbsCacheProducer.fetch`が非キャッシュ計算に変換します。これは`.build`にのみ乗り、`.config_entries`には決して乗りません。
-
-`rbs.virtual_rbs`の行はADR-32 WD5のスロットです: ローダーのプラグイン提供の合成RBS文字列をハッシュ化し、いずれかが変更されたり最初に出現したりしたときに環境キャッシュが無効化されるようにします。ローダーに`virtual_rbs`エントリーがない場合は完全に省略されるため、シンセサイザーを出力するプラグインを持たないプロジェクトでは、そのためのディスクリプタコストを支払うことはありません。
-
-選択された`core_root:`（[#2517](https://github.com/rigortype/rigor/issues/2517)）は二重にキー付けされ、デフォルトコアでは両方の半分が不在になります（デフォルトコアのアイデンティティは`rbs`のgem行です）。その`.rbs`ファイルが`files`の先頭に置かれ（かつそのルートが`globs`の先頭に置かれる）、インプレース編集、新しいファイル、削除されたファイルのすべてがキーを動かします;また環境専用の`rbs.core_root`行は選択されたディレクトリをハッシュ化するため、バイト単位で同一のファイルを持つ2つのルート間で切り替えたときも再キー付けされます。実行結果キーは自身の行を必要としません: `core_root`を運ぶ`Configuration#to_h`をダイジェストし、その依存関係ディスクリプタが同じファイル行を検証するためです。
-
-ビルダーを共有することにより、シグネチャの変更またはrbs gemのバンプで、すべてのRBS由来のキャッシュ済みプロデューサーが同時に無効化されます。同様に`prism`行は`prism`のバンプに対して同じことを行います: このgemはすべてのファイルをパースし、`prism`ライブラリのRBSを出荷し、どのベンダードサプルメントをロードするか（`RbsLoader::PRISM_LINE_VENDORED_DIRS`）を決定します。これは有効化されたgem specから読み取られるため、ブートスリミングプローブはパーサーをロードせずにそれを構築します。
-
-### `RbsDescriptor.build_run(loader) -> RunDescriptor`
-
-ADR-45のrun-diagnostics記録・検証キャッシュの背後にあるlazy-`files`バリアントです。`RunDescriptor`は`Descriptor`では**ありません** —— 合成もハッシュ化も`==`もされず、その4つのリーダー（`gems`、`configs`、`files`、`globs`）のみが参照されます —— したがって健全性を損なうことなく`files`を遅延させることができます。`gems`と`configs`は先行して提供され、`.build`の共有の半分 ── `RbsDescriptor.config_entries`（環境専用行および`engine-source`行を除いたもの。後者は`RunCacheKey`が自身のために提供します） ── とバイト単位で同一です（実行キャッシュキーは変更されません）; `files`は初回アクセス時に計算されてメモ化されるため、ウォームなHITでは巨大なベンダードRBSツリーをまったくダイジェストしません。読み取られるとき —— MISS時のみ、実行の依存関係ディスクリプタによって —— は、検証済みディスクリプタがマシンローカルなstatデータを保持できるため、`:digest`ではなく`:stat`比較器を使用します（`.build`のキャッシュKEYの`files`は`:digest`のままです）。`RbsDescriptor.engine_gem_entries`（`rbs`および`prism`行）がpublicであるのも同じ理由です: ADR-87 WD4のプローブがローダーを保持せずに同一の`gems` + `rbs.libraries`キースロットを再構築するためです。両側は`rbs_collection.lock.yaml`のstdlibエントリーを含むライブラリリストを`Environment::BaseLibraries.resolve`から取得します（[#2946](https://github.com/rigortype/rigor/issues/2946)）。
-
-`globs`（[#979](https://github.com/rigortype/rigor/issues/979)）はディレクトリLISTING側であり、`**/*.rbs`に対するシグネチャルートごとに1つの`GlobEntry`です（`RbsDescriptor.glob_entries`）。`files`は「読み取ったシグネチャファイルが変更されたか」にのみ回答し、これは実行がそれらを読み取っている間に存在していたファイルについての問いです —— したがって実行後に書き込まれた`sig/roles.rbs`はいずれの行にも存在せず、`analysis.run-diagnostics`の依存関係ディスクリプタは最新として検証され、ウォーム実行はそれがなしで計算された診断をリプレイしてしまいました（満たされない`conforms-to`は、それが指定するインターフェースが宣言された後も`unresolved`を報告し続けました）。glob行は次の実行で再globしてその出現を検知します。プラグインが一覧表示したディレクトリに対する`IoBoundary#list_directory`行とまったく同様です。これはファイルごとではなくシグネチャROOTごとに一度記録されます: 検証はツリーのサイズに関係なくルートごとに単一の`Dir.glob`です。
-
-これらの行は`:names`モードです。これらが追加するのはどのシグネチャファイルが存在するかです;それらのうちいずれかへの編集はすべて、すでにそのファイル自身の`:stat` `FileEntry`行によって運ばれており、移動したstatタプルから記録されたコンテンツダイジェストへフォールバックすることで切り抜けます。`:stat` globはそうではないため、`.rbs`に触れる`git checkout`、`bundle install`、`rbs collection install`、または新しいチェックアウト上にリストアされたキャッシュを持つCI実行は、RBSをまったく変更していないにもかかわらずフル再解析を要してしまいます。またnamesモードはstatを読み取らないため、これらの行は収集実行が2つの検証パス間で共有する実行ごとの`FileDigest.validation_stat`メモに支払うこともそれを乱すこともありません。
-
-ルートはローダー自身の`signature_paths`です —— プロジェクトの設定されたパス（自動検出された`sig/`を含む）、バンドルされたプラグインの`sig/`ツリー（[ADR-25](../../adr/25-plugin-contributed-rbs/)）、バンドル走査、`rbs collection`、およびADR-72オーバーレイ。Rigor自身の`data/`シグネチャツリー（`vendored_gem_sigs/`、`core_overlay/`、`capability_roles/`）は`files`行を取得し、意図的にglob行を持ちません: それらはエンジン所有であるため、ファイルがその下に出現するのはエンジンツリー自体が編集されたときだけであり、インストールされたgemにとっては異なる`Rigor::VERSION`を意味し、チェックアウトにとっては通常それを読み取る`lib/`の変更とともに到着します —— そしてそれは`EngineSource`を通じてすべての計算値スロットを再キーイングします。残余（チェックアウトで`data/`の下に`.rbs`を追加し、`EngineSource`は`.rb`のみをダイジェストするため`.rb`に触れない）はプロジェクトの編集ではなくエンジン開発の編集であり、それを手に入れることはすべてのウォーム実行でベンダードgemシグネチャツリーのstat走査をすべてのプロジェクトに強いることになります。
-
-### 実行記述子の行インベントリ
-
-`Analysis::Runner#build_run_dependency_descriptor`は、ADR-45の`analysis.run-diagnostics`スロットのために以下を構成します:
-
-| 行 | ソース | 検知対象 |
+| 行 | ソース | 捕捉対象 |
 | --- | --- | --- |
-| `:stat`ファイル、解析対象ファイルごと | `Runner::DependencyRows.analyzed_file_entries` | 実行が解析したいずれかのファイルへの編集 |
-| `:stat`ファイル、発見されたが解析されていないファイルごと | `Runner::DependencyRows.discovery_file_entries`（[#684](https://github.com/rigortype/rigor/issues/684)） | 拡張された実行が発見のみを行ったファイルへの編集 |
-| `:stat`ファイル、`pre_eval:`ファイルごと | `Runner::DependencyRows.pre_eval_file_entries`（[#352](https://github.com/rigortype/rigor/issues/352)） | ADR-17事前評価済みファイルへの編集 |
-| `:stat`ファイル、実行が読み取った**テンプレート**ファイルごと ── ユニットを生成したものと失敗したものの両方 | `Runner::DependencyRows.template_unit_file_entries`（[#392](https://github.com/rigortype/rigor/issues/392)） | プラグインが要求した`.erb` / `.rbx` / …への編集（その変換がraiseしたものやバイト列を読めなかったものを含む） |
-| names glob、発見を拡張した実行上の設定されたルートごと | `Runner::DependencyRows.discovery_glob_entries`（[#1583](https://github.com/rigortype/rigor/issues/1583)） | パス引数に対する実行が発見する設定されたパス配下へのファイルの出現（拡張がその前にファイルを1つも追加していなかった場合を含む） |
-| names glob、要求された`template_globs:`パターンごと | `template_unit_glob_entries`（#392） | 要求されたglob下でのテンプレートの出現または消失 |
-| `:stat`ファイル、すべてのシグネチャルートおよびRigor自身の`data/`ツリー（`vendored_gem_sigs/`、`core_overlay/`、`capability_roles/`）下の`.rbs`ごと | `RunDescriptor#files` → `RbsDescriptor.file_entries` | 実行が読み取ったシグネチャファイルへの編集 |
-| names glob、シグネチャルートごと（`**/*.rbs`） | `RunDescriptor#globs`（#979） | シグネチャルート下での`.rbs`の出現または消失 |
-| kinds glob、`rbs collection`インストールルート全体（`*/*`） | `RunDescriptor#globs`（[#3481](https://github.com/rigortype/rigor/issues/3481)） | 空の`<gem>/<version>/`コレクションディレクトリの出現または消失（あるいは同名ファイルへの置き換え） ── `.rbs`集合やロックファイルが動かなくても、gemカバレッジ（およびバンドルされたオーバーレイ）が変化する |
-| `:stat` / `:exists`ファイル、プラグインの`IoBoundary`読み取りごと | `IoBoundary#cache_descriptor`（[#577](https://github.com/rigortype/rigor/issues/577)） | プラグインが読み取りまたはプローブしたファイルへの編集 —— または出現 |
-| glob、プラグインが一覧表示したディレクトリごと | `IoBoundary#cache_descriptor`（[#954](https://github.com/rigortype/rigor/issues/954)） | プラグインが一覧表示したディレクトリでのファイルの出現 |
-| プラグインが提供されたプロデューサーエントリーのすべての行 | `IoBoundary#cache_descriptor`、`Plugin::Base#cache_for`によってリプレイ（[#1558](https://github.com/rigortype/rigor/issues/1558)） | この実行では読み取らなかった、提供されたプロデューサーの入力への編集 |
-| glob、プロデューサーの`watch:`パターンごと | `Plugin::Base#watch_glob_entries`（ADR-60 WD3） | プロデューサーの宣言されたwatch下での編集 |
-| `:kind`ファイル、解析ルートごと | `Runner::DependencyRows.root_presence_entries`（[#1962](https://github.com/rigortype/rigor/issues/1962)） | ルートの出現、消失、またはディレクトリからファイルへの変化（およびその逆） ── これにより解析対象セットは同じままパスエラー行（`no such file or directory`、`not a Ruby file`）が動く |
-| `:kind`ファイル、`pre_eval:`エントリーおよびプロジェクトのシグネチャルート（設定されたもの、または自動検出された`sig`）ごと | `Runner::DependencyRows.root_presence_entries`（#1962、[#1555](https://github.com/rigortype/rigor/issues/1555)） | 欠落していた`pre_eval:`ファイルまたはシグネチャルートの作成、あるいはそこでディレクトリとファイルが入れ替わった場合（他のどの行もカバーしない） |
+| `:stat`ファイル、解析済みファイルごと | `Runner::DependencyRows.analyzed_file_entries` | 解析済みファイルの編集 |
+| `:stat`ファイル、探索済み未解析ファイルごと | `Runner::DependencyRows.discovery_file_entries`（[#684](https://github.com/rigortype/rigor/issues/684)） | 拡張探索ファイルの編集 |
+| `:stat`ファイル、`pre_eval:`ファイルごと | `Runner::DependencyRows.pre_eval_file_entries`（[#352](https://github.com/rigortype/rigor/issues/352)） | ADR-17事前評価済みファイルの編集 |
+| `:stat`ファイル、読み取られたテンプレートごと（単位または失敗） | `Runner::DependencyRows.template_unit_file_entries`（[#392](https://github.com/rigortype/rigor/issues/392)） | 宣言済み`.erb`/`.rbx`/…テンプレートの編集 |
+| `:names`グロブ、設定済みルートごと（拡張実行） | `Runner::DependencyRows.discovery_glob_entries`（[#1583](https://github.com/rigortype/rigor/issues/1583)） | 設定済みルート配下へのファイル出現 |
+| `:names`グロブ、宣言済み`template_globs:`ごと | `template_unit_glob_entries`（[#392](https://github.com/rigortype/rigor/issues/392)） | テンプレートの出現／消失 |
+| `:stat`ファイル、sigルート + `data/`内の`.rbs`ごと | `RunDescriptor#files` → `RbsDescriptor.file_entries` | シグネチャファイルの編集 |
+| `:names`グロブ、シグネチャルートごと（`**/*.rbs`） | `RunDescriptor#globs`（[#979](https://github.com/rigortype/rigor/issues/979)） | `.rbs`の出現／消失 |
+| `:kinds`グロブ、`rbs collection`ルート（`*/*`） | `RunDescriptor#globs`（[#3481](https://github.com/rigortype/rigor/issues/3481)） | 空の`<gem>/<version>/`の出現／消失／種別入れ替え |
+| `:stat` / `:exists`ファイル、プラグイン`IoBoundary`読み取りごと | `IoBoundary#cache_descriptor`（[#577](https://github.com/rigortype/rigor/issues/577)） | プラグイン読み取り／プローブファイルの編集または出現 |
+| グロブ、プラグインリスト済みディレクトリごと | `IoBoundary#cache_descriptor`（[#954](https://github.com/rigortype/rigor/issues/954)） | プラグインリスト済みディレクトリへのファイル出現 |
+| 提供済みプロデューサー依存関係行 | `cache_for`経由の`IoBoundary#cache_descriptor`（[#1558](https://github.com/rigortype/rigor/issues/1558)） | 提供済みプロデューサーの入力の編集 |
+| グロブ、プロデューサー`watch:`パターンごと | `Plugin::Base#watch_glob_entries`（ADR-60 WD3） | プロデューサー監視下の編集 |
+| `:kind`ファイル、解析ルート、`pre_eval:`、sigルートごと | `Runner::DependencyRows.root_presence_entries`（[#1962](https://github.com/rigortype/rigor/issues/1962)、[#1555](https://github.com/rigortype/rigor/issues/1555)） | 欠落ルート／sigの出現またはファイル／ディレクトリ入れ替え |
 
-ローダーが読み取れないシグネチャファイル（`chmod 000`、`*.rbs`という名前のディレクトリ、glob後に消えたファイルやダングリングシンボリックリンク、シンボリックリンクループや解決できないもの）はRBSローダーがスキップするファイルであるため、その行はコンテンツダイジェストの代わりにマーカー`unreadable`を運びます（[#3002](https://github.com/rigortype/rigor/issues/3002)）: ここの`:stat`行、`RbsDescriptor.build`のenvキー、および`IncrementalSnapshot.fingerprint`の`sig:`・`core:`・`bundle-sig`部分においてです。ローダーとダイジェストは単一のリスト`Environment::UnreadableSignature::ERRORS`（`ENOENT`、`EISDIR`、`EACCES`、`ELOOP`、`ENOTDIR`、`ENAMETOOLONG`; [#3469](https://github.com/rigortype/rigor/issues/3469)）をrescueするため、キャッシュされた実行は`--no-cache`と同様に回答し、どちらもraiseしません。このマーカーは16進ダイジェストではないため、ファイルが読み取り可能になるとキーとフィンガープリントが移動し、`:stat`行が陳腐化として再検証されます。
+- **読み取り不能なシグネチャ**（[#3002](https://github.com/rigortype/rigor/issues/3002)、[#3469](https://github.com/rigortype/rigor/issues/3469)）: `Environment::UnreadableSignature::ERRORS`（`ENOENT`、`EISDIR`、`EACCES`、`ELOOP`、`ENOTDIR`、`ENAMETOOLONG`）は`:stat`行、`RbsDescriptor.build`、`IncrementalSnapshot.fingerprint`全体で16進ダイジェストの代わりに`unreadable`を記録します。
+- **テンプレート単位**: `RunCacheKey`は宣言されたグロブ、コンパイル済み単位ダイジェスト、および失敗をハッシュする`template-units` `configs:`スロットを追加します（グロブが宣言されていない場合は省略）。キャリーされた`ProjectScan`単位（[#1038](https://github.com/rigortype/rigor/issues/1038)、[#1047](https://github.com/rigortype/rigor/issues/1047)）はすべてのプラグインテンプレートが依然として検証を通るときにのみ再利用します。ブートスリムプローブはテンプレートグロブが宣言されているときは常にミスします。
 
-ADR-103のエフェクトサイドカーはこの同じディスクリプタに対して検証されますが、そのアイデンティティはルート集合ごとではなく解析対象パス集合ごとに1世代です。そのため、ルートの`:kind`行によって、本来なら持てたはずのウォームスタートを失うことがあります: `x`が欠けている状態で`rigor check lib x`を実行し、次に`mkdir x`し、次に`rigor check lib`を実行すると、サイドカーの`x`行が陳腐化していると判定されて再収集を行います。これは再計算であり、誤った答えになることは決してなく、ディスクリプタを共有することの既知のコストです。
-
-2つのテンプレート行はペアの検証半分です。KEYは**要求されたglob、各ユニットのコンパイル済みダイジェスト**（`ruby_source`バイト列＋変換ID＋合成バージョン）**およびすべての失敗**をパスでキー付けしてハッシュ化する`template-units`の`configs:`スロットを運びます ── これがキャッシュされた回答がこの世界を記述しているかどうかを決定するものです;上記の行はディスク上のテンプレートが移動、出現、または消失したことに気付くためのものです。失敗がスロットに含まれているのは、失敗のみを生成した実行であっても依然として回答（ファイルごとに1つの`plugin_loader`行）を生成したためです: それがないと、そのような実行のキーはテンプレートなしのキーと等しくなり、回答はそれを引き起こしたテンプレートの修復と削除の両方よりも長く生き残ってしまいました。このスロットは、プラグインがglobをまったく要求しなかった場合にのみnil（したがって不在）となるため、テンプレートユニットプラグインを持たないプロジェクトは、以前とまったく同じキーと記述子を保持します。
-
-したがって、プラグインが自身の`template_globs:`を編集するとキーが動きます。ソートされた要求パターンがスロットにハッシュ化されるためです。
-
-両半分は[#1038](https://github.com/rigortype/rigor/issues/1038)によって変更されません。これは長寿命のオーナー（`LanguageServer::ProjectContext`）が`Analysis::ProjectScan`上で実行をまたいでコンパイル済みインデックスを運ぶことを可能にします。運ばれたユニットは、テンプレート自身のADR-87のstat後ダイジェストパックがディスク上のファイルに対して引き続き有効である場合にのみ再利用され ── そして[#1047](https://github.com/rigortype/rigor/issues/1047)以降は、そのプラグインが要求する他のいかなるテンプレートも移動していない場合にのみ再利用されます ── したがって再利用されたユニットは、構造上、新しくコンパイルされたユニットが持っていたであろうダイジェストと完全に一致します: キースロットと両方の記述子行はどちらの方法でもバイト単位で同一であり、キャリーはこのキャッシュには不可視です。
-
-ADR-87のブートスリミングプローブはプラグインをロードしないため、`template-units`スロットを再構築しません: プラグインがいずれかのglobを要求するプロジェクトでは、プローブは単にミスし、フルパスが引き継ぎます。`rbs.virtual_rbs`がすでに行っているのと同じ高速レーンの放棄のトレードオフであり、誤ったヒットになることは決してありません。
-
-`--incremental`スロットは同じ行を記録し、解析されたファイルのダイジェストは再読み取りではなくセッションから取得され、解析ルート、`pre_eval:`エントリー、およびシグネチャルートごとの`:kind`行、再チェックが再導出しない最後のフル実行から引き継がれた行、および解析されたファイルごとに保持されるプラグイン読み取りを含みます; § 「実行結果スロット（ADR-45 WD2）」を参照してください。
-
-ファイル以外の入力（エンジンソース、ロックファイル、解決された設定、RBSライブラリリスト）はキャッシュKEY（`Analysis::RunCacheKey`）に属し、ここには決して入りません: `Descriptor#fresh?`は`gems` / `plugins` / `configs` / `dependencies`スロットを運ぶいかなる記述子も拒絶します。
-
-永続化されるSHAPEはほとんど変わりませんでした —— `globs`は既存のスロット（v4）であり、行はデフォルトモードでは何にもシリアライズされない`mode`フィールドを追加するだけです —— しかしそれでも`SCHEMA_VERSION`は8 → 9になりました。v8が1つ向こうのスロットで記録している移行理由によるものです: #979以前に書き込まれたエントリーはシグネチャルート行を保持しないため、その行が存在して検知するはずのファイル出現編集をまたいでも最新（FRESH）として検証されてしまい、無関係な理由でミスするまで修正前の診断をリプレイし続けてしまいます。このバンプにより、修正前のすべてのエントリーが一度ミスとして読み取られ、行を保持して再構築されます。
-
-提供されたプロデューサーの行（#1558）は、プロデューサーのエントリーが計算時に記録した行です: それ自身の読み取り、その時点でプラグインの境界がすでに保持していた行、およびその`watch:` globであり、これらはすべてヒットによって検証されます。リプレイされた`watch:`行は最後の表行が再計算するものと等しく、ディスクリプタのglob `uniq`が重複を削除します。これらに伴い、v8のマイグレーション理由により`SCHEMA_VERSION`は10 → 11となりました: 修正前にプロデューサーがヒットしている間に書き込まれたエントリーにはこれらの行が欠落しており、まさに検知するために存在する編集をまたいでも最新（fresh）として検証されてしまうためです。バンプなしでも2つのケースはカバーされていました。チェックアウト、`path:`または`github:`インストールはこのスロットのキーおよびすべてのプロデューサーキーにエンジンのソースダイジェストを運ぶため、修正ツリーは古いエントリーをミスします;また、リリースバンプは`PAYLOAD_ABI_VERSION`を変更し、ルートを一掃します。残されたケースは、変更されていない`VERSION`を持つ`gems/rigortype-<VERSION>`下にインストールされたビルド（未リリースの`master`の`gem build`）でした: `EngineSource`はそのレイアウトをバージョン固定として扱いダイジェストを追加しないため（#285）、修正前のエントリーを提供し続けてしまうところでした。このバンプは、リリースによってルートが一掃されていない場合の1回のコールド実行をコストとします。
-
-## `cache_store`下での定数ルックアップパス
-
-`Environment.for_project(..., cache_store:)`で`Environment`が構築されると、すべての定数ルックアップパスがキャッシュを経由します。
-
-- `Rigor::Reflection.constant_type_for(name, scope:)` — 公開読み取りAPI。ソース内の定数が衝突時に優先されます。それ以外は以下にフォールスルーします。
-- `Environment#constant_for_name(name)` →
-- `Environment::RbsLoader#constant_type(name)` — `constant_type_table[rbs_name.to_s]`をチェックします（ローダーごとにメモ化され、`RbsConstantTable.fetch`を通じて生成されます）。
-
-コールドキャッシュでの最初のルックアップはテーブル構築コストを一度払って結果を永続化します。ウォームラン（および同じStoreを共有する別のローダー）は環境走査を完全にスキップし、格納されたハッシュの`Marshal.load`のみを払います。`Store#fetch_or_compute`への`params`引数は空です。プロデューサーが消費するすべての入力はすでにディスクリプタにエンコードされているためです（{Cache::RbsDescriptor.build}を参照）。
-
-## CLI可観測性（v0.0.8スライス4）
-
-キャッシュレイヤーは`rigor check`に2つのCLIフラグを提供します。
+## CLIの可観測性
 
 ### `--clear-cache`
 
-解析ランの前に（カレントワーキングディレクトリ基準で）`.rigor/cache`ディレクトリを削除します。ディレクトリが存在して削除された場合は`Cleared cache: .rigor/cache`を、何もなかった場合は`Cache already empty: .rigor/cache`を出力します。チェック自体は完了まで実行されます。
+実行前に`.rigor/cache`（cwd相対）を削除します。`Cleared cache: .rigor/cache`または`Cache already empty: .rigor/cache`を出力し、その後`check`を完了まで実行します。
 
 ### `--cache-stats`
 
-ランナーの`Cache::Store`のディスクインベントリとランタイムのヒット/ミス/書き込みカウンタの両方を出力します。出力サンプル:
+ディスク上のインベントリ（`Store.disk_inventory(root:)`）と実行時カウンタ（`Store#stats`）を出力します:
 
 ```
 Cache (root: .rigor/cache)
-  schema_version: 0.3.1.6.2
+  schema_version: <PAYLOAD_ABI_VERSION>.<SCHEMA_VERSION>.<FORMAT_VERSION>
   3 entries, 12.4 KiB
     rbs.constant_type_table: 1 entries, 11.0 KiB
     rbs.environment: 2 entries, 1.4 KiB
@@ -762,47 +402,13 @@ Cache (root: .rigor/cache)
     rbs.constant_type_table: 5 hits, 1 miss, 1 write
 ```
 
-`schema_version`の行は固定のリテラルではありません —— `Store.schema_marker_value`、すなわち`"<PAYLOAD_ABI_VERSION>.<Descriptor::SCHEMA_VERSION>.<Store::FORMAT_VERSION>"`（`PAYLOAD_ABI_VERSION`は`Rigor::VERSION`）です。上のサンプルは執筆時点でそれが構成する値（`0.3.1` + スキーマ`6` + フォーマット`2`）です。インストール済みのリリースと食い違っている場合は、不具合ではなくこのサンプルが古いのだと読んでください。
+- キャッシュディレクトリが不在のとき、`schema_version`は`absent`を出力し、本体は`(empty)`を表示します。`--no-cache`の下では`this run:`は省略されます。
+- **`Store#stats`**はフリーズされた`{ hits: Integer, misses: Integer, writes: Integer, by_producer: { producer_id => { hits:, misses:, writes: } } }`を返します。`:writes`は書き込み成功時にのみ増加します。
+- **`Store.disk_inventory(root:)`**は`id`でソートされた`{ root: String, schema_version: String | nil, total_entries: Integer, total_bytes: Integer, producers: [{ id: String, entries: Integer, bytes: Integer }] }`を返します（空のサブディレクトリは省略）。
 
-キャッシュディレクトリが存在しない場合、`schema_version`は`absent`と表示され、本文は`(empty)`を示します。ランナーにStoreがない場合（例: `--no-cache`下）、`this run:`セクションは省略されます。報告するインメモリ状態がないためです。
+## 診断の来歴
 
-### `Store#stats`
-
-Storeのランごとカウンタのフリーズ済みスナップショットを返します。
-
-```ruby
-{
-  hits: Integer,
-  misses: Integer,
-  writes: Integer,
-  by_producer: { producer_id => { hits:, misses:, writes: } }
-}
-```
-
-カウンタはインメモリのみです。新しい`Store.new`ごとにゼロからスタートします。`#fetch_or_compute`内でバンプされます。成功した読み取りは`:hits`をインクリメントし、ミスは直ちに`:misses`をインクリメントし、プロデューサーブロックが返却してエントリーが永続化された後に`:writes`をインクリメントします。プロデューサーごとのカウントは合計を反映するため、呼び出し元は上記の内訳を報告できます。
-
-### `Store.disk_inventory(root:)`
-
-`--cache-stats`を支えるクラスメソッド。以下を返します。
-
-```ruby
-{
-  root: String,                  # キャッシュルートパス
-  schema_version: String | nil,  # マーカーが存在しない場合はnil
-  total_entries: Integer,
-  total_bytes: Integer,
-  producers: [
-    { id: String, entries: Integer, bytes: Integer },
-    ...
-  ]
-}
-```
-
-プロデューサーはIDでソートされます。空のプロデューサーサブディレクトリはリストから除外されます。
-
-## 診断の来歴（v0.0.8スライス5）
-
-`Rigor::Analysis::Diagnostic`上のコンパニオンスライス。このクラスは`source_family:`キーワード（デフォルトは`Diagnostic::DEFAULT_SOURCE_FAMILY`、つまり`:builtin`）と`qualified_rule`アクセサを追加します。
+`Rigor::Analysis::Diagnostic`は`source_family:`（デフォルト`Diagnostic::DEFAULT_SOURCE_FAMILY` = `:builtin`）と`qualified_rule`を運びます:
 
 ```ruby
 diagnostic = Rigor::Analysis::Diagnostic.new(
@@ -810,13 +416,10 @@ diagnostic = Rigor::Analysis::Diagnostic.new(
   message: "...", rule: "no-mutation",
   source_family: "plugin.rigor-immutable"
 )
-
 diagnostic.source_family   # => "plugin.rigor-immutable"
-diagnostic.rule            # => "no-mutation"  (ベアのケバブケース識別子)
+diagnostic.rule            # => "no-mutation"
 diagnostic.qualified_rule  # => "plugin.rigor-immutable.no-mutation"
-diagnostic.to_h            # "source_family"と"rule"の両方を含む
+diagnostic.to_h            # includes both "source_family" and "rule"
 ```
 
-ベアの`rule`アクセサはケバブケース識別子のままです。既存の設定や`# rigor:disable`の仕組みが引き続き動作します。`qualified_rule`は、コンシューマーが明確な帰属を表示したい場合に使うべき名前空間付き識別子です。JSON出力（`to_h`）は両フィールドを並べて持つため、ダウンストリームのコンシューマーはどちらを使うか選択できます。
-
-これはADR-2のプラグイン可観測性ストーリー（`plugin.<id>`・`rbs_extended`・`generated.<provider>`）を、プラグインAPI自体をコミットせずに準備するものです。v0.0.8ではデフォルト以外の`source_family`を設定する本番の呼び出し元は存在しません。このサーフェスはプラグイン作者および将来のRBS拡張/生成ルール向けに予約されています。
+ランナーはプラグイン診断の`source_family:`を`plugin.<manifest.id>`で上書きします。`RBS::Extended`は`:rbs_extended`、寄与マージャーは`:contribution_merge`、プラグインローダーは`:plugin_loader`を出力します。`generated.<provider>`は予約されています。
