@@ -3,9 +3,9 @@ title: "コントリビューションとリリースの流れ"
 description: "rigortype/rigor docs/agents/contribution-flow.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/agents/contribution-flow.md"
 sourcePath: "docs/agents/contribution-flow.md"
-sourceSha: "1e94370dd298f2eab7b0b9c4f596d3066d05ba9af7b6e57af94e05d394f8b73d"
-sourceCommit: "6b7e150f81a6c5522247d3e508691f04cc042122"
-sourceDate: "2026-12-01T10:31:07+09:00"
+sourceSha: "eb43cf7081e824cd0bdedf79c42738c4f60299f603ffaffc40dffa499babb29b"
+sourceCommit: "ff2a2a12a21d9ff5e9f1c319ef8d217582cd5c82"
+sourceDate: "2026-12-22T16:15:37+09:00"
 translationStatus: "translated"
 sidebar:
   order: 9050
@@ -23,7 +23,7 @@ sidebar:
 
 ## ブランチとプルリクエスト
 
-- **小さく、議論の余地のないドキュメント** ── タイポ、1行の修正、`docs/CURRENT_WORK.md`の更新 ── は`master`に直接コミットします（スキルがこのパスを取るのはタイポ級の修正のみです; [`skill-authoring.md`](../skill-authoring/) §「`waza`レビュー」を参照）。`.md`またはRubyスイートが一切読み込まないその他のパス（一覧は`ci.yml`の`changes`ジョブにあります）のみを含むプッシュはCIがスキップするため、ここでPRを作っても余分なCI実行が発生するだけです。
+- **小さく、議論の余地のないドキュメント** ── タイポ、1行の修正、`docs/CURRENT_WORK.md`の更新 ── は`master`に直接コミットします（スキルがこのパスを取るのはタイポ級の修正のみです; [`skill-authoring.md`](../skill-authoring/) §「`waza`レビュー」を参照）。`.md`またはRubyスイートが一切読み込まないその他のパス（一覧は`ci.yml`の`paths-ignore`にあります）のみを含むプッシュはCIがスキップするため、ここでPRを作っても余分なCI実行が発生するだけです。
   **それより大きな変更** ── 複数項目の改定、新規ドキュメント、構成の再編 ── は他の変更と同様にレビューに値する変更です：ブランチ ＋PRを作成します。スイートが読み込むファイル（`.md`およびその一覧以外のファイル）に1つでも触れる場合は、規模に関わらずコードとみなされます：ブランチ ＋PRを作成します。どちら側に該当するか確信が持てない場合は、デフォルトでブランチを選択してください ── 直接プッシュするパスは元に戻すコストが高いパスです。
 - ブランチ名には、それを作成したツールではなく行われた変更内容に応じた名前を付けます：`claude/`、`codex/`などのツール識別プレフィックスは付けません。すでにPRが開かれているブランチのリネームは安全ではありません（PRが完全に閉じられてしまう可能性があります）。後から直すのではなく、作成時に正しい名前を付けてください（復旧方法：§「GitHubとgitの罠」）。
 - PRブランチのプッシュには`bin/lane-push`を使用します：最新の`origin/master`を取得してリベースし、その結果に対して`verify-changed`を再実行し、明示的なrefspecとleaseを使ってプッシュします。手動でプッシュする場合は、`-u`は決して使わず、明示的なrefspec `git push origin HEAD:refs/heads/<branch>`を使用します。理由と復旧方法は[`rigor-worktree`](https://github.com/rigortype/rigor/blob/master/.claude/skills/rigor-worktree/SKILL.md)スキルに記載されています。`master merge queue`ルールセットはリポジトリのadminロールにバイパスを許可している（`bypass_mode: always`）ため、adminアカウントに対しては`master`に着地するプッシュをGitHub側で止めるものがありません。refspecは宛先を固定するのであって送信元を固定するわけではありません: `git push origin HEAD:refs/heads/master`は`HEAD`が何であれそれをプッシュし、共有メインクローンでは`HEAD`は別のセッションが最後に切り替えたブランチになっています。宛先が`master`であるプッシュの直前には必ず現在のブランチを確認してください。
@@ -57,7 +57,7 @@ sidebar:
 
 ## プルリクエストのマージ（Landing a pull request）
 
-変更が実装され、`make verify-changed`が通過したら：
+変更が実装され、`make verify-changed`が通過したら（`bin/lane-push`がこれを実行するため、そのスクリプト経由のプッシュでは別途実行する必要はありません）：
 
 1. **プッシュしてDraft PRを開く**。Draft PR上のCIは軽量ゲートです：コードPRでは変更検出と`lint`、非コードPRでは`docs-check`が実行されます。重いジョブはすべてスキップされ、`CI required`はSKIPPEDで完了するため、Draftのheadが`bin/land-pr`にとってグリーンになることはありません（GitHubのマージボックスはSKIPPEDチェックをパス扱いしますが、それを通じてマージされることはありません：キューは常にフルで実行されます）。フルCIは`gh pr ready`時（ステップ6）、その後のready状態のPRへのプッシュごと、およびマージキュー内で実行されます。ブランチではなくheadコミットに対する結果を読み取ります（方法：§「GitHubとgitの罠」）。チェンジログのフラグメントにはPRリンクが必要なため、2回目のプッシュとなります。
 

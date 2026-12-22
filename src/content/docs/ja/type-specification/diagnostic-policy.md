@@ -3,9 +3,9 @@ title: "診断ポリシー"
 description: "rigortype/rigor docs/type-specification/diagnostic-policy.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/type-specification/diagnostic-policy.md"
 sourcePath: "docs/type-specification/diagnostic-policy.md"
-sourceSha: "84b028374d51abd237a7848fa19697956487a120103865f316fa97749e6e6756"
-sourceCommit: "39fb67d80b97d044312c47961a9985a312dd8eba"
-sourceDate: "2026-12-09T01:52:58+09:00"
+sourceSha: "caae57916c4dd5b2afdf83f875ab3c1d073a484a9040b64863119093a0ad4f58"
+sourceCommit: "ff2a2a12a21d9ff5e9f1c319ef8d217582cd5c82"
+sourceDate: "2026-12-22T18:47:00+09:00"
 translationStatus: "translated"
 sidebar:
   order: 2050
@@ -80,6 +80,27 @@ Rigorは静かな拡幅よりも精密な診断を優先すべきです（SHOULD
 Cから発生した`SystemStackError`（Prism自体の制限近くまでネストしたソースの`Prism.parse`にはバックトレースがありません; 1つをrescueした後の2回目の深い`Prism.parse`はシグナルでメインスレッドプロセスを中断させます）、またはファイルごとのフェーズ外で発生したものは、そこには封じ込められません（NOT）: 実行レベルの中断（`CLI::FATAL_ERRORS`、終了コード`70`）のままとなります。
 
 この封じ込めは`rigor check`パスのものです。言語サーバーは深くネストしたドキュメントを封じ込めません: そのスレッドは従来の挙動を維持し、ドキュメントごとの封じ込めは[#2932](https://github.com/rigortype/rigor/issues/2932)で追跡されています。
+
+### ターゲットRubyが発生させないパースエラー
+
+Prismがパースできないファイルは、Prismエラーごとに1つの`error`行（ルールidなし、抑制不可）として報告され、解析されません。設定された`target_ruby`が発生させないエラーは、ランタイムが実行するファイルをRigorにスキップさせてしまいます（ADR-5）。prism 2.xは、CRuby 4.0が実行する2つの形状（[#4113](https://github.com/rigortype/rigor/issues/4113)）において、すべての`version:`に対してそのようなエラー「dynamic constant assignment」を1つ報告し、Rigorはそれをドロップします（[ruby/prism#4143](https://github.com/ruby/prism/pull/4143)）:
+
+- メソッド本体内の定数`||=`、`&&=`、または演算子代入（`def config; CONFIG ||= load; end`）;
+- 別のdefにネストされていないdef自身の`rescue => X`節の定数参照（`X`、`A::X`、`self::X`、`::X`）（`def run; work; rescue => LAST_ERROR; end`）。
+
+4.1より古い`target_ruby`に対しては、`Analysis::ParseErrorFilter`はこれらのノードのいずれかがその位置と正確に一致する場合にそのエラーをドロップしなければならず（MUST）、ソースがパースされたかどうかを尋ねるすべての読み手はそれを通じて尋ねなければなりません（MUST）: `rigor check`（逐次および`--workers`下）とその事前パス（`pre_eval:`を含む）、CLIのプローブとスキャン（`type-of`、`trace`、`annotate`、`type-scan`、`coverage`、`sig-gen`）、および言語サーバーのプロバイダーです。ターゲットを指名しない読み手は`Source::ProjectParse`がパースに用いたものに対してエラーを読み取り、解析外では実行中のRubyに対して読み取ります。メソッド本体内の通常の定数書き込み（`def a; X = 1; end`）、およびdef内の`begin`やブロック、または別のdefにネストされたdefの`rescue => X`は、CRuby 4.0にとってもエラーであり、`target_ruby`が4.1または`latest`の場合のすべての形状と同様に引き続き報告されます。
+
+CRuby 3.4および4.0はデフォルトでprism 1.xでパースします。このパーサーと`ruby --parser=parse.y`が異なる解釈をする一部のコードでは、prism 2.xはすべての`version:`に対してparse.yと同じ回答をします。上記の2つの形状を除き、Rigorは実行中のprismの回答を保持します。以下の形式はこれまでに見つかった例であり、完全なリストではありません。
+
+prism 2.xでは、デフォルトパーサーがこれらを実行するため、以下は誤った構文エラーになります:
+
+- parse.yがコマンド呼び出しを受け付けない場所での括弧なしのコマンド呼び出し（`foo "a"`）: `or`、`and`、または`in`の前の代入値として（`x = foo "a" or raise "b"`、`x += foo "a" or 1`、`x = foo "a" in Integer`）、あるいは`do`ブロック、`and`、`or`、または`in`の前のendless defの本体として（`def z = wrap "a" do |x| x end`、`def m = foo "a" and 1`、`def m = foo "a" in b`）;
+- 値としての括弧なしの`not`（`x = not a`、`return not a`、`foo(not a)`）;
+- def自身の`rescue`節の例外リストまたは参照式内の定数書き込み（`def m; foo; rescue E, X = 1; end`）。
+
+最初の2つのグループは括弧で回避できます（`x = foo("a") or raise "b"`、`x = (not a)`）。3つ目は書き込みを節の外へ移動する必要があります。
+
+prism 2.xでは、デフォルトパーサーがこれを拒否するため、以下は見逃されるエラーになります: エスケープされていない`]`で始まる正規表現の文字クラス（`/[]]/`、`/[]a]/`）。
 
 ## `Dynamic[T]`の表示規則
 

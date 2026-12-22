@@ -3,9 +3,9 @@ title: "プラグイン側キャッシュプロデューサー（スライス6�
 description: "rigortype/rigor docs/internal-spec/plugin-cache-producers.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/internal-spec/plugin-cache-producers.md"
 sourcePath: "docs/internal-spec/plugin-cache-producers.md"
-sourceSha: "09b782a4a9415977858fffd5661eea23046384b4b9cd787db320041d0b20405e"
-sourceCommit: "2d66acadc4b2f6a7bd12f4b731d28b396c355af8"
-sourceDate: "2026-10-18T22:05:44+09:00"
+sourceSha: "c269cffa7155b9c436ac753aae01cca5e976b2cf2459d43bd00fc584507d62d8"
+sourceCommit: "ff2a2a12a21d9ff5e9f1c319ef8d217582cd5c82"
+sourceDate: "2026-12-22T14:09:27+09:00"
 translationStatus: "translated"
 sidebar:
   order: 3050
@@ -68,7 +68,7 @@ ADR-60 WD3で`Plugin::Base#glob_descriptor(roots, *patterns)`は**プライベ�
 
 `Plugin::Base#cache_for`はエントリーを安定した識別子入力でキーし、読み込み依存関係を別々に記録します：
 
-- **キーディスクリプタ**——プラグインの**`PluginEntry`テンプレート**`(id, version, config_hash)`（`config_hash`は正規化されたプラグインconfig——キーソート済み・再帰的なSymbol→String変換——のSHA-256であるため、`config:`が異なる2つのインスタンスは異なるスライスに置かれます）に、オプションの`descriptor:`識別子の追加分を合成し、さらにユーザーの**`params:`**ハッシュ（`Descriptor#cache_key_for`を通じて混合される）を加えたもの。
+- **キーディスクリプタ**——プラグインの**`PluginEntry`テンプレート**`(id, version, config_hash)`（`config_hash`は正規化されたプラグインconfig——キーソート済み・再帰的なSymbol→String変換——のSHA-256であるため、`config:`が異なる2つのインスタンスは異なるスライスに置かれます）に、`engine-source`行（[`cache.md`](../cache/)参照）、プラグイン自身のパースが読み取るPrismバージョンと`target_ruby`に対する`project-parse`行（[#4123](https://github.com/rigortype/rigor/issues/4123)）、オプションの`descriptor:`識別子の追加分を合成し、さらにユーザーの**`params:`**ハッシュ（`Descriptor#cache_key_for`を通じて混合される）を加えたもの。
 - **依存ディスクリプタ**（ブロック実行後に記録され、次回実行時に`Descriptor#fresh?`を介した再ダイジェストで再検証される）——`IoBoundary`の計算後の`FileEntry` / `ConfigEntry` / `GlobEntry`行に、評価された`watch:`の`GlobEntry`行を加えたもの。境界はその実行でプラグインインスタンスがこれまでに観測したすべてを保持するため、計算されたか提供されたかに関係なく、先に問い合わせられた任意のプロデューサーの行が含まれます（上記の#1558）。ADR-60 WD3はこの過剰近似を受け入れています: 不必要な再計算を招く可能性はあっても、陳腐化したヒットを生むことは決してありません。
 
 プラグイン作成者はディスクリプタを手動で構築しません：ブロック内の読み込みは自動的にキャプチャされ、`watch:`がグロブカバレッジを宣言します。

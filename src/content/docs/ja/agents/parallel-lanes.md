@@ -3,9 +3,9 @@ title: "並列レーン"
 description: "rigortype/rigor docs/agents/parallel-lanes.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/agents/parallel-lanes.md"
 sourcePath: "docs/agents/parallel-lanes.md"
-sourceSha: "235a8c31289cc6db68922cc041b7cbac3ebf79824214ec42e6ebe93a2c5e7038"
-sourceCommit: "6b7e150f81a6c5522247d3e508691f04cc042122"
-sourceDate: "2026-12-10T18:03:41+09:00"
+sourceSha: "47b987b9f112fdd636d24fa3cedea5ecf1601a7832c1316e6a1713afdbd7954f"
+sourceCommit: "ff2a2a12a21d9ff5e9f1c319ef8d217582cd5c82"
+sourceDate: "2026-12-22T10:56:31+09:00"
 translationStatus: "translated"
 sidebar:
   order: 9050
@@ -91,11 +91,11 @@ Claude Codeの`Workflow`の再開（resume）は、完了した`agent()`呼び�
 
 **レビュー階層**（メンテナーの裁定、2026-12-11: 最強モデルはすべてのマージのゲートではない）。このセクションが境界を定義する唯一の場所であり、他のファイルはここを参照します。レビュアーのモデルはステップ4のレーンルーティングと同じ基準に従います:
 
-- **Strong階層**: ハーネスが提供する最も強力なモデルの高エフォート（Claude CodeではClaude Opus 5.5またはFable 5.2、Muse Codeでは`muse-wonder-1.0`）。対象:
+- **Strong階層**: ハーネスが提供する最も強力なモデルの高エフォート（Claude Codeでは現在のClaude OpusまたはClaude Fable、Muse Codeでは`muse-wonder-1.0`）。対象:
   - Rubyセマンティクス、キャッシュまたはインクリメンタル実行の健全性、あるいはステップ4で最強モデルに割り当てられる変更を含むPR。
   - レビュアー契約、ゲート、または誤読によってエージェントが取り消せない操作やゲートをスキップする操作に導かれるエージェント向けガイダンスを編集するPR。*ゲート*とは、変更の着地やリリースの出荷可否を決定するスクリプト、ワークフロー、またはspec（`bin/land-pr`、`bin/ci-required`、`agents/pi-harness/scripts/land-when-green.sh`、`.github/workflows/`、ゲートspec、および`make verify-quick`と`make verify-changed`の背後にあるspec選択）を指します。*そのようなガイダンス*とは、着地、マージ、クレーム、リリース、または本セクションを含むこれらの階層を規定する、contribution-flow.mdステップ1のセルフチェック対象（`AGENTS.md`、`CLAUDE.md`、`docs/agents/`、ADR、スキル、`.takt/`および`.github/workflows/`ワークフロー、ゲートが実行するスクリプト）にあるすべてを指します。
   - 4レポート時点での新鮮な収束レビュー。
-- **Standard階層**: 高エフォートの有能な中位モデル（Claude CodeではSonnet 5.5、Muse Codeでは`muse-spark-1.3`）。上記に一切触れないドキュメント、スキル、スクリプトの変更を含むその他すべてのPRが対象です。レビューの形式は一切簡略化されず（同じスキル、指示書、最低限の制約、固定形式レポート）、決してスキップされません。
+- **Standard階層**: 高エフォートの有能な中位モデル（Claude Codeでは現在のClaude Sonnet、Muse Codeでは`muse-spark-1.3`）。上記に一切触れないドキュメント、スキル、スクリプトの変更を含むその他すべてのPRが対象です。レビューの形式は一切簡略化されず（同じスキル、指示書、最低限の制約、固定形式レポート）、決してスキップされません。
 
 PRがどちらの階層に属するか迷う場合はStrong階層を選びます。レーン開始前または実行中の難題に関する相談（consult）もStrong階層に属しますが、これはレビューではありません。Muse Codeでは、`bin/muse-lane --review <pr>`はすべての変更パスが`docs/manual/`、`docs/handbook/`、`docs/notes/`、`changelog.d/`、`docs/types.md`、ルート`README*.md`、または`editors/`配下のMarkdown（エージェント向けガイダンスファイルを除く）にある場合にのみ自動でStandard階層を選び、それ以外はStrong階層を選びます。コーディネーターが異なる判断をする場合は`--tier standard`または`--tier strong`を指定します。`bin/muse-lane --consult <question-file>`はワークスペースへの書き込みとシェルを無効にして`muse-wonder-1.0`に質問を投げます。
 

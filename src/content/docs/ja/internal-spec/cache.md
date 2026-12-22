@@ -3,9 +3,9 @@ title: "キャッシュレイヤー — `Rigor::Cache`"
 description: "rigortype/rigor docs/internal-spec/cache.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/internal-spec/cache.md"
 sourcePath: "docs/internal-spec/cache.md"
-sourceSha: "1308d43d7960f6d349b2a500d60b213247c8466d29a36a196a51e5b63cbeff90"
-sourceCommit: "0744d47e7e68ce87462faa1d56957d126ceb3c19"
-sourceDate: "2026-12-13T03:49:37+09:00"
+sourceSha: "73ac8199fd0ffd1fab958aba192786cfc5821ddc43826b166be6347dbb9a2c81"
+sourceCommit: "ff2a2a12a21d9ff5e9f1c319ef8d217582cd5c82"
+sourceDate: "2026-12-22T14:09:27+09:00"
 translationStatus: "translated"
 sidebar:
   order: 3050
@@ -134,6 +134,8 @@ GlobEntry       :: { root: String, pattern: String, value: String, mode: :stat|:
 これらのうち`Descriptor`でキー付けされる各スロット（アイデンティティを文字列部分として付加するフィンガープリントを持つ`IncrementalSnapshot`を除くすべて）は、`EngineSource.key_config_entries`からの行 —— アイデンティティのSHA-256を`value_hash`とする`engine-source`の`ConfigEntry`、またはバージョン固定ツリーの場合は行なし —— を受け取るため、各スロットがそれをどのように運ぶかにおいて乖離することはありません。
 
 **別の計算に供給されるスロットにもそれが必要な理由（[#1009](https://github.com/rigortype/rigor/issues/1009)）**。それが強制する再解析が、エンジンが計算した*他の*キャッシュ値を読み取るとき、実行結果のキーを動かすだけでは不十分です。#1009以前は、`plugin.source_rbs_synthesizer`スロットはソースファイルのダイジェストとプラグインの`PluginEntry`（ID、マニフェストバージョン、設定ハッシュ）でキー付けされ、プラグインプロデューサーのキーは`PluginEntry`単独でキー付けされていました。バンドルされたプラグインのシンセサイザーを編集するチェックアウトはそのマニフェストバージョンを維持するため、そのような編集の後は実行結果キーが動き、実行は再解析されました —— しかしシンセサイザースロットは前回のビルドのRBS文字列を提供してしまいました。環境キーの`rbs.virtual_rbs`行（後述の`RbsDescriptor`参照）は渡された文字列をハッシュ化するため、古い文字列が`rbs.environment`もウォームに保ち、新しいビルドのルールが古いビルドのシグネチャを読み取ってしまいました: どちらのビルドもコールドと報告しないウォームな結果です。シンセサイザー出力を変更しない`lib/`のみの編集ではこれが現れなかったため、実行結果キー独自のカバー範囲で十分に見えていました。シンセサイザーキーに行を含めることで、エンジンの編集はアノテーションされたすべてのファイルを再シンセサイズします;出力が変わらないときは`rbs.virtual_rbs`行も変わらないため、`rbs.environment`は依然としてヒットします。
+
+同じ理由でパーサーもこれら2つのキーに属します（[#4123](https://github.com/rigortype/rigor/issues/4123)）。シンセサイザーとプロデューサーは設定された`target_ruby`に対してロードされたPrismでプロジェクトソースをパースしますが、どちらの値も入力ファイルでも`PluginEntry`の一部でもありません。したがって`PluginKeyEntries.config_entries`は、バージョン固定ツリー上でも`engine-source`行の横に`Source::ProjectParse.cache_identity`（`<Prism::VERSION>:<target_ruby>`）のSHA-256である`project-parse` `ConfigEntry`を追加します。`rigor unused`スキャンキャッシュも`Rigor::VERSION`とともに両方をヘッダーに記します。
 
 **`rbs.*`プロデューサーにおける同様の形状（[#1014](https://github.com/rigortype/rigor/issues/1014)）**。5つすべての`rbs.*`プロデューサーは、`RbsDescriptor.build`が構成する1つのディスクリプタ上で`RbsCacheProducer#fetch`を経由してキー付けされます。このディスクリプタはRBS入力（`rbs` gemバージョン、すべてのシグネチャファイルのダイジェスト、ライブラリリスト、合成された仮想RBS、遅延パスパーティション）を運んでいましたが、エンジンに関するものは何も運んでいませんでした。それらが保持するのはそれらの入力ではなく、Rigor自身のコードがそれらから作成したものであるため、キーが静止している間にエンジンの編集が値を動かしてしまっていました。フィクスチャプロジェクトにおいて、`analysis.run-diagnostics`キーが正しく*ミス*していた実行において、ビルド境界をまたいで古い値を提供していた2つが再現されました: `Inference::RbsTypeTranslator.translate`への編集は`rbs.constant_type_table: 1 hit`を残し、同じツリーがコールドで報告する真陽性を落とし、祖先走査への編集は`rbs.class_ancestor_table: 1 hit`を残し、同じツリーがコールドで報告しない`flow.unreachable-clause`偽陽性を提供してしまいました。この行は現在、`RbsDescriptor.build`内に ── 5つすべてに対して一度だけ ── 配置され、意図的に`RbsDescriptor.config_entries`には配置**されません**: その半分は実行キャッシュキーが`.build_run`を通じて読み取るものであり、`RunCacheKey`は同一の行を自身で提供するため、そこに置くと実行キー内で重複し、ローダーなしで`config_entries`をビルドするブートスリミングプローブによって再構築可能でなければならなくなるからです。
 
@@ -644,6 +646,8 @@ end
 
 この保持の導入前に書き込まれたブロブも引き続きロードされます ── Marshalはivarダンプと`marshal_dump`ペイロードを異なってエンコードし、後者のみが`marshal_load`に到達するためです ── したがって古いブロブが移動した位置を無期限に報告し続けるのを防ぐのは`Store::FORMAT_VERSION`です —— LRUサイズ上限（ADR-54 WD3）は鮮度ではなくサイズで退避を行うため、上限未満のブロブは自律的に期限切れになることはありません。
 
+**コメントはそのテキストを運ばなければなりません（MUST）**。`RBS::AST::Comment`は自前の`marshal_dump` / `marshal_load`（issue #4118）を定義し、`[string, location]`を運んで両方のivarを復元します。rbs 4.2までコメントはそのテキストを`@string`に格納していたため、単純なivarダンプでそれが保持されていました; rbs 4.3は`@string = nil`を格納して要求時にロケーションのバッファコンテンツから`#string`を切り出すため、キャッシュされたロケーションのバッファにはコンテンツがなく、ウォーム環境内のすべてのコメントが`""`として読まれてしまいました。言語サーバーのホバーやシグネチャヘルプのドキュメントはそれらのコメントを読むため、この運び出しがなければウォームキャッシュを持つどのプロジェクトでもそれらが消えてしまっていました。ダンプは`#string`を呼び出し、これによりrbs 4.3ではテキストが実体化され、それ以前のラインでは格納されたivarが読まれます。コメントはrbs 4.3がロケーションから新たに導出する唯一のASTフィールドです。変更前のブロブもすべてのコメントが空のまま引き続きロードされるため、`Store::FORMAT_VERSION`は5へ引き上げられます。
+
 このパッチは`lib/rigor/cache/rbs_environment_marshal_patch.rb`にあり、プロデューサーによってrequireされます。プロデューサーが最初に参照されたときに1プロセスにつき一度だけロードされます。
 
 ### 翻訳後キャッシュとの合成
@@ -657,7 +661,8 @@ end
 ```ruby
 Rigor::Cache::RbsDescriptor.build(loader)
 # => Descriptor with:
-#    gems    = [{ name: "rbs", requirement: ">= 0", locked: ::RBS::VERSION }]
+#    gems    = [{ name: "rbs",   requirement: ">= 0", locked: ::RBS::VERSION },
+#               { name: "prism", requirement: ">= 0", locked: <activated prism version> }]
 #    files   = [...]   # :digest entries for every .rbs under signature_paths
 #                      # + the vendored gem sigs + the core overlay
 #    configs = [{ key: "rbs.libraries",   value_hash: SHA256(sorted-libraries) },
@@ -671,11 +676,11 @@ Rigor::Cache::RbsDescriptor.build(loader)
 
 選択された`core_root:`（[#2517](https://github.com/rigortype/rigor/issues/2517)）は二重にキー付けされ、デフォルトコアでは両方の半分が不在になります（デフォルトコアのアイデンティティは`rbs`のgem行です）。その`.rbs`ファイルが`files`の先頭に置かれ（かつそのルートが`globs`の先頭に置かれる）、インプレース編集、新しいファイル、削除されたファイルのすべてがキーを動かします;また環境専用の`rbs.core_root`行は選択されたディレクトリをハッシュ化するため、バイト単位で同一のファイルを持つ2つのルート間で切り替えたときも再キー付けされます。実行結果キーは自身の行を必要としません: `core_root`を運ぶ`Configuration#to_h`をダイジェストし、その依存関係ディスクリプタが同じファイル行を検証するためです。
 
-ビルダーを共有することにより、シグネチャの変更またはrbs gemのバンプで、すべてのRBS由来のキャッシュ済みプロデューサーが同時に無効化されます。
+ビルダーを共有することにより、シグネチャの変更またはrbs gemのバンプで、すべてのRBS由来のキャッシュ済みプロデューサーが同時に無効化されます。同様に`prism`行は`prism`のバンプに対して同じことを行います: このgemはすべてのファイルをパースし、`prism`ライブラリのRBSを出荷し、どのベンダードサプルメントをロードするか（`RbsLoader::PRISM_LINE_VENDORED_DIRS`）を決定します。これは有効化されたgem specから読み取られるため、ブートスリミングプローブはパーサーをロードせずにそれを構築します。
 
 ### `RbsDescriptor.build_run(loader) -> RunDescriptor`
 
-ADR-45のrun-diagnostics記録・検証キャッシュの背後にあるlazy-`files`バリアントです。`RunDescriptor`は`Descriptor`では**ありません** —— 合成もハッシュ化も`==`もされず、その4つのリーダー（`gems`、`configs`、`files`、`globs`）のみが参照されます —— したがって健全性を損なうことなく`files`を遅延させることができます。`gems`と`configs`は先行して提供され、`.build`の共有の半分 ── `RbsDescriptor.config_entries`（環境専用行および`engine-source`行を除いたもの。後者は`RunCacheKey`が自身のために提供します） ── とバイト単位で同一です（実行キャッシュキーは変更されません）; `files`は初回アクセス時に計算されてメモ化されるため、ウォームなHITでは巨大なベンダードRBSツリーをまったくダイジェストしません。読み取られるとき —— MISS時のみ、実行の依存関係ディスクリプタによって —— は、検証済みディスクリプタがマシンローカルなstatデータを保持できるため、`:digest`ではなく`:stat`比較器を使用します（`.build`のキャッシュKEYの`files`は`:digest`のままです）。`RbsDescriptor.rbs_gem_entry`がpublicであるのも同じ理由です: ADR-87 WD4のプローブがローダーを保持せずに同一の`gems` + `rbs.libraries`キースロットを再構築するためです。両側は`rbs_collection.lock.yaml`のstdlibエントリーを含むライブラリリストを`Environment::BaseLibraries.resolve`から取得します（[#2946](https://github.com/rigortype/rigor/issues/2946)）。
+ADR-45のrun-diagnostics記録・検証キャッシュの背後にあるlazy-`files`バリアントです。`RunDescriptor`は`Descriptor`では**ありません** —— 合成もハッシュ化も`==`もされず、その4つのリーダー（`gems`、`configs`、`files`、`globs`）のみが参照されます —— したがって健全性を損なうことなく`files`を遅延させることができます。`gems`と`configs`は先行して提供され、`.build`の共有の半分 ── `RbsDescriptor.config_entries`（環境専用行および`engine-source`行を除いたもの。後者は`RunCacheKey`が自身のために提供します） ── とバイト単位で同一です（実行キャッシュキーは変更されません）; `files`は初回アクセス時に計算されてメモ化されるため、ウォームなHITでは巨大なベンダードRBSツリーをまったくダイジェストしません。読み取られるとき —— MISS時のみ、実行の依存関係ディスクリプタによって —— は、検証済みディスクリプタがマシンローカルなstatデータを保持できるため、`:digest`ではなく`:stat`比較器を使用します（`.build`のキャッシュKEYの`files`は`:digest`のままです）。`RbsDescriptor.engine_gem_entries`（`rbs`および`prism`行）がpublicであるのも同じ理由です: ADR-87 WD4のプローブがローダーを保持せずに同一の`gems` + `rbs.libraries`キースロットを再構築するためです。両側は`rbs_collection.lock.yaml`のstdlibエントリーを含むライブラリリストを`Environment::BaseLibraries.resolve`から取得します（[#2946](https://github.com/rigortype/rigor/issues/2946)）。
 
 `globs`（[#979](https://github.com/rigortype/rigor/issues/979)）はディレクトリLISTING側であり、`**/*.rbs`に対するシグネチャルートごとに1つの`GlobEntry`です（`RbsDescriptor.glob_entries`）。`files`は「読み取ったシグネチャファイルが変更されたか」にのみ回答し、これは実行がそれらを読み取っている間に存在していたファイルについての問いです —— したがって実行後に書き込まれた`sig/roles.rbs`はいずれの行にも存在せず、`analysis.run-diagnostics`の依存関係ディスクリプタは最新として検証され、ウォーム実行はそれがなしで計算された診断をリプレイしてしまいました（満たされない`conforms-to`は、それが指定するインターフェースが宣言された後も`unresolved`を報告し続けました）。glob行は次の実行で再globしてその出現を検知します。プラグインが一覧表示したディレクトリに対する`IoBoundary#list_directory`行とまったく同様です。これはファイルごとではなくシグネチャROOTごとに一度記録されます: 検証はツリーのサイズに関係なくルートごとに単一の`Dir.glob`です。
 

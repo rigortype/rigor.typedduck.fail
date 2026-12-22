@@ -3,9 +3,9 @@ title: "このリポジトリでスキルを執筆する"
 description: "rigortype/rigor docs/agents/skill-authoring.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/agents/skill-authoring.md"
 sourcePath: "docs/agents/skill-authoring.md"
-sourceSha: "2cc8a5cc2feb5415767db3e2c0c54e5290779f8190c90d1a8df4b50aa45837fa"
-sourceCommit: "2d66acadc4b2f6a7bd12f4b731d28b396c355af8"
-sourceDate: "2026-11-13T23:46:57+09:00"
+sourceSha: "7ba20e3603a46a0d4702db5e0ed6cb21e9816d340d1265fdb5f0d0b13671b8a6"
+sourceCommit: "ff2a2a12a21d9ff5e9f1c319ef8d217582cd5c82"
+sourceDate: "2026-12-22T15:13:53+09:00"
 translationStatus: "translated"
 sidebar:
   order: 9050
@@ -26,26 +26,33 @@ sidebar:
 
 ## `waza`レビュー
 
-スキルに対する変更は、[`contribution-flow.md`](../contribution-flow/) §「プルリクエストのマージ」にある敵対的レビュー（adversarial review）に加えて、`waza`レビューを経た後にのみ出荷されます。エージェントレビュアーはリポジトリに対して変更を読み込み、`waza`はエージェントが従うルーティングおよび指示サーフェスとしてスキルを読み込みます。したがってスキルに対するいかなる変更もPRが必要です。ローカルでの`waza check`を経た後、タイポ級の修正（スペルミス、壊れたリンク先）のみが`master`に直接進むことができます。スキルの削除には`waza`の実行は不要です。
+スキルに対する変更は、[`contribution-flow.md`](../contribution-flow/) §「プルリクエストのマージ」にある敵対的レビュー（adversarial review）に加えて、`waza`レビューを経た後にのみ出荷されます。エージェントレビュアーはリポジトリに対して変更を読み込み、`waza`レビューはエージェントが従うルーティングおよび指示サーフェスとしてスキルを読み込みます。これは2つのパートで構成されます: 機械的であり常に実行される`waza check`と、`waza quality`またはClaudeサブエージェントが下す**品質判定（quality judgment）**です（§「judge」）。したがってスキルに対するいかなる変更もPRが必要です。ローカルでの`waza check`を経た後、タイポ級の修正（スペルミス、壊れたリンク先）のみが`master`に直接進むことができます。スキルの削除には`waza`の実行は不要です。
 
 どちらのスキルツリーであっても、何が変更されたかに応じて実行するコマンドが異なります:
 
 | 変更内容 | 実行するコマンド |
 | --- | --- |
-| `SKILL.md` | `waza check <skill-path>`および`waza quality <skill-path> --model <judge>` |
-| `references/`、`scripts/`、または`evals/`のみ | `waza check <skill-path>`。`waza quality`は`SKILL.md`のみを読み込むため、PRが触れていないテキストを採点してしまいます;敵対的レビューが内容を担います。 |
+| `SKILL.md` | `waza check <skill-path>`および品質判定 |
+| `references/`、`scripts/`、または`evals/`のみ | `waza check <skill-path>`。品質判定は`SKILL.md`のみを読み込むため、PRが触れていないテキストを採点してしまいます;敵対的レビューが内容を担います。 |
 
-多くのスキルにまたがる機械的なスイープでは、各スキルで`waza check`を実行し、PRコメントで指定された代表的な1つのスキルで`waza quality`を実行します。スイープが機械的であると言えるのは、`description:`や指示の文言（パス、リンク、フォーマット）を変更しない場合のみです。説明や指示を書き直すスイープでは、変更されたすべての`SKILL.md`で`waza quality`を実行します。
+多くのスキルにまたがる機械的なスイープでは、各スキルで`waza check`を実行し、PRコメントで指定された代表的な1つのスキルで品質判定を実行します。スイープが機械的であると言えるのは、`description:`や指示の文言（パス、リンク、フォーマット）を変更しない場合のみです。説明や指示を書き直すスイープでは、変更されたすべての`SKILL.md`で品質判定を実行します。
 
-`waza quality`にはGitHub Copilotのログインと、Flakeのwaza 0.38.7以降が必要です; waza 0.31.0はすべてのjudgeに対して`parsing judge response: no JSON found`を返します。`waza models`がリストする応答可能な最も強力なjudgeを選択してください。指定したjudgeがCopilot側で失敗する場合（`--debug`の下で`model.call_failure`）、`--model auto`にフォールバックし、どのjudgeが実行されたかを記録してください。judgeは非決定論的であり、同じテキストに対して実行ごとに異なる採点を行うため、数値ではなくフィードバックを読んでください。
+### judge
+
+どちらのjudgeも規則を満たしており、一方を使う前に他方が失敗している必要はありません。どちらも明快さ、完全性、トリガーの精度、スコープのカバレッジ、およびアンチパターンを1〜5で採点し、具体的なフィードバックを返します。judgeは非決定論的であり、同じテキストに対して実行ごとに異なる採点を行い、また2つのjudgeのスコアは比較可能ではないため、数値ではなくフィードバックを読んでください。
+
+- **Claudeサブエージェント**（現行のOpusまたはFable上）。これはフレッシュな状態であり、変更を書いたりレビューしたりしておらず、それを行ったエージェントのコンテキストを継承しません。diffやPRなしで、エージェントが出会うのと同じように各`SKILL.md`を単独で読み込みます。そのブリーフでは5つの観点を挙げ、公開プロファイルは適用されないこと（下記のトリアージ規則）を伝え、実際の欠陥（誤解を招く箇所の行とシナリオをそれぞれ示すこと）を単なる好みから切り分けるよう求めます。修正ラウンド後に同じjudgeが再採点しても構いません。
+- **`waza quality <skill-path> --model <judge>`**。残余クォータのあるGitHub CopilotログインとFlakeのwaza 0.38.7以降が必要です。`waza models`がリストする応答可能な最も強力なjudgeを選択し、`--model auto`にフォールバックしてください。すべてのjudgeで`parsing judge response: no JSON found`が返る場合、`waza`が古すぎる（0.31.0）かCopilot側の失敗を意味します;`--debug`の下で`model.call_failure`が出ると後者であり、`~/.copilot/logs/`配下の最新ログにその原因が記されています。
+
+### トリアージ
 
 出力を敵対的レビューの所見とともにトリアージします:
 
 - `waza check`の2つのセクションのみが拘束力を持ちます: 「Spec Compliance」と「Links」です。そこでの失敗は欠陥です;修正してください。Compliance Score、Token Budget、Advisory Checksの下の❌行、および総合判定は公開プロファイルのアドバイザリーであり、次のルールに従います。ネットワーク不足のために失敗するリンクチェックは「`waza`を実行できない」ことであり、欠陥ではありません。`.claude/skills/`における`link escapes skill directory`も同様です。リポジトリ内を指し示すことこそがこれらのスキルの目的であり、15個のうち9個がそれを行っています。そのようなリンクに対して`waza`がLinksの下で報告するのは、スキルのディレクトリから出ているということだけであり、そこで止まってターゲットを解決しないため、名前が変更されたADRも健全なリンクとまったく同じに見えます。代わりに`spec/docs/link_integrity_spec.rb`がそれらを解決し（`.claude/skills/`、`skills/`、および同じ理由でこのリポジトリ内を指すため同じ免除を持つ3つの内部ツリー`agents/pi-harness/`、`.pi/`、`.takt/`が対象）、`make docs-check`がそれを実行します。スキルディレクトリ内に留まるリンクは`waza`がチェックする対象であり、そこでのターゲット欠如は欠陥です。`skills/`では、このファイルの冒頭で述べた理由により、`waza`がフラグを立てるかどうかにかかわらず、`SKILL.md`やその`references/`からリポジトリ内へリンクしてはなりません。
-- `waza quality`の出力はアドバイザリーであり、それ単体で深刻（severe）になることは決してありません。agentskills.ioの公開プロファイルとは無関係に実際の欠陥を特定している場合にのみ項目を採用してください; Rigorの包括的なワークフローは、そのトークン予算やラベルのために再形成する必要はありません。また`references/`に保持された詳細に対する完全性スコアの低さは、このガイドが求める漸進的開示（progressive disclosure）そのものです。敵対的レビュアーは項目を深刻へ昇格させることができます。恒久的なキャリブレーションについては[ADR-81](../../adr/81-skill-set-optimization/)を参照してください。
-- 修正ラウンド後の`waza`の再実行はそのラウンドの差分レビューの一部であり、独立したラウンドではなく、それ自体でラウンドを開始することは決してありません。
+- judgeの出力はアドバイザリーであり、それ単体で深刻（severe）になることは決してありません。agentskills.ioの公開プロファイルとは無関係に実際の欠陥を特定している場合にのみ項目を採用してください; Rigorの包括的なワークフローは、そのトークン予算やラベルのために再形成する必要はありません。また`references/`に保持された詳細に対する完全性スコアの低さは、このガイドが求める漸進的開示（progressive disclosure）そのものです。敵対的レビュアーは項目を深刻へ昇格させることができます。恒久的なキャリブレーションについては[ADR-81](../../adr/81-skill-set-optimization/)を参照してください。
+- 修正ラウンド後の`waza check`またはjudgeの再実行はそのラウンドの差分レビューの一部であり、独立したラウンドではなく、それ自体でラウンドを開始することは決してありません。
 
-採点されたコミット、judge、スコア、および採用または却下した内容を、理由とともにPRコメントとして投稿してください。`waza`が実行できない場合（未インストール、古すぎる、Copilotログインなし、すべてのjudgeが失敗）は、PRにその旨を記載してDraftのまま残してください。`waza`が実行できるセッションでは、レビューを実行してコメントを投稿することでこれを解消します;レビューを決して黙ってスキップしてはなりません。
+採点されたコミット、judgeとそのモデル、スコア、および採用または却下した内容を、理由とともにPRコメントとして投稿してください。`waza check`が実行できない場合、またはどちらのjudgeも実行できない場合は、PRにその旨を記載してDraftのまま残してください。それらが実行できるセッションでは、レビューを実行してコメントを投稿することでこれを解消します;レビューを決して黙ってスキップしてはなりません。
 
 `waza dev --auto`は決して実行しないでください: 往々にして誤りとなるボイラープレートを注入します。手書きの`name:`と`description:`のペアが拘束力を持つサーフェスです。
 

@@ -3,9 +3,9 @@ title: "ADR-81 — スキルセット最適化: スキルごとの鮮度 + `waza
 description: "rigortype/rigor docs/adr/81-skill-set-optimization.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/adr/81-skill-set-optimization.md"
 sourcePath: "docs/adr/81-skill-set-optimization.md"
-sourceSha: "8bf60d58fe7659f8df723299ed85e36d6c33be759a51381a6872ef1d4755bcd4"
-sourceCommit: "56b1b2e9fc99c4ddb90fb741f2885c63bbf5a5b4"
-sourceDate: "2026-11-13T22:45:41+09:00"
+sourceSha: "5c7a92574713e71602b667a41021b6b947f3a0fa91cf2f712c25c9f68f772ef6"
+sourceCommit: "ff2a2a12a21d9ff5e9f1c319ef8d217582cd5c82"
+sourceDate: "2026-12-22T15:08:32+09:00"
 translationStatus: "translated"
 sidebar:
   order: 4081
@@ -22,6 +22,8 @@ sidebar:
 **改訂（2026-09-16）—— 簡潔なルーティングdescription**。OpenAIのGPT-6 Astraガイダンスに促されたレビューにより、バンドルされた貢献者向けおよびユーザー向けの全30個のスキルdescriptionが監査された。各descriptionは、所有するアクション、具体的なトリガー、および自明でないルーティング境界のみを述べるようになった;実装の詳細と具体例のリストは本体またはreferencesに残される。これは、WD4が拒否する一律の60語以下ルールを導入することなく、現行のセット全体にWD4のスキルごとの判断を適用するものである。
 
 **改訂（2026-09-28）—— 出荷ゲートとしての`waza`レビュー**。スキルの変更は、敵対的エージェントレビューと並んで`waza`レビューを経て初めて出荷されるようになった（[`docs/agents/skill-authoring.md`](../../agents/skill-authoring/) §「`waza`レビュー」）。WD3のフィルタはLLMジャッジにも拡張される: `waza check`の「仕様準拠（Spec Compliance）」および「リンク（Links）」セクションのみが欠陥として拘束力を持つ（そのトークン予算と複雑さの行はWD3に従って却下されたままである）；`waza quality`の助言は公開プロファイルから独立している場合にのみ採用され、単独で重大（severe）となることはなく、`references/`に保持される詳細に対する低い網羅性スコアは本ADRが推奨する漸進的開示（progressive disclosure）であり、欠陥ではない。`rigor-project-init`のstrictモード推奨の修正時（#1539）にメンテナーの要請により採用された。
+
+> **2026-12-22再検討 —— ジャッジはCopilotに縛られない**。`waza quality`はGitHub Copilot経由でしかジャッジに到達しないため、2026-09-28のルールのもとではクォータ枯渇により、助言的（advisory）な出力のためにスキルPRがDraftのまま留め置かれてしまう。品質判定は`waza quality`または同じ5つの軸を採点する新鮮なClaudeサブエージェントのいずれか、セッションが好む方から得られるようになった;#4121で最初はCopilotの失敗が確認された後にのみサブエージェントを許可し、同日中にメンテナーがそれを拡大した。`waza check`は引き続き実行しなければならない。ルールは[`docs/agents/skill-authoring.md`](../../agents/skill-authoring/) §「`waza`レビュー」にある。
 
 > **2026-11-13再検討 —— Linksの半分は以下の改訂によって限定される**。`waza check`のLinksセクションは、スキル自身のディレクトリから出るリンクには拘束力を持たない。
 

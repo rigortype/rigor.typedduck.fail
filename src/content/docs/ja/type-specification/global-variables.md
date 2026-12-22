@@ -3,9 +3,9 @@ title: "グローバル変数"
 description: "rigortype/rigor docs/type-specification/global-variables.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/type-specification/global-variables.md"
 sourcePath: "docs/type-specification/global-variables.md"
-sourceSha: "ce73a4de6f7ca0dc2727dfbe45ef95aa9581b587eb7675e7d6a0d6bf419bac29"
-sourceCommit: "2d66acadc4b2f6a7bd12f4b731d28b396c355af8"
-sourceDate: "2026-10-26T11:05:48+09:00"
+sourceSha: "20bc4a8620a584a4dc027c614420705b860334a80ebf49af69e37f99e25cb482"
+sourceCommit: "ff2a2a12a21d9ff5e9f1c319ef8d217582cd5c82"
+sourceDate: "2026-12-22T02:14:39+09:00"
 translationStatus: "translated"
 sidebar:
   order: 2050
@@ -107,7 +107,7 @@ Rubyは特殊変数を4種類の場所のいずれかに保持し、その場所
 
 | 変数 | Rubyが保持する場所 | バインド条件 | 忘却条件 | 他の本体 | 非バインド読み取り |
 | --- | --- | --- | --- | --- | --- |
-| `$~`およびマッチグローバル変数`$&`、`` $` ``、`$'`、`$+`、`$1`、`$2`、… | メソッドフレーム: マッチを実行するメソッド、クラス、モジュール、またはファイル本体の特殊変数スロット（[#1358](https://github.com/rigortype/rigor/issues/1358)）。 | `=~`述語のエッジ、レシーバーが許容する場所で入れ替えられた`!~`述語のエッジ、および条件の中に正規表現リテラルを持つ対象のある`case`の`when`節本体（[Regexpマッチ述語ナローイング](../control-flow-analysis/#regexpマッチ述語ナローイング)）、ならびに`$~`への書き込み。名前付きキャプチャを持つ`=~`はいずれもバインドしません（[#1482](https://github.com/rigortype/rigor/issues/1482)）。 | 同セクションに基づく、スロットを再バインドする可能性のあるコード。`$10`以降のグループはまだ忘却されません（[#1384](https://github.com/rigortype/rigor/issues/1384)）。 | 以下を参照。 | `$~`: `Dynamic[top]`。その他: `String?`。 |
+| `$~`およびマッチグローバル変数`$&`、`` $` ``、`$'`、`$+`、`$1`、`$2`、… | メソッドフレーム: マッチを実行するメソッド、クラス、モジュール、またはファイル本体の特殊変数スロット（[#1358](https://github.com/rigortype/rigor/issues/1358)）。 | `=~`述語のエッジ、レシーバーが許容する場所で入れ替えられた`!~`述語のエッジ、および条件の中に正規表現リテラルを持つ対象のある`case`の`when`節本体（[Regexpマッチ述語ナローイング](../control-flow-analysis/#regexpマッチ述語ナローイング)）、ならびに`$~`への書き込み。名前付きキャプチャを持つ`=~`は、通常の`=~`と同様にそれらをバインドします（[#1482](https://github.com/rigortype/rigor/issues/1482)）。 | 同セクションに基づく、スロットを再バインドする可能性のあるコード。`$10`以降のグループはまだ忘却されません（[#1384](https://github.com/rigortype/rigor/issues/1384)）。 | 以下を参照。 | `$~`: `Dynamic[top]`。その他: `String?`。 |
 | `$_` | メソッドフレーム、`$~`の隣（[#1359](https://github.com/rigortype/rigor/issues/1359)）。 | 暗黙的selfの`gets`（[#1415](https://github.com/rigortype/rigor/issues/1415)）を含むリーダー条件のエッジ（まだ暗黙的selfの`readline`は含まれません、[#1458](https://github.com/rigortype/rigor/issues/1458)）（[最終行（`$_`）のナローイング](../control-flow-analysis/#最終行_のナローイング)）、および書き込み。 | 同セクションに基づく、スロットを設定する可能性のあるコード。別々にバインドする2つのアームは、非バインドの状態で合流します。 | 以下を参照。`ensure`節はバインドされた`$_`を`Dynamic[top]`として読み取ります。 | `Dynamic[top]`、宣言された`String?`になることは決してありません（ADR-117 WD6）。 |
 | `$!`、`$@` | 実行中の実行コンテキストの最も近いrescueフレーム（`rescue`節が呼び出すメソッドもその例外を読み取ります、[#1360](https://github.com/rigortype/rigor/issues/1360)）。 | `rescue`節へのエントリー（[レスキューとサブプロセスのグローバル](../control-flow-analysis/#レスキューとサブプロセスのグローバル)）。rescue修飾子の値はそれらがバインドされた状態で型付けされます（`x = (Integer("12") rescue $!)`は`12 \| StandardError`を読み取ります）。フォールバック自身のノードは非バインドの状態で記録されるため、そこでのチェックされた読み取りは非バインドとして読み取り、そこでの書き込みはバインドされた値を取ります（`(Integer(s) rescue (w = $!))`は`w`を`StandardError?`のまま残します）。クラスによって`$!`またはその`=> e`ローカル変数をガードする節はいずれもバインドしません（[#1447](https://github.com/rigortype/rigor/issues/1447)）。 | `begin`または修飾子を通過した後に、それが開始した場所で保持していた状態に復元されます。`ensure`節はそれらを非バインドとして読み取ります。 | 以下を参照。メソッド本体は非バインドで開始します。 | `Dynamic[top]` |
 | `$?` | スレッド: 呼び出されたメソッドが実行するサブプロセスは呼び出し元の`$?`を設定し、ファイバーはそのスレッドのものを共有します（[#1360](https://github.com/rigortype/rigor/issues/1360)）。 | それを`nil`にリセットする可能性のある呼び出しを保持しないファイルにおいて、確実にサブプロセスを実行した文（同セクション）。 | rescue節へのエントリー、rescueをフォールスルーする可能性のある文、再試行（retry）された本体、`$?`が非バインドであるパスとの合流。ガードのナローイングはプロセス全体のグローバル変数と同様に復元されます。 | 以下を参照。メソッド本体は非バインドで開始します。 | `Dynamic[top]` |
