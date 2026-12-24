@@ -3,9 +3,9 @@ title: "`rigor lsp`: 言語サーバー"
 description: "rigortype/rigor docs/internal-spec/language-server.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/internal-spec/language-server.md"
 sourcePath: "docs/internal-spec/language-server.md"
-sourceSha: "60806c7c8c32b265ffc20648b189d55a17e6b20e34805b96a07b61be3c03a2c6"
-sourceCommit: "0956dfc9b5afc57c839a1dbdbc6346b4f5fe16ed"
-sourceDate: "2026-12-23T01:31:26+09:00"
+sourceSha: "23a8c6f1066bc83515ca6db7b3cc0c31cd24081db922ee4f29199659d73eb249"
+sourceCommit: "ddc8d375a3db70284858b7a5e58b502ae542842e"
+sourceDate: "2026-12-23T19:17:21+09:00"
 translationStatus: "translated"
 sidebar:
   order: 3050
@@ -302,6 +302,8 @@ sidebar:
 - **フックミックスイン:** `included`/`extended`/`prepended`/`inherited`パラメータ上のミックスインはホルダー + 所有者に着地し、ミックスインされたモジュールがその名前を定義しうる場合（それを宣言するRBS既知、記録／汚染／外部のプロジェクトモジュール、外部／未知モジュール）は拒否します。
 
 *既知の制限:* Gemサブクラス（例: Deviseコントローラ）、実行時メソッド名、非リテラル`send`、`const_get`/`eval`モジュール。
+
+`rigor definition`は、ロケーションとしてレンダリングされる前の同じ回答を`DefinitionProvider#locate`経由で読み取ります（[`navigation.md`](../navigation/)）。
 
 *実装:* `DefinitionProvider`（`SyntacticLane`、`TypedLane`、`ReceiverSource`、`Corpus`、`CorpusFacts`、`Target`、`Files`）、`CorpusCache`、`Reflection::DefinitionAnswer`（`Absence`、`Overrides`）、`DefinitionSites`、`LocalBinding`、`Reflection.method_definers`、`ConstantBinding.resolve`。*固定テスト:* `definition_witness_spec.rb`、`definition_position_witness_spec.rb`、`definition_provider_spec.rb`、`syntactic_lane_spec.rb`、`target_spec.rb`、`typed_lane_spec.rb`、`definition_typed_witness_spec.rb`、`receiver_source_spec.rb`、`corpus_spec.rb`、`corpus_facts_spec.rb`、`corpus_cache_spec.rb`、`definition_answer_spec.rb`、`constants_spec.rb`、`local_binding_spec.rb`。ツール`tool/definition_oracle.rb`、`tool/definition_census.rb`。
 

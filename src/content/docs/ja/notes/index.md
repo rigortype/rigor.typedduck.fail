@@ -3,9 +3,9 @@ title: "リサーチ・サーベイノート"
 description: "rigortype/rigor docs/notes/README.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/notes/README.md"
 sourcePath: "docs/notes/README.md"
-sourceSha: "d4fdcc207f9397c1009da73244543c75a12a6386005d9b56b28d791441431879"
-sourceCommit: "0744d47e7e68ce87462faa1d56957d126ceb3c19"
-sourceDate: "2026-12-17T01:34:45+09:00"
+sourceSha: "277f14e9706d41d97358c53c900fb01c6a0bb280a593a51f9ff5c74a5286ea0f"
+sourceCommit: "ddc8d375a3db70284858b7a5e58b502ae542842e"
+sourceDate: "2026-12-23T18:22:14+09:00"
 translationStatus: "translated"
 sidebar:
   order: 6000
@@ -118,6 +118,7 @@ sidebar:
 | 2026-12-16 | [ZRuby（tenderlove/zruby）の仕様と参照論文 — Rigor型付けへの示唆](20261216-zruby-spec-and-papers-survey/) |
 | 2026-12-17 | [TypeGuessrのメソッド集合推論と、ユーザーメソッドへのmust-raise呼び出しに対するシャドウプローブ](20261217-type-guessr-and-must-reach-param-calls/) |
 | 2026-12-17 | [ivar構築経路センサス（#4011） — 経路別型付けのnull結果と、read-before-writeゲートに対するWD3のクレジット](20261217-ivar-construction-path-census/) |
+| 2026-12-23 | [エディタ外でのdefinitionとreferencesの駆動: 2プロジェクトにおけるコストと歩留まり](20261223-agent-navigation-cost-and-yield/) |
 
 ## インフラストラクチャ・upstream
 

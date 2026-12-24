@@ -3,9 +3,9 @@ title: "公開APIの安定性境界"
 description: "rigortype/rigor docs/internal-spec/public-api.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/internal-spec/public-api.md"
 sourcePath: "docs/internal-spec/public-api.md"
-sourceSha: "84e90fc9ce573013985e03faddfe472710a46b50418a2d629b4e6e8f41d58ab4"
-sourceCommit: "0956dfc9b5afc57c839a1dbdbc6346b4f5fe16ed"
-sourceDate: "2026-12-23T01:31:26+09:00"
+sourceSha: "cefc3cd89e4c00348da450d3367eeca61dac9c73b7b15d057f3e450700e940ba"
+sourceCommit: "ddc8d375a3db70284858b7a5e58b502ae542842e"
+sourceDate: "2026-12-23T19:06:29+09:00"
 translationStatus: "translated"
 sidebar:
   order: 3050
@@ -39,7 +39,7 @@ sidebar:
 | `Rigor::Reflection` | 読み取り側ファサード（[`reflection.md`](../reflection/)）: `class_declarations_in`、`class_known?`、`class_ordering`、`class_type_param_names`、`constant_type_for`、`ancestry_reaches`、`discovered_class?`、`discovered_method?`、`rbs_method_defined`、`instance_definition`、`instance_method_definition`、`nominal_for_name`、`project_method_defined`、`rbs_class_known?`、`singleton_definition`、`singleton_for_name`、`singleton_method_definition`。`method_definers`（[#3560](https://github.com/rigortype/rigor/issues/3560)）も**エンジン向け変更検知器**としてピン留め（プラグインAPIではない）。 | パブリックプラグインAPI（`method_definers`を除く） |
 | `Rigor::Trinary` | 3値論理: `yes?`、`no?`、`maybe?`、`and`、`or`、`negate`、`value`、`==`、`Trinary.yes`/`.no`/`.maybe`/`.from_symbol`。 | パブリックプラグインAPI |
 | `Rigor::Plugin` | `register`、`registered`、`registered_for`、`unregister!`（テストヘルパー）。 | パブリックプラグインAPI |
-| `Rigor::Plugin::Base` | クラスDSL: `manifest`、`producer`、`node_rule`、`node_file_context`、`ffi_binding_recognizer`、`ffi_binding_recognizers`。インスタンスリーダー/フック: `services`、`config`、`manifest`、`#init`、`#prepare`、`#diagnostics_for_file`、`#template_units_for_file`、`#template_units_pass_started`。ヘルパー: `#node_rule_diagnostics`、`#diagnostic`、`#disclose_once`、`#run_disclosure_records`、`#emit_once`、`#optimistic_nil_free`、`#dynamic_return_answer`、`#dynamic_return_type`（[`plugin.md`](../plugin/)）、`#dynamic_return_admits?`（エンジンゲート、オーバーライドしてはならない（MUST NOT））。 | パブリックプラグインAPI |
+| `Rigor::Plugin::Base` | クラスDSL: `manifest`、`producer`、`node_rule`、`node_file_context`、`ffi_binding_recognizer`、`ffi_binding_recognizers`。インスタンスリーダー/フック: `services`、`config`、`manifest`、`#init`、`#prepare`、`#diagnostics_for_file`、`#template_units_for_file`、`#template_units_pass_started`。ヘルパー: `#node_rule_diagnostics`、`#diagnostic`、`#disclose_once`、`#run_disclosure_records`、`#emit_once`、`#parse_source`、`#optimistic_nil_free`、`#dynamic_return_answer`、`#dynamic_return_type`（[`plugin.md`](../plugin/)）、`#dynamic_return_admits?`（エンジンゲート、オーバーライドしてはならない（MUST NOT））。 | パブリックプラグインAPI |
 | `Rigor::Plugin::OptimisticReturn` | `type`、`OptimisticReturn.unwrap(answer)`（`dynamic_return`からのみ返される）。 | パブリックプラグインAPI |
 | `Rigor::Plugin::Manifest` | `id`、`version`、`description`、`protocol_contracts`、`config_schema`、`validate_config(config)`、`template_globs`。 | パブリックプラグインAPI |
 | `Rigor::Plugin::TemplateUnit` | `logical_name`、`path`、`ruby_source`、`line_map`、`self_type`、`locals`、`ivar_seeds`、`transform_id`、`suppressed_rules`、`unit_key`、`digest`、`template_line`、`==`/`eql?`/`hash`/`to_h`（[`macro-substrate.md`](../macro-substrate/)）。 | パブリックプラグインAPI |

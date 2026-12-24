@@ -3,9 +3,9 @@ title: "アーキテクチャ決定記録"
 description: "rigortype/rigor docs/adr/README.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/adr/README.md"
 sourcePath: "docs/adr/README.md"
-sourceSha: "186e137543894730fbcd8477dfc1533eb29416aad58f0d33b1e2ff7f2518f81a"
-sourceCommit: "6b7e150f81a6c5522247d3e508691f04cc042122"
-sourceDate: "2026-12-11T03:14:52+09:00"
+sourceSha: "2022e1d7e933e0c2929d2ad11d5ff8ebdb1e5412c58add988eebcec8347ce49c"
+sourceCommit: "ddc8d375a3db70284858b7a5e58b502ae542842e"
+sourceDate: "2026-12-23T18:49:18+09:00"
 translationStatus: "translated"
 sidebar:
   order: 4000
@@ -166,6 +166,7 @@ sidebar:
 | ADR-139 | [制御フローエッジは名前リストではなくソーススコープから構築される](139-control-flow-edges-from-source-scopes/) | Accepted, 2026-12-06 |
 | ADR-140 | [到達範囲によるオーバーロード選択: 単一のオーバーラップオラクル、単一のウォーク、位置非依存](140-overload-selection-by-reach/) | Accepted, 2026-12-06; ADR-116を部分的に置き換え |
 | ADR-141 | [組み込みの`RBS::InlineParser`がデフォルトのインラインRBSリーダー; `rbs-inline` gemは明示的なフォールバック](141-builtin-inline-rbs-reader-default/) | Accepted, 2026-12-06; ADR-32およびADR-94を部分的に置き換え |
+| ADR-142 | [エージェント向けナビゲーションコマンドはラベル付きで台帳全体を出力する](142-agent-navigation-commands/) | Accepted, 2026-12-23 |
 
 ## 取り下げられた番号
 

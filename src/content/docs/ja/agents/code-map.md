@@ -3,9 +3,9 @@ title: "コードマップ"
 description: "rigortype/rigor docs/agents/code-map.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/agents/code-map.md"
 sourcePath: "docs/agents/code-map.md"
-sourceSha: "058627e7d69c5f3ce97922ed50e93e387b1854ec34aa8ac122a8af26c41db806"
-sourceCommit: "0744d47e7e68ce87462faa1d56957d126ceb3c19"
-sourceDate: "2026-12-17T10:48:50+09:00"
+sourceSha: "29550009cc2a49d9f2523a967213738dacff2ecbf21ac3f7869769e1b561bafc"
+sourceCommit: "ddc8d375a3db70284858b7a5e58b502ae542842e"
+sourceDate: "2026-12-24T01:39:32+09:00"
 translationStatus: "translated"
 sidebar:
   order: 9050
@@ -42,6 +42,7 @@ sidebar:
 | `lib/rigor/language_server/` | LSPサーバー: リクエスト種別ごとに1プロバイダ、バッファテーブル、パブリッシュ処理。 | `lib/rigor/language_server/server.rb` | `spec/rigor/language_server/` |
 | `lib/rigor/lens/` | `rigor lens`: 型の由来と契約の主張を伴う、要求されたファイルの`lens/v0`宣言マップ。 | `lib/rigor/lens.rb` | `spec/rigor/lens/` |
 | `lib/rigor/mcp/` | MCPサーバーループ、およびSkills拡張機能が提供する`skills/`の凍結スナップショットである`SkillCatalog`。 | `lib/rigor/mcp/server.rb` | `spec/rigor/mcp/` |
+| `lib/rigor/navigation/` | エージェント向けのADR-142コマンド（`rigor definition`、`rigor references`）: ターゲット文法、シンボルリゾルバ（`rigor lens SYMBOL`も共有予定）、言語サーバー（language server）のプロバイダをラップするディスクバックドアダプタ、回答モデル、および参照一覧（グループ、バジェット、ページング）。公開インターフェイスにLSP型は含まない。 | `lib/rigor/navigation/project.rb` | `spec/rigor/navigation/`, `spec/rigor/cli/definition_command_spec.rb`, `spec/rigor/cli/references_command_spec.rb` |
 | `lib/rigor/plugin/` | プラグインAPI: 基底クラス、マニフェスト、ローダー、レジストリ、信頼と分離、およびマクロ基盤。 | `lib/rigor/plugin/base.rb` | `spec/rigor/plugin/` |
 | `lib/rigor/protection/` | ミューテーションによる型保護カバレッジ: ミューテーター、オラクル、およびミューテーションキャッシュ。そのスキャナは`lib/rigor/inference/protection_scanner.rb`、そのコマンドは`lib/rigor/cli/`の`coverage*`、`mutation*`、`protection*`ファイル。 | `lib/rigor/protection/mutation_scanner.rb` | `spec/rigor/protection/` |
 | `lib/rigor/references/` | LSP型を持たないADR-136の名前台帳: `OccurrenceScan`（WD1ティア0〜1）は`Corpus`が列挙するコーパスを読み取り、`BoundaryScan`で識別子境界の一致数を数え、`ShapeWalk`（アームテーブルとクロージャテーブルは`ShapeWalk::Tables`）というPrismウォークで各一致のシェイプ（shape）を主張する。`BoundaryScan`はウォークとコードを共有しない（WD6）。`Ledger`（ティア2、単独でロードされる: エンジンを要する）はティア1が1つのファミリーに対して開いたままにしたすべての行を決定する: `ReverseAncestry`（すべてのプロジェクトチェーンを反転し、オープンなincluder集合`MixinScan`をコーパスから読み取る）上の`Family`（WD2）、`Reflection.method_definers`からの着地としての各呼び出しのルックアップ`Lookups`を`VerdictRules`で組み合わせたもの; `ReceiverReads`はルックアップの可視性とプロジェクトの子孫が呼び出しに先に応答しうるかどうかを答え、`ValueSources`はレシーバーの値が`self`またはそのような呼び出しから来うるかどうか（ローカル変数の書き込みは`LocalSources`から）を答える; `FileSites`はファイルごとのツリー読み取り、`ReceiverClasses`は型のクラスサイドである。 | `lib/rigor/references/occurrence_scan.rb` | `spec/rigor/references/` |
@@ -77,6 +78,7 @@ sidebar:
 | `lib/rigor/lens.rb` | lensドキュメントのバージョンとスパン形状。 |
 | `lib/rigor/library_probe.rb` | 設定されたどのライブラリ名を環境が読み込めるか。 |
 | `lib/rigor/mcp.rb` | `lib/rigor/mcp/`を読み込む。 |
+| `lib/rigor/navigation.rb` | `lib/rigor/navigation/`を読み込む。 |
 | `lib/rigor/memo_audit.rb` | メモヒットと新規計算を比較するADR-129監査。 |
 | `lib/rigor/plugin.rb` | gem名によるプラグイン登録。 |
 | `lib/rigor/plugin_gap_advisory.rb` | プロジェクトが依存しているgemに対してバンドル済みプラグインの有効化を助言する。 |

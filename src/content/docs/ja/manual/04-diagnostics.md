@@ -3,9 +3,9 @@ title: "診断"
 description: "rigortype/rigor docs/manual/04-diagnostics.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/manual/04-diagnostics.md"
 sourcePath: "docs/manual/04-diagnostics.md"
-sourceSha: "04dd2030faa22e24c7ae033691e65ff2bf4194a24413fb8dfa146a4216d092e6"
-sourceCommit: "0956dfc9b5afc57c839a1dbdbc6346b4f5fe16ed"
-sourceDate: "2026-12-23T01:50:31+09:00"
+sourceSha: "140185f1b6f2dc84f0638bbec312502811583ea7cc6aa9d8a2fa333c8836cfc0"
+sourceCommit: "ddc8d375a3db70284858b7a5e58b502ae542842e"
+sourceDate: "2026-12-24T01:18:35+09:00"
 translationStatus: "translated"
 sidebar:
   order: 9004
@@ -42,6 +42,7 @@ sidebar:
 | <a id="rule-call-undefined-method"></a>`call.undefined-method` | メソッドがレシーバーの静的に既知のクラスで定義されていない。 | high |
 | <a id="rule-call-self-undefined-method"></a>`call.self-undefined-method` | 暗黙的self呼び出しが、クローズドな単独クラス上のどのメソッドにも解決されない。`off`で出荷;`severity_overrides`でオプトイン。 | low |
 | <a id="rule-call-wrong-arity"></a>`call.wrong-arity` | 位置引数の数がどのシグネチャとも一致しない。 | high |
+| <a id="rule-call-block-not-accepted"></a>`call.block-not-accepted` | `def`で`&nil`を宣言しているメソッド（Ruby 4.1）にブロックが渡されており、`ArgumentError`が発生する。 | high |
 | <a id="rule-call-argument-type-mismatch"></a>`call.argument-type-mismatch` | 引数の型がパラメータ契約（contract）に違反することが証明できる。 | high |
 | <a id="rule-call-possible-nil-receiver"></a>`call.possible-nil-receiver` | レシーバーが`T \| nil`で、メソッドが`NilClass`で定義されていない。 | high |
 | <a id="rule-call-raise-non-exception"></a>`call.raise-non-exception` | `raise` / `fail`の引数の具体型が、Exceptionクラス／インスタンス、String、または`#exception`オブジェクトではないことが証明できる。 | high |

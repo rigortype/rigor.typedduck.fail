@@ -3,9 +3,9 @@ title: "プラグイン"
 description: "rigortype/rigor docs/handbook/09-plugins.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/handbook/09-plugins.md"
 sourcePath: "docs/handbook/09-plugins.md"
-sourceSha: "07c844e94a0517fee5c2a7483ec3d8e4eb079ecb016fbfe0d3805ce7be836aec"
-sourceCommit: "0956dfc9b5afc57c839a1dbdbc6346b4f5fe16ed"
-sourceDate: "2026-12-23T01:50:31+09:00"
+sourceSha: "69782ae45b2598ef99a9772a3f42f5907639eb737034aa01002564812f9f0d31"
+sourceCommit: "ddc8d375a3db70284858b7a5e58b502ae542842e"
+sourceDate: "2026-12-23T19:06:29+09:00"
 translationStatus: "translated"
 sidebar:
   order: 1009
@@ -44,7 +44,7 @@ Lisp.eval([:if, true, "a", 0])  # ランタイムでString | Integer
 
 **宣言する**。DSLがリテラルシンボル引数を伴うクラスレベルの呼び出し ── Railsスタイルの`has_one_attached`、dry-structの`attribute`、Deviseの`devise :strategy`、Sinatraの`get "/foo" do … end` ── なら、**マクロ展開基板**はすでにその形状を知っています。呼び出しを記述するマニフェストエントリーを書けば、基板がリテラルシンボル抽出、名前補間、メソッドごとの合成を行います。このパス上のバンドルされた3つのプラグインは、ASTウォーキングをまったく伴わない60〜110行の宣言的なRubyです。基板は`ActiveSupport::Concern`の遅延された`included do … end`ブロックも理解するので、concern内に書かれたDSL呼び出しは、concernではなくそれをincludeするクラスに届きます。
 
-**歩く**。型が、呼び出しの形状からは分からない何か ── 引数の*値*（上記の`Lisp.eval`）、プロジェクトの別の場所でなされた宣言、またはルートテーブルやスキーマダンプのような外部ファイルの内容 ── に依存するなら、代わりにウォーカーを書きます。そしてプラグイン契約（contract）がそのためのフックを与えます: ファイルごとの出力パス、コールサイトごとの戻り値型とフローナローイング（narrowing）のコントリビューション、トラストポリシー下でのサンドボックス化されたファイルおよびHTTPS読み取り、高コストなパースのためのキャッシュされたプロデューサー、そして1つのプラグインのパースが別のプラグインのチェックを養うクロスプラグインファクト（fact）ストア。
+**歩く**。型が、呼び出しの形状からは分からない何か ── 引数の*値*（上記の`Lisp.eval`）、プロジェクトの別の場所でなされた宣言、またはルートテーブルやスキーマダンプのような外部ファイルの内容 ── に依存するなら、代わりにウォーカーを書きます。そしてプラグイン契約（contract）がそのためのフックを与えます: ファイルごとの出力パス、コールサイトごとの戻り値型とフローナローイング（narrowing）のコントリビューション、トラストポリシー下でのサンドボックス化されたファイルおよびHTTPS読み取り、高コストなパースのためのキャッシュされたプロデューサー、そして1つのプラグインのパースが別のプラグインのチェックを養うクロスプラグインファクト（fact）ストア。プロジェクトのRubyファイルを独自にパースするウォーカーは`parse_source`を呼び出します。これはプロジェクトの`target_ruby`に合わせてファイルを読み取り、プログラムノードを返します（そのRubyがファイルを拒絶した場合は`nil`）。
 
 2つのパスは共存します ── 1つのプラグインが基板エントリーを宣言し*かつ*ファイルを歩けます ── そして次にどこへ進むかは、どちらが必要かによります:
 

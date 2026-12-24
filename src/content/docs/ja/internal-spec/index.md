@@ -3,8 +3,9 @@ title: "Rigor内部仕様"
 description: "rigortype/rigor docs/internal-spec/README.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/internal-spec/README.md"
 sourcePath: "docs/internal-spec/README.md"
-sourceSha: "5646be90f98e5e1521991cc62b49bd5c2dd975d4bfd19b077efc6e74e166a7d8"
-sourceCommit: "56b1b2e9fc99c4ddb90fb741f2885c63bbf5a5b4"
+sourceSha: "f361ecae96123543c7535115831a6faa3b105a3fba5275c1dd72d6e1206f5d10"
+sourceCommit: "ddc8d375a3db70284858b7a5e58b502ae542842e"
+sourceDate: "2026-12-24T01:39:32+09:00"
 translationStatus: "translated"
 sidebar:
   order: 3000
@@ -54,6 +55,7 @@ Rubyの識別子（`Rigor::Type`、`Rigor::Trinary`、`Rigor::Type::Combinator`�
 | [language-server.md](language-server/) | `rigor lsp` — クライアントが`initializationOptions`および`workspace/didChangeConfiguration`で送信するエディタ設定: 表示専用スコープ、受理されるキー、無視されログに記録されるもの、およびプロジェクトのエディタに対する優先順位（#2726）。 |
 | [lens.md](lens/) | `rigor lens`出力 — `lens/v0`リビジョン1: check等価の計算、起動と終了ステータス、シリアライズ規約、サイトとメンバー、タグ付きスロット、アンカー（ADR-113）。実験的。 |
 | [lens-claims.md](lens-claims/) | `rigor lens --claims` — ドキュメント主張チェック、リビジョン1: リクエスト、整合性エラー、判定と理由、主張文法、有向の`documentation_coverage`関係とその信頼済み証明フラグメント（ADR-113、2026-11-04改訂）。実装済み、v0.4.8でリリース。 |
+| [navigation.md](navigation/) | エージェント向けナビゲーションコマンド（`rigor definition`、`rigor references`）— ターゲット、シンボル解決、`navigation/v0`ドキュメント、終了コード（ADR-142）。実験的。 |
 | [baseline.md](baseline/) | ベースライン（baseline）のバケットキー導出 — `[file, rule, message_regex]`のタプル、パスの相対化、`:rule` / `:message`のマッチモード（ADR-22）。 |
 | [worker-session.md](worker-session/) | ワーカーセッションプロトコル — `WorkerSession`の共有可能な入力、ワーカーごとの所有境界、並列解析の背後にある逐次等価性契約（ADR-15）。 |
 | [dependency-source-inference.md](dependency-source-inference/) | オプトイン依存関係ソース推論（ADR-10）— `dependencies.source_inference:`設定、ウォーカー / ディスパッチャーティア、`DependencyEntry`キャッシュスライス、`dynamic.dependency-source.*`診断ファミリー。 |

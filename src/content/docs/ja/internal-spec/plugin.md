@@ -3,9 +3,9 @@ title: "プラグインの登録と読み込み"
 description: "rigortype/rigor docs/internal-spec/plugin.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/internal-spec/plugin.md"
 sourcePath: "docs/internal-spec/plugin.md"
-sourceSha: "a936051b12187470fa4174c9d4296dd5dae73e430821cb4d3ef24a4144ed3da2"
-sourceCommit: "0956dfc9b5afc57c839a1dbdbc6346b4f5fe16ed"
-sourceDate: "2026-12-23T01:31:26+09:00"
+sourceSha: "f7bbe4ade8cf33ff6ab4859a0f86fb7c2e6fe6877ef02fbb5d6cca42883a8cd5"
+sourceCommit: "ddc8d375a3db70284858b7a5e58b502ae542842e"
+sourceDate: "2026-12-23T19:55:58+09:00"
 translationStatus: "translated"
 sidebar:
   order: 3050
@@ -56,6 +56,16 @@ end
 - **ライフサイクルと設定:**クラスレベルの`manifest(**fields)`はマニフェストを1回宣言します（引数なしでキャッシュされた`Manifest`を返し、インスタンスの`#manifest`はクラスに委譲）。`#initialize(services:, config: {})`は注入されたサービスと、その下にマニフェストのデフォルトがマージされたユーザー設定の凍結コピーを格納します。`#init(services)`は任意のオーバーライドフックです（デフォルトはno-op）。
 - **RBSと適合性ゲート:** [`sig/rigor/plugin/base.rbs`](https://github.com/rigortype/rigor/blob/master/sig/rigor/plugin/base.rbs)の`Base`サーフェスは`make check-plugins`経由で自己チェックされます（`rigor check` + ADR-43 RBS完全祖先解決）。[`spec/integration/plugin_contract_conformance_spec.rb`](https://github.com/rigortype/rigor/blob/master/spec/integration/plugin_contract_conformance_spec.rb)は`init`、`prepare`、および`diagnostics_for_file`のパラメータ/アリティのリスコフ互換性（ADR-5）を検証します。
 - **ファイル全体の診断（`#diagnostics_for_file(path:, scope:, root:)`）:**デフォルトは`[]`を返します。ノードスコープのチェックには`node_rule`を優先し、`#diagnostics_for_file`はファイル全体のチェックやロードエラー行のために予約してください。返された診断には`source_family: "plugin.<manifest.id>"`がスタンプされます;例外は`:plugin_loader` `runtime-error`診断として隔離されます。
+
+#### プロジェクトファイルのパース ── `#parse_source`（[#4143](https://github.com/rigortype/rigor/issues/4143)）
+
+`#parse_source(source, path: nil)`はプロジェクトに設定された`target_ruby`向けにプロジェクトのRubyソースをパースし、`Prism::ProgramNode`を返します（そのRubyがソースを拒否した場合は`nil`）。プラグイン自身がパースするすべてのプロジェクトファイルに対してこれを使用すべきです（SHOULD）。フックにエンジンが渡すファイルごとの`root`は既にパース済みです。
+
+- **拒否された（Rejected）**とは`Prism::ParseResult#errors`ではなく[`Analysis::ParseErrorFilter`](https://github.com/rigortype/rigor/blob/master/lib/rigor/analysis/parse_error_filter.rb)の回答です: target Rubyが送出しないエラーのみのソース（prism 2.xかつターゲット4.1未満における`def m; X ||= 1; end`）は返されます。
+- **`ParseResult`ではなくノード:**エラー、警告、およびコメントは回答に含まれません。
+- **ターゲット:**呼び出すスレッドやフェーズにかかわらず`services.configuration.target_ruby`です。読み込まれたPrismがサポートしないターゲットであっても例外は送出されず、ソースはPrismのデフォルトバージョンでパースされ、実行は設定エラーを報告します。
+- **入力:** `source`はファイルの内容です。エンコーディングはソースのマジックコメントが指定するもの、またはUTF-8であり、String自身のエンコーディングは読み取られません。コード内でそのエンコーディングにおいて不正なバイト列は、エンジン自身のファイルパースと同様に構文エラー（`nil`）になります。コメント内や`__END__`以降では、Rubyがそのようなファイルを受け入れるためエラーにはなりません。したがってノードが返ったとしてもテキストがそのエンコーディングで有効であるとは限りません。`nil`のソースは`TypeError`を送出します。`path`（`String`、`Pathname`、または`nil`）はPrismの`filepath`になります。
+- **読み取り:**このヘルパーはファイルを読み取りません。プロデューサーが依存関係を記録できるよう`#io_boundary`経由で読み取ってください。プロデューサーのキャッシュキーにはパーサーバージョンと設定されたターゲットを含めます。
 
 #### プロジェクトグローバルな開示 ── `#disclose_once`（[#1051](https://github.com/rigortype/rigor/issues/1051)）
 

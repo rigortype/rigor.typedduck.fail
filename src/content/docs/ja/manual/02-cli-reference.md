@@ -3,9 +3,9 @@ title: "CLIコマンドリファレンス"
 description: "rigortype/rigor docs/manual/02-cli-reference.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/manual/02-cli-reference.md"
 sourcePath: "docs/manual/02-cli-reference.md"
-sourceSha: "5c40fc268bb9163b89b99cc1a42dedc5a98c5b674ca0c3c2b3501833c7f030a4"
-sourceCommit: "0956dfc9b5afc57c839a1dbdbc6346b4f5fe16ed"
-sourceDate: "2026-12-23T01:50:31+09:00"
+sourceSha: "687e40ea0471229d3be92e548e0dfacd6cb8c4f73a81901678cfa8d1c040be16"
+sourceCommit: "ddc8d375a3db70284858b7a5e58b502ae542842e"
+sourceDate: "2026-12-24T04:07:04+09:00"
 translationStatus: "translated"
 sidebar:
   order: 9002
@@ -120,6 +120,52 @@ rigor lens [options] FILE...
 | `--claims=REQUEST` | 作成された契約に対してドキュメントの型主張をチェック（`--format=json`のみ;無効／古いリクエストは`64`で終了）。 |
 
 `rigor check --incremental`と`.rigor/cache`インクリメンタルキャッシュを共有します。テキスト出力は`LINE:HASH`アンカー、`[provenance]`タグ、複数定義メソッド用の`[contested]`マーカー、未モデル化構造用の`omitted`行を出力します。少なくとも1つのファイルが`status: "ok"`なら`0`、そうでなければ`1`、使用法エラーは`64`で終了します。
+
+## `rigor definition`
+
+シンボルまたは指定位置の名前を定義している箇所を表示します（実験段階）。
+
+```sh
+rigor definition [options] TARGET
+rigor definition 'Order#total'
+rigor definition app/models/order.rb:12:8
+```
+
+`TARGET`は`Foo`、`Foo#bar`、`Foo.baz`、または`FILE:LINE:COL`（1始まり、列は`type-of`と同様にバイト単位で数えます）です。名前は`paths:`内のファイルが宣言または代入するクラス、モジュール、定数です。1つ以上のプロジェクト名の末尾にのみ一致する名前を指定すると、それらを一覧表示して`2`で終了します。
+
+| フラグ | 用途 |
+| --- | --- |
+| `--config=PATH` | 設定探索を上書き。 |
+| `--format=FORMAT` | `text`（デフォルト）または`json`（`navigation/v0`ドキュメント）。 |
+| `--overrides` | メソッド名に対して、プロジェクト内の子孫における定義を追加。これには`paths:`内のファイルのみが読み込まれるため、テストのサブクラスは一覧に含まれず、存在しうる場合は回答にその旨が示されます。 |
+
+各箇所はソース行とキャレット付きで`path:line:col`として出力されます。回答が得られた場合は`0`、拒否された場合は`1`（理由はstderrに出力されます;`attr_reader`など`def`で定義されていないメソッドはその一例です）、曖昧な名前の場合は`2`、使用法エラーの場合は`64`で終了します。
+
+## `rigor references`
+
+プロジェクト内でメソッド名が綴られているすべての箇所を、Rigorがそれについて言える内容ごとにグループ化して表示します（実験段階）。
+
+```sh
+rigor references [options] TARGET
+rigor references 'Order#total'
+rigor references app/models/order.rb:12:8
+```
+
+`TARGET`は`Foo#bar`、`Foo.baz`、または`def`名や呼び出し上の`FILE:LINE:COL`です。`bound`行はこのメソッドの呼び出しおよび定義です。その他の行はすべて、理由コード付きの`unresolved`（例: `site.untyped-receiver`: レシーバーの型が不明、`mention.symbol`: シンボルがその名前を綴っている）になるか、別の何かであると判定されます（`foreign`、`inert`、`other_name`）。カウントなしに除外されるものはありません。
+
+回答はメソッドが未使用であることを決して証明しません: 実行時に組み立てられた名前（`public_send("export_#{kind}")`）、プロジェクトのファイル外の呼び出し元（gem、フレームワーク）、git-ignoredなファイル、または名前を綴らない呼び出し（`initialize`に対する`Foo.new`、`x.()`、式展開、`for`、`&x`、パターンマッチ）は見えず、その旨を毎回示します。各行はファイルパスの下に`line:col source`として出力されます。
+
+| フラグ | 用途 |
+| --- | --- |
+| `--config=PATH` | 設定探索を上書き。 |
+| `--format=FORMAT` | `text`（デフォルト）または`json`（`navigation/v0`ドキュメント）。 |
+| `--limit=N` | 最大`N`行を出力（デフォルト200）。ヘッダーには合計数が保持されます。 |
+| `--offset=N` | 最初の`N`件の一覧行をスキップ。 |
+| `--mentions` | 各グループの先頭5件だけでなく、すべての`mention.*`行を一覧表示。 |
+| `--verdict=NAME` | `foreign`、`inert`、または`other_name`の行も一覧表示。 |
+| `--deadline=SECONDS` | `SECONDS`秒後にファイルの型付けを停止;残された行は`world.incomplete`になります。 |
+
+回答が得られた場合は`0`（`bound`行がなくても`0`）、拒否された場合は`1`（理由はstderrに出力されます）、曖昧な名前の場合は`2`、使用法エラーの場合は`64`で終了します。
 
 ## `rigor trace`
 
