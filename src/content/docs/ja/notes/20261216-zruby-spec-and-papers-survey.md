@@ -4,7 +4,7 @@ description: "Imported from rigortype/rigor docs/notes/20261216-zruby-spec-and-p
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/notes/20261216-zruby-spec-and-papers-survey.md"
 sourcePath: "docs/notes/20261216-zruby-spec-and-papers-survey.md"
 sourceSha: "bb048e34ceb89649198b6603f4ce4f8729353c99842b98fd1516b8540e668f12"
-sourceCommit: "ddc8d375a3db70284858b7a5e58b502ae542842e"
+sourceCommit: "8f1c6b5e5cc439f191ba074ff41d80685221de87"
 sourceDate: "2026-12-16T03:22:49+09:00"
 sourceLanguage: "ja"
 sidebar:

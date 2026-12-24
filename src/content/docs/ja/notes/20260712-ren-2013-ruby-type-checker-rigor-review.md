@@ -4,7 +4,7 @@ description: "Imported from rigortype/rigor docs/notes/20260712-ren-2013-ruby-ty
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/notes/20260712-ren-2013-ruby-type-checker-rigor-review.md"
 sourcePath: "docs/notes/20260712-ren-2013-ruby-type-checker-rigor-review.md"
 sourceSha: "b3c2de5d13474a42d158d4756ddbe79d11512197e1dea71b186afa35762db200"
-sourceCommit: "ddc8d375a3db70284858b7a5e58b502ae542842e"
+sourceCommit: "8f1c6b5e5cc439f191ba074ff41d80685221de87"
 sourceDate: "2026-10-08T00:26:44+09:00"
 sourceLanguage: "ja"
 sidebar:

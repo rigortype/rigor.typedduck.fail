@@ -3,9 +3,9 @@ title: "推論エンジン"
 description: "rigortype/rigor docs/internal-spec/inference-engine.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/internal-spec/inference-engine.md"
 sourcePath: "docs/internal-spec/inference-engine.md"
-sourceSha: "6374ee89c39f52f6a9d2c13f5e6006362b6fd621a665bd9e9ab9569beb972319"
-sourceCommit: "ddc8d375a3db70284858b7a5e58b502ae542842e"
-sourceDate: "2026-12-24T04:37:15+09:00"
+sourceSha: "699edeb12ec4ec43f4d23a799b077d96c522b87b67b3df8fc91afe192f0e7c5f"
+sourceCommit: "8f1c6b5e5cc439f191ba074ff41d80685221de87"
+sourceDate: "2026-12-24T10:59:55+09:00"
 translationStatus: "translated"
 sidebar:
   order: 3050
@@ -369,6 +369,7 @@ try_dispatch(context) #=> Rigor::Type or nil to defer
   - *定数書き込み（[#2291](https://github.com/rigortype/rigor/issues/2291)）:* `@x = LIT`はファイルの定数テーブル下で型付け（`ConstantIvarValue`）。
   - *宣言済みパラメータ書き込み（[#1154](https://github.com/rigortype/rigor/issues/1154)、[#2321](https://github.com/rigortype/rigor/issues/2321)）:* `@x = expr(param)`は、式が非`untyped`パラメータのみを読み取り、所有者がプロジェクト宣言済み単一オーバーロード非ジェネリッククラスメソッドであり、本体がパラメータを再束縛したり`binding`/`eval`を呼んだりせず、かつ`UnseenIvarWriters` / `IvarWriterCensus`が未見ライターを見つけないとき、パラメータの宣言型をクレジットします。
   - *`attr_writer` / `attr_accessor`（[#541](https://github.com/rigortype/rigor/issues/541)、[#2488](https://github.com/rigortype/rigor/issues/2488)）、`define_method`ブロックとリテラル呼び出し可能引数（[#1768](https://github.com/rigortype/rigor/issues/1768)、[#2169](https://github.com/rigortype/rigor/issues/2169)）、`block_as_methods:` `:receiver_instance`ブロック、`MultiWriteNode` ivarターゲット（`soften_slots: false`、[#1110](https://github.com/rigortype/rigor/issues/1110)）、および`self` `instance_variable_set`（[#1931](https://github.com/rigortype/rigor/issues/1931)）:*すべて`class_ivars`に寄与。
+  - *要素ストア（[#2426](https://github.com/rigortype/rigor/issues/2426)）:*型付き`Array[E]` / `Set[E]`シード（`@a = ARGV.dup`）は、クラスのメソッドが要素を格納しうる呼び出しをそのivarに対して行うとき（`ElementStoreFloor`）、そのようなすべての呼び出しが`E`の許容するスカラーリテラル（`@a << "b"`）を格納する場合を除き、`Array[Dynamic[top]]` / `Set[Dynamic[top]]`として読み取らなければなりません（MUST）。削除や並べ替えのみを行う呼び出しは`E`を保持します。値を列挙するかクラスをリファインする`E`（`:add | :sub`、`true | false`、`non-empty-string`、タプル、またはそれを保持するネストした配列）は保持されます: その要素をキーとするルックアップが非nilであることを証明でき、untypedなキーに対してはその`nil`が報告されるためです（[#4218](https://github.com/rigortype/rigor/issues/4218)）。フロアされた`non-empty-array[E]`は、観測されたミューテータがいずれもそれを空にし得ない場合にのみそのウィットネスを保持します。型付き`Hash`シードはフロアされません（[#4159](https://github.com/rigortype/rigor/issues/4159)）。
   - *宣言済みivar型（[#1406](https://github.com/rigortype/rigor/issues/1406)）:* RBS `@x: T` / `attr_* x: T`はチェック中にセンサスjoinをオーバーライド（`rigor sig-gen`ではしない）。
   - *ファイル横断・祖先join（`IvarContributions`、[#2079](https://github.com/rigortype/rigor/issues/2079)、[#2170](https://github.com/rigortype/rigor/issues/2170)、[#2983](https://github.com/rigortype/rigor/issues/2983)）:*再オープンと`ResolutionChain`祖先からの書き込みをjoin（`CensusForeignBlock`が証明可能な外部レシーバーを除外[#2490](https://github.com/rigortype/rigor/issues/2490)）。
 - **書き込み前読み取りnilゲート（[ADR-38](../../adr/38-additional-initializers/)）:** `initialize`（`CtorCallCredit`同一クラスヘルパー呼び出しを含む[#4011](https://github.com/rigortype/rigor/issues/4011)）や`additional_initializers:`プラグインメソッドで確実に代入されない限り、または開始時`@x = nil`がすべての非リターンパス上で上書きされない限り（`dead_transient_nil_writes`、[#3419](https://github.com/rigortype/rigor/issues/3419)）、書き込み前に読まれるivarに`Constant[nil]`を追加。`extend self` / `module_function`を持つモジュール本体はその本体書き込みをjoin（[#3635](https://github.com/rigortype/rigor/issues/3635)）。
@@ -384,7 +385,7 @@ try_dispatch(context) #=> Rigor::Type or nil to defer
   1. `:ivar` — `class_ivars`からシードされたivar上のメソッド入口でスタンプ（`with_ivar`でドロップ、`join`で交差）。
   2. `:local` — `@x`が`:ivar`マーク付きのとき`l = @x`（素の読み取り、括弧、またはマーク付きivarの`c ? @x : @y`）でスタンプ（`with_local`でドロップ、`join`で交差）。
   3. `:global` / `:global_copy` — `program_global_seeds`（[#1362](https://github.com/rigortype/rigor/issues/1362)）およびそれらの素／条件コピーにスタンプ。
-  4. `:popped_element`（[#3517](https://github.com/rigortype/rigor/issues/3517)）— `v = xs.pop`でスタンプ（`with_local`、`retry`、書き込みブロックでドロップ、`join`で交差）。
+  4. `:popped_element`（[#3517](https://github.com/rigortype/rigor/issues/3517)）— `v = xs.pop`でスタンプされ、さらに（[#4207](https://github.com/rigortype/rigor/issues/4207)、`UnmatchedCase`）最後の節を過ぎたところで主題のuntypedな部分だけが残る場合に`else`のない`case`/`when`が返す`nil`のみを唯一の`nil`として持つローカル変数（`case`の値が書き込まれる素または括弧付きのローカル変数、および継続するすべての節がnilを含まないままにするローカル変数）にもスタンプされます。この種のマークを持ち束縛を名指ししない2つの疑似ローカルがあります: 直前に評価された`case`の値に対する`:"case value"`（次の`case`または`if`でドロップ）、および先行するすべての述語がその変数をテストする`elsif`に対する`:"elsif chain"`です。すべての述語が1つの変数の値またはクラスをテストする`else`なしの`if`/`elsif`チェーンはそのような`case`として読み取られますが、単独の`if`はそうではありません（`with_local`、`retry`、書き込みブロックでドロップ、`join`で交差）。
   5. `:gradual_narrowing`（[#2656](https://github.com/rigortype/rigor/issues/2656)）— `Dynamic`からクラスガードでナローイングされたローカルにスタンプ（`call.argument-type-mismatch`で値固定パラメータメンバーを拡張）。
 - **共有Set（逆のポリシー）:** [ADR-67](../../adr/67-parameter-type-inference/) `:inferred_param`は同じ`Set`（`Scope#inferred_param?`）に共存し、`join`で**ユニオン**し、`with_local`をまたいで**粘着**します（`without_inferred_param_mark`でのみクリア）。`InferredParamGuard.rooted?`はローカル／ivar読み取り、レシーバー、`Array(x)`、リテラル、条件式、`rescue`/`&&`/`||`を追跡します。
 - **コンシューマー（`CheckRules::DeclarationSourcedGuard`）:** `DeclarationSourcedGuard`を通じてクエリしなければなりません（MUST）（`Scope#declaration_sourced?`を直接は不可、[#324](https://github.com/rigortype/rigor/issues/324)）:

@@ -3,9 +3,9 @@ title: "プラグインリファレンス"
 description: "rigortype/rigor docs/manual/plugins/README.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/manual/plugins/README.md"
 sourcePath: "docs/manual/plugins/README.md"
-sourceSha: "4e19f11469f320bf9bbc1832c3eccf98b6d11cd53a1265922cd74512277f6afc"
-sourceCommit: "093cd73e92101b3c6a1ade861ff46ef45dacbe1c"
-sourceDate: "2026-10-10T06:16:23+09:00"
+sourceSha: "a45b9b005618c6fb5b284b4dd4d940596739087512a3462c23215a25350966ff"
+sourceCommit: "8f1c6b5e5cc439f191ba074ff41d80685221de87"
+sourceDate: "2026-12-24T12:41:47+09:00"
 translationStatus: "translated"
 sidebar:
   order: 9000
@@ -26,6 +26,7 @@ sidebar:
 - [rigor-actionmailer](rigor-actionmailer/): メイラーアクションの存在／アリティと、欠落したビューテンプレートの検出。
 - [rigor-factorybot](rigor-factorybot/): `FactoryBot.create`／`build`／…に対するファクトリー＋属性（＋ARカラム）の検証。
 - [rigor-rails](rigor-rails/): Tier 1＋2の7つのRailsプラグインを便宜的にグループ化したもの（それ自体はチェッカーではない）。
+- [rigor-railties](rigor-railties/): Railsフレームワークコア: `Rails.`シングルトンリーダー（`logger`、`cache`、`configuration`、`application`）を型付けし、コアのエフェクトラベルを宣言し、`rails`エントリーポイントプリセットを提供する（診断なし）。
 - [rigor-dry-types](rigor-dry-types/): `Types::*`エイリアスの解決。dry-rbの基盤（それ自体の診断はなし）。
 - [rigor-dry-struct](rigor-dry-struct/): `Dry::Struct`の`attribute`リーダーを合成する（dry-typesと併せると精度が上がる）。
 - [rigor-dry-schema](rigor-dry-schema/): dry-schemaの宣言を認識し、型付きキーのテーブルを公開する（ファクトのみ）。
@@ -54,4 +55,4 @@ sidebar:
 
 ブラウザ**プレイグラウンド**（`rigor playground`）はチェッカープラグインではなくインフラです。ここにページはありません;[CLIリファレンス](../02-cli-reference/)と[ADR-29](../../adr/29-browser-playground/)を参照してください。
 
-_ほとんどのバンドル済みチェッカープラグインは上記のページを持ちます（`rigor-ac-library-rb`、`rigor-dry-monads`、`rigor-ethon`、`rigor-ffi`、`rigor-ffi-rzmq`、`rigor-railties`、`rigor-rbnacl`、および`rigor-sassc`にはまだ専用ページがありません）;各プラグインのツリー内[`README.md`](https://github.com/rigortype/rigor/blob/master/plugins/README.md)はその内部資料（レイアウト、アーキテクチャ、行使する契約サーフェス）を扱い、ページが存在する場合はここの自身のページへリンクアップします。_
+_ほとんどのバンドル済みチェッカープラグインは上記のページを持ちます（`rigor-ac-library-rb`、`rigor-dry-monads`、`rigor-ethon`、`rigor-ffi`、`rigor-ffi-rzmq`、`rigor-rbnacl`、および`rigor-sassc`にはまだ専用ページがありません）;各プラグインのツリー内[`README.md`](https://github.com/rigortype/rigor/blob/master/plugins/README.md)はその内部資料（レイアウト、アーキテクチャ、行使する契約サーフェス）を扱い、ページが存在する場合はここの自身のページへリンクアップします。_

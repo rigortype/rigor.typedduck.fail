@@ -3,9 +3,9 @@ title: "CLIコマンドリファレンス"
 description: "rigortype/rigor docs/manual/02-cli-reference.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/manual/02-cli-reference.md"
 sourcePath: "docs/manual/02-cli-reference.md"
-sourceSha: "687e40ea0471229d3be92e548e0dfacd6cb8c4f73a81901678cfa8d1c040be16"
-sourceCommit: "ddc8d375a3db70284858b7a5e58b502ae542842e"
-sourceDate: "2026-12-24T04:07:04+09:00"
+sourceSha: "d2596d9bfdd1194c6d78154d545acf304bd4faa67af7661008d355480d984c05"
+sourceCommit: "8f1c6b5e5cc439f191ba074ff41d80685221de87"
+sourceDate: "2026-12-24T10:38:02+09:00"
 translationStatus: "translated"
 sidebar:
   order: 9002
@@ -166,6 +166,28 @@ rigor references app/models/order.rb:12:8
 | `--deadline=SECONDS` | `SECONDS`秒後にファイルの型付けを停止;残された行は`world.incomplete`になります。 |
 
 回答が得られた場合は`0`（`bound`行がなくても`0`）、拒否された場合は`1`（理由はstderrに出力されます）、曖昧な名前の場合は`2`、使用法エラーの場合は`64`で終了します。
+
+## `rigor symbols`
+
+名前にクエリを含むプロジェクトの宣言を一覧表示します（実験段階）。
+
+```sh
+rigor symbols [options] QUERY
+rigor symbols invoice
+rigor symbols 'Order#tot'
+```
+
+`QUERY`は表示される完全名（`Foo::Bar`、`Foo#bar`、`Foo.baz`）に対して大文字・小文字を区別せずに照合され、`#`、`.`、`::`は文字通り扱われます。そのため先頭の`::`もテキストとして照合され、別の名前の下にネストされた名前のみが見つかり、トップレベルの名前は決して見つかりません。
+各行は`path:line`付きのクラス、モジュール、メソッド、または定数であり、その名前を`rigor definition`や`rigor references`にそのまま渡せます。ファイル内に`def`で書かれていないメソッド（`attr_reader`、`define_method`、`alias`）は行番号なしで一覧表示され、その旨が示されます。一致がないことは名前が存在しない証明にはなりません。すべての回答の末尾には一覧に含まれないものが示されます: とりわけ、レシーバー名の下の継承・ミックスインされたメソッド、`class << self`内に書かれたクラスと定数、`delegate`や`attr`が作る名前、および`paths:`外のファイルです。
+
+| フラグ | 用途 |
+| --- | --- |
+| `--config=PATH` | 設定探索を上書き。 |
+| `--format=FORMAT` | `text`（デフォルト）または`json`（`navigation/v0`ドキュメント）。 |
+| `--limit=N` | 最大`N`行を出力（デフォルト200）。合計数は引き続き出力されます。 |
+| `--offset=N` | 最初の`N`行をスキップ。 |
+
+一致するかどうかに関わらず`0`、使用法エラーは`64`で終了します。
 
 ## `rigor trace`
 
