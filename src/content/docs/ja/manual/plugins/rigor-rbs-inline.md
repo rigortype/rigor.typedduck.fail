@@ -3,9 +3,9 @@ title: "rigor-rbs-inline"
 description: "rigortype/rigor docs/manual/plugins/rigor-rbs-inline.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/manual/plugins/rigor-rbs-inline.md"
 sourcePath: "docs/manual/plugins/rigor-rbs-inline.md"
-sourceSha: "ff512cd6bd0209ced6dcef781c575de5adb147379bd1f898140c0d00b84a4912"
-sourceCommit: "0956dfc9b5afc57c839a1dbdbc6346b4f5fe16ed"
-sourceDate: "2026-12-23T01:50:31+09:00"
+sourceSha: "62c3051a7a6caa32f5f75303f5d0f6c000efceaf2bc242bd3572d9ba10db0f4b"
+sourceCommit: "b1e99ca95ebfd90e6e7e2def32cb678fe8b8b652"
+sourceDate: "2026-12-31T02:16:23+09:00"
 translationStatus: "translated"
 sidebar:
   order: 9050
@@ -101,7 +101,8 @@ plugins:
 - **未サポートのタグ:** `@rbs override`、`# @rbs module-self Foo`（`:`なし）、単独行`# @rbs %a{…}`、`#: T -- note`、およびクラス本体外の`# @rbs @ivar: T`はドロップされます。`@rbs generic`、`@rbs!`、または`@rbs inherits`を使うファイルは、クラス／モジュール／型パラメータ宣言を保持しつつメンバーアノテーションをドロップします（`sig-gen`は`sig.skipped.inline-not-read`でそれらをスキップ;`sig/`の型パラメータは引き続きマージされます）。
 - **`# @rbs use`:** `Name`、`Name as Alias`、および`Namespace::*`（カンマ区切り;末尾の`-- note` / `# remark`は無視）を受け付けます。`rigor sig-gen`はインポートされた名前を`::Name`に修飾します（部分実行やワイルドカードペイロードでは`sig.skipped.inline-import-unresolved`でスキップ）。
 - **スコープとエンドレス`def`:** `class << self`の内部では`def`と`attr_*`が適用されます;`include`、定数、ネストしたクラス、`def self.x`、`class << obj`、および`instance_eval` / `class_eval` / `refine` / `Class.new`内のメソッドはドロップされます。エンドレス`def`上の末尾`#: T`（`def x = 1 #: Integer`）は読み取られません（`def`の上に置いてください）;散文の`#:`コメントには通知が出ます。
-- **`Data.define` / `Struct.new`と定数:**型のない非リテラル定数はスキップされます;リテラルシンボルの`Data.define(…)` / `Struct.new(…)`は`#: T`メンバー型付きで宣言されます（非リテラル形式は名前のみで宣言）。注意: `sig/`が同じ定数名（`Item: untyped`）を宣言している場合、衝突によりファイルのインラインRBSがstderrの1行とともにドロップされます。
+- **`Data.define` / `Struct.new`と定数:**型のない非リテラル定数はスキップされます;リテラルシンボルの`Data.define(…)` / `Struct.new(…)`は`#: T`メンバー型付きで宣言されます（非リテラル形式は名前のみで宣言）。そのようなクラス上の`[]`は未定義メソッドとして報告されません。注意: `sig/`が同じ定数名（`Item: untyped`）を宣言している場合、衝突によりファイルのインラインRBSがstderrの1行とともにドロップされます。
+- **UTF-8ではないファイル**（`# coding: iso-8859-1`）: 非ASCIIテキストがコメントの散文内にのみある場合に読み取られます。コードやアノテーションに非ASCIIの名前・文字列・型が含まれる場合、`\xE9`・`\u00E9`・`\1`のようなエスケープを含む場合、または`@rbs!`・`@rbs generic`・`@rbs inherits`を使う場合は、非ASCIIコメントによってファイルのアノテーションが引き続き失われます。読み取らせるにはファイルをUTF-8として保存してください。
 - **分割代入 / `...`:**分割代入や`...`パラメータを持つ`# @rbs name: T`メソッドは`(?) -> T`を出力します。
 
 ## 制限事項

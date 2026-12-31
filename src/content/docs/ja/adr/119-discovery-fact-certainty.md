@@ -3,9 +3,9 @@ title: "ADR-119 — 発見ファクトの確実性、解決チェーン上の候
 description: "rigortype/rigor docs/adr/119-discovery-fact-certainty.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/adr/119-discovery-fact-certainty.md"
 sourcePath: "docs/adr/119-discovery-fact-certainty.md"
-sourceSha: "3d9657bff5b1c2e26f817eed5cdfb2b57ce2705be06b8b1b77b3c86e4ff3e712"
-sourceCommit: "386dbefb78394afe8be1bc8af033dce7b64106ba"
-sourceDate: "2026-10-09T19:42:15+09:00"
+sourceSha: "e00a0cd753581da8d9337091113da9e9888c10ec49b3fa6ea4faeb800fb6b86e"
+sourceCommit: "b1e99ca95ebfd90e6e7e2def32cb678fe8b8b652"
+sourceDate: "2026-12-25T11:20:02+09:00"
 translationStatus: "translated"
 sidebar:
   order: 4119
@@ -125,7 +125,7 @@ ADR-116 WD5は、`ScopeIndexer`のテーブルウォーカーを単一の宣言�
 | `:single_valued`（`contested_*`を受け入れ可能） | `discovered_def_nodes`, `discovered_singleton_def_nodes`, `discovered_def_sources`, `discovered_singleton_def_sources`, `discovered_method_visibilities`, `discovered_parameter_envelopes`, `discovered_superclasses`, `discovered_header_nestings`, `data_member_layouts`, `struct_member_layouts` | メンバーごとに記録されるスロット種別、確実性ラッパーなし;メンバーが`contested_*`を受け入れる場合、兄弟が存在しそのキー ⊆ メンバーのキー | Rubyウィットネス（defの同一性は`source_location`） |
 | `:typed` | `declared_types`, `class_ivars`, `class_cvars`, `program_globals`, `program_global_seeds`, `in_source_constants`, `param_inferred_types` | すべての葉が`Rigor::Type`の値 | 型ラティス |
 | `:syntactic` | `discovered_def_nestings`, `patched_line_readers`, `clears_last_status`, `defines_case_equality`, `implicit_self_evidence` | ファイルのパースのみからの同じ値（これらについてはADR-53シャドウハーネスが維持される） | パース |
-| `:run_state` | `run_generation` | ランナーのシードのみが供給する不透明なトークン | なし |
+| `:run_state` | `run_generation`, `signed_returns` | ランナーのシードのみが供給する不透明なトークン; sig-genのみが設定するフラグ | なし |
 | `:sibling`（着地済み、#1600） | `possible_discovered_methods`, `possible_discovered_deferred_ranges`, `contested_discovered_def_nodes`, `contested_discovered_singleton_def_nodes`, `contested_discovered_method_visibilities`, `contested_discovered_parameter_envelopes` | `possible_*`はそのメンバーの形状を持ちすべてのエントリーがメンバー内に存在する; `contested_*`はメンバー内で解決されるキーパスのSet（`spec/support/declaration_member_shapes.rb:48–80`）、プロデューサーが投入するまでは注入された値に対してチェックされる | そのメンバーのもの |
 
 兄弟が存在するのは**そのメンバーが`DiscoveryIndex::SIBLINGS`で宣言されている場合、かつそのときに限られる** ── プロデューサーがそれを投入しているかどうかにかかわらず、`possible`ファクトを受け入れるよう指定されている ── そして形状チェックはキーパス形式をゲートする: `[class, name]`、およびエンベロープに対する`[class, [kind, name]]`であり、各々はメンバー内で解決される。

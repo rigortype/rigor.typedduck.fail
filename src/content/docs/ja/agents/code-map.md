@@ -3,9 +3,9 @@ title: "コードマップ"
 description: "rigortype/rigor docs/agents/code-map.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/agents/code-map.md"
 sourcePath: "docs/agents/code-map.md"
-sourceSha: "cc168c4875b9efef94f0cb24d0f51c26485ee7a12e7e7718456fb71af3039812"
-sourceCommit: "8f1c6b5e5cc439f191ba074ff41d80685221de87"
-sourceDate: "2026-12-24T08:38:25+09:00"
+sourceSha: "4ab8b005d1289d8181b59ad81caddab7bbc34efbb14b838e887a9404cf49e8c1"
+sourceCommit: "b1e99ca95ebfd90e6e7e2def32cb678fe8b8b652"
+sourceDate: "2026-12-31T14:14:21+09:00"
 translationStatus: "translated"
 sidebar:
   order: 9050
@@ -74,6 +74,7 @@ sidebar:
 | `lib/rigor/environment.rb` | `Environment`オブジェクト: エンジンがクラスやシグネチャについて尋ねる対象。 |
 | `lib/rigor/flow_contribution.rb` | 貢献バンドルとその来歴。 |
 | `lib/rigor/inline_rbs_reader.rb` | プロジェクトが解決するインラインRBSリーダー（組み込みパーサまたは`rbs-inline` gem、ADR-141 WD1）。 |
+| `lib/rigor/json_text.rb` | ソーステキストを保持するドキュメント用のJSON: `JSON`が拒否したドキュメントをUTF-8として再レンダリングする。 |
 | `lib/rigor/language_server.rb` | `lib/rigor/language_server/`を読み込む。 |
 | `lib/rigor/lens.rb` | lensドキュメントのバージョンとスパン形状。 |
 | `lib/rigor/library_probe.rb` | 設定されたどのライブラリ名を環境が読み込めるか。 |
@@ -107,8 +108,8 @@ sidebar:
 
 | 内容 | 場所 | 備考 |
 | --- | --- | --- |
-| 文のウォークとスコープのスレッディング | `lib/rigor/inference/statement_evaluator.rb` | エントリー: `evaluate`。代入、制御フロー、ループ、文位置のブロック、`def`およびクラス本体、パターンマッチ、rescueを担当する。ADR-116が切り出した2つのクラスタは`statement_evaluator/`配下のプレーンなモジュールであり、評価器と読み取る状態を引数として受け取る: `pattern_bindings.rb`（`PatternBindings`: `rescue`参照束縛、`case/in`、`=>`および`in`パターン、名前付きキャプチャ`=~`）と`def_arguments_and_assertions.rb`（`DefArgumentsAndAssertions`: 呼び出し引数としての`def`、RSpecマッチャーナローイング、RBS::Extendedおよびプラグインの戻り値後ファクト）。これらは`StatementEvaluator#sub_eval`、`#widen_index_target`、`#widen_attribute_write`、`#eval_def`をコールバックし、そのためにpublicかつ`@api private`とマークされている。 |
-| 式の型付け | `lib/rigor/inference/expression_typer.rb` | エントリー: `type_of`。ディスパッチテーブル、大半のノード別タイパー、ディスパッチ前後の呼び出し型付け、およびユーザーメソッド戻り値推論（`return_type_for`）を担当する。ADR-116が切り出したクラスタは`expression_typer/`配下のプレーンなモジュールであり、typerと読み取る状態を引数として受け取る: `composites.rb`（`Composites`: ハッシュ、配列、範囲、式展開、パススルーノード）と`writes.rb`（`Writes`: 値位置の代入と複合書き込み）── それぞれ`PRISM_DISPATCH`が名指しする同名の1行private委譲子を通じて到達 ── および`per_element_assemblers.rb`（`PerElementAssemblers`: 要素ごとのブロック畳み込みアセンブラとそのテーブル）。`missed_clause.rb`（`MissedClause`）はマーク付き`case`対象のミスが確実に取るアームに答える。`Composites`は`ExpressionTyper#type_of`をコールバックし、`Writes`は`#type_of`、`#dynamic_top`、`#resolve_constant_name`（後ろ2つはpublicかつ`@api private`）をコールバックする。 |
+| 文のウォークとスコープのスレッディング | `lib/rigor/inference/statement_evaluator.rb` | エントリー: `evaluate`。代入、制御フロー、ループ、文位置のブロック、`def`およびクラス本体、パターンマッチ、rescueを担当する。ADR-116が切り出した3つのクラスタは`statement_evaluator/`配下のプレーンなモジュールであり、評価器と読み取る状態を引数として受け取る: `pattern_bindings.rb`（`PatternBindings`: `rescue`参照束縛、`case/in`、`=>`および`in`パターン、名前付きキャプチャ`=~`）と`def_arguments_and_assertions.rb`（`DefArgumentsAndAssertions`: 呼び出し引数としての`def`、RSpecマッチャーナローイング、RBS::Extendedおよびプラグインの戻り値後ファクト）、さらに`operand_proof.rb`（`OperandProof`: 他方のオペランドをドロップする前に`&&` / `\|\|`の左オペランドが自身を証明するかどうか）。これらは`StatementEvaluator#sub_eval`、`#widen_index_target`、`#widen_attribute_write`、`#eval_def`をコールバックし、そのためにpublicかつ`@api private`とマークされている。 |
+| 式の型付け | `lib/rigor/inference/expression_typer.rb` | エントリー: `type_of`。ディスパッチテーブル、大半のノード別タイパー、ディスパッチ前後の呼び出し型付け、およびユーザーメソッド戻り値推論（`return_type_for`）を担当する。ADR-116が切り出したクラスタは`expression_typer/`配下のプレーンなモジュールであり、typerと読み取る状態を引数として受け取る: `composites.rb`（`Composites`: ハッシュ、配列、範囲、式展開、パススルーノード）と`writes.rb`（`Writes`: 値位置の代入と複合書き込み）── それぞれ`PRISM_DISPATCH`が名指しする同名の1行private委譲子を通じて到達 ── および`per_element_assemblers.rb`（`PerElementAssemblers`: 要素ごとのブロック畳み込みアセンブラとそのテーブル）。`missed_clause.rb`（`MissedClause`）はマーク付き`case`対象のミスが確実に取るアームに答える。`guard_signature.rb`（`GuardSignature`）は再帰ガードの`(receiver, method)`キーを綴り、`signed_return.rb`（`SignedReturn`）はsig-gen実行において呼び出しのフォールドより呼び出し先の宣言済み戻り値を選択する。`Composites`は`ExpressionTyper#type_of`をコールバックし、`Writes`は`#type_of`、`#dynamic_top`、`#resolve_constant_name`（後ろ2つはpublicかつ`@api private`）をコールバックする。 |
 | 双方にある同一構文 | 両ファイル | 文位置の構文は`StatementEvaluator`によって、値位置の構文は`ExpressionTyper`によって評価される。両者は`Scope#evaluate`と`Scope#type_of`を通じて相互に再帰する。ブロックエントリーと複合書き込みは双方に存在する（ADR-116 WD6）。どちらかを変更する前に両方を確認すること。 |
 | ナローイング | `lib/rigor/inference/narrowing.rb`, `lib/rigor/inference/narrowing/` | ステートレス。述語および型レベルのナローイング。より小さな機能は`lib/rigor/inference/indexed_narrowing.rb`などの兄弟ファイルにある。型の真偽性や網羅性から何かを結論づける読み手は、生の判定ではなく`CertaintyGate`（`lib/rigor/inference/certainty_gate.rb`）に尋ねる。ADR-116が切り出したリーフクラスタは`narrowing/`配下のモジュールであり、`Narrowing`が呼び出し、`Complements`（`narrow_not_refinement`）と`RegexMatch`（`narrow_nil`、`narrow_not_class`）からのみ`Narrowing`へコールバックする: `complements.rb`（補集合、有限ドメイン、整数範囲代数）、`presence_predicates.rb`（空判定とキー存在）、`class_dispatch.rb`（キャリアごとの`narrow_class`）、`regex_match.rb`（正規表現マッチ述語、キャプチャグループ）。 |
 | 代入可能性（Assignability） | `lib/rigor/inference/acceptance.rb` | 「この型はあの型を受理するか」（理由付き）。 |

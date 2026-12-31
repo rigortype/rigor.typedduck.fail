@@ -3,9 +3,9 @@ title: "`rigor lsp`: 言語サーバー"
 description: "rigortype/rigor docs/internal-spec/language-server.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/internal-spec/language-server.md"
 sourcePath: "docs/internal-spec/language-server.md"
-sourceSha: "23a8c6f1066bc83515ca6db7b3cc0c31cd24081db922ee4f29199659d73eb249"
-sourceCommit: "ddc8d375a3db70284858b7a5e58b502ae542842e"
-sourceDate: "2026-12-23T19:17:21+09:00"
+sourceSha: "61e3476875610893bc441769c305e6105d6d06de0eed8dccd3eaf27ec1f4a248"
+sourceCommit: "b1e99ca95ebfd90e6e7e2def32cb678fe8b8b652"
+sourceDate: "2026-12-26T05:31:39+09:00"
 translationStatus: "translated"
 sidebar:
   order: 3050
@@ -76,7 +76,7 @@ sidebar:
 - **基準とキー付け:**キャッシュされた回答は[ADR-87](../../adr/87-null-build-floor/)のstat前提の下で非キャッシュ実行と一致しなければなりません（MUST）。スロットはバッファエントリーの同一性（`didOpen`/`didChange`ごとに新しいエントリー）でキー付けされ、URI、バージョン、世代では決してキー付けされません。
 - **ワールドトークン（`ProjectContext#world_token`、`WorldToken`）:**同一性で`Environment`とプロジェクトスキャンを比較し、設定内容、`effects:`同一性、`effects_mode`（§「エディタでのエフェクト」）、およびフォールド順の設定済みファイル内容ダイジェストを比較します。プラグイン読み取りはトークンではなくスロットのレシートに置かれます。コンシューマーは独自キーを組み立てるのではなくトークンを比較しなければなりません（MUST）。未保存の他バッファは、required-feature集合を動かさない限り入力になりません（[ADR-124](../../adr/124-editor-publish-cross-file-discovery/) WD2）。
 - **ワールド再検証:** `workspace/didChangeWatchedFiles`なしでリクエストスコープごとに1回（最初のトークン読み取りまたは`ProjectContext#fold_view_for`時）チェックされます（#3634）: 設定済みファイルとシグネチャファイルを再リストし（stat検証）、`Plugin::IoBoundary`行を検証します。変更があればワールドをリセットして再構築します。構築済みワールドの一部のみがチェックされ、`Plugin::IoBoundary`外の読み取りはカバーされません。
-- **ディレクトリリストと鮮度:**一致したリスト（設定済みパス、シグネチャルート、プラグイン`**/` + 1名前パターン）はリスト前に取得した走査済みディレクトリの`(inode, mtime, ctime)`を格納し、`mtime`と`ctime`の両方が取得時刻より1秒以上前の場合（#1586）かつ`cache.validation: digest`でない場合にのみ信頼されます。シグネチャファイル、プラグイン読み取りファイル、`:stat`行は毎リクエストstatチェックされ、他のプラグイン行パターンは毎リクエスト完全に検証されます。設定済みファイルダイジェストはADR-87 statパックを使用します（安定 -> `File::Stat`、移動／競合 -> 再ハッシュ、`digest`モード -> 常に再ハッシュ、整秒mtime -> #1586修正まで再ハッシュ）。
+- **ディレクトリリストと鮮度:**一致したリスト（設定済みパス、シグネチャルート、プラグイン`**/` + 1名前パターン）はリスト前に取得した走査済みディレクトリの`(inode, mtime, ctime)`を格納し、`mtime`と`ctime`の両方が取得時刻より1秒以上前の場合（#1586）かつ`cache.validation: digest`でない場合にのみ信頼されます。シグネチャファイル、プラグイン読み取りファイル、`:stat`行は毎リクエストstatチェックされ、他のプラグイン行パターンは毎リクエスト完全に検証されます。設定済みファイルとシグネチャのダイジェストはADR-87 statパックを使用します（安定 -> `File::Stat`、移動／競合 -> 再ハッシュ、`digest`モード -> 常に再ハッシュ）。#1586が修正されるまで、整秒のmtimeはファイルごとに信頼されません: 設定済みファイル、シグネチャファイル、またはプラグイン読み取りファイルは再ハッシュされ、定義へ移動のファイルごとファクトとrequired-featuresスキャンはそれを再読込し、時刻とプロジェクトスキャンの構築の間に1整秒以上の差がないファイルを列挙する`:stat`リスト行は古くなったとみなされます（その構築より後の変更時刻はchange timeのみで判定されます）。
 - **粗粒度レシート:**トークンが動くとミスして再構築します（ワールド差分なし）。レシートは構築と後の読み取りからファイル／比較器（comparator）またはリストごとに最も早い`Plugin::IoBoundary`行を保持し、古い行があるとミスになります。
 - **スコープ、保持、スレッド:**リクエストスコープ内でのみ構築／読み取りされます。開いているドキュメントごとに1スロット（現在のバッファのみ）を保持し、クローズ／変更時にドロップされ、上限は`PositionIndexCache::MAX_ENTRIES`（LRU）です。新しいトークンまたはワールドリセットはすべてのインデックスをドロップします（パースは残ります）。ディスパッチスレッド上でシングルスレッドであり、バックグラウンドのリセットは`WorldEpoch`を進め、ディスパッチスレッドが次のキャッシュエントリー時に適用します。
 - **エポックゲート付きワールド構築（#3731、#3730）:**遅延ワールドフィールド（required features／シグネチャ記録を伴う環境、プロジェクトスキャン、ワールドキー、設定済みファイルリスト／実パス／ディスカバリバンドル、required-featureスキャン、保存ラウンドのインクリメンタルセッション。キャッシュストアは保存ラウンドリセットによってのみドロップ）は`WorldEpoch`ごとに1回構築されます。エポックはリセットおよび設定/`effects:`/`effects_mode`変更時に進みます。リーダーは進行中の現在エポック構築を待機し（fork済み／死亡スレッドを除く）、古いエポックの構築は何もインストールしません。同時生成されたフィールドはアトミックにインストールされ、ワールドキーが最初に取得されます。
@@ -332,7 +332,8 @@ sidebar:
 ティア0–1（`References::OccurrenceScan`）は構文で識別子一致を分類し、ティア2（`References::Ledger`）はカーソル定義者ファミリーの開いた行を決定します:
 
 - **ファミリー`F` / `H`（WD2）:** `F` = `H`内で名前を定義する側、`H` = `F`の祖先（`Scope::ResolutionChain`）とプロジェクト子孫（`References::ReverseAncestry`）+ それらの子孫のプロジェクト祖先を不動点まで（`F`がクラスインスタンス側を持ちプロジェクトがその上で名前を定義するとき`Object`/`Kernel`/`BasicObject`が`H`に参加）。`module_function`は両側を1つのファミリーに置きます。
-- **開いたインクルーダー集合:**オブジェクト拡張されたとき、または非定数／非`self`の`include`/`prepend`/`extend`がそれを名指すか未知モジュールを取るときに開きます（コーパスRubyファイル上の`References::MixinScan`。リテラルとcall-argマッチャーは除外）。定数書き込みエイリアス（リテラル／動的`const_set`を含む全コーパスRubyファイル上の`CorpusCensus`）と無名オブジェクト拡張（`Inference::ObjectExtensions`）はすべてのモジュールのインクルーダー集合を開きます（未知の外部定数パスは開かない）。`h5`、`h6`、`h7`、`h7b`、`ty2`で定義と一致します。
+- **開いたインクルーダー集合:**オブジェクト拡張されたとき、または非定数／非`self`の`include`/`prepend`/`extend`がそれを名指すか未知モジュールを取るときに開きます（コーパスRubyファイル上の`References::MixinScan`。リテラルとcall-argマッチャーは除外;ファイル内容とターゲットRubyによりリクエスト間で保持、`LanguageServer::MixinScans`）。定数書き込みエイリアス（リテラル／動的`const_set`を含む全コーパスRubyファイル上の`CorpusCensus`）と無名オブジェクト拡張（`Inference::ObjectExtensions`）はすべてのモジュールのインクルーダー集合を開きます（未知の外部定数パスは開かない）。`h5`、`h6`、`h7`、`h7b`、`ty2`で定義と一致します。
+- **型付けされるもの:**ファイルはオープンな呼び出し形状の行を保持する場合にのみ型付けされ、その中の`def`は任意の深さ（ヒアドキュメントの式展開を含む）でそれを保持する場合にのみ進入されます。ファイルのテーブル（インスタンス変数・クラス変数、定数、メソッド発見）は引き続きすべての`def`から構築されます。行、判定、ターゲット、および理由はファイルの完全なインデックスのものと等しくなければなりません（MUST）が、再帰サイクル内で推論されるメソッド戻り値は、戻り値メモがサイクルのどのメソッドを先に問い合わせたかに依存するため、一方では`Dynamic[top]`を、他方では型を読み取る場合があります（[ADR-84](../../adr/84-cross-file-return-memo-scoping/) WD6）（`spec/rigor/references/ledger_def_scoped_typing_spec.rb`）。
 
 | 行 | 判定 |
 | --- | --- |

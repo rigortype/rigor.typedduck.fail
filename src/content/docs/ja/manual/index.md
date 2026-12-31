@@ -3,8 +3,9 @@ title: "Rigorユーザーマニュアル"
 description: "rigortype/rigor docs/manual/README.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/manual/README.md"
 sourcePath: "docs/manual/README.md"
-sourceSha: "015a4bd538dd02d1725286dc12d379cccd2bb7ffc34d68901cd5f3e67f3bbf7c"
-sourceCommit: "d19c9306f46b59d84bde8ac1a5a43f54be23c023"
+sourceSha: "255f113b155d17224f5ebdc15182c0149f8e07b775e987709a6fb885d59bd011"
+sourceCommit: "b1e99ca95ebfd90e6e7e2def32cb678fe8b8b652"
+sourceDate: "2026-12-24T18:59:59+09:00"
 translationStatus: "translated"
 sidebar:
   order: 9000
@@ -29,6 +30,7 @@ Rigorのインストール、実行、設定、運用方法について説明し
 3. [設定](03-configuration/): `.rigor.yml`キーリファレンス、設定ファイル探索、`includes:`による継承。
 4. [診断](04-diagnostics/): ルールIDカタログ、重要度プロファイル、`# rigor:disable`による抑制。
 5. [推論型の検査](05-inspecting-types/): `assert_type` / `dump_type`ソースヘルパーと`rigor annotate` / `rigor type-of`コマンド。
+20. [定義と参照の検索](20-navigating-code/): `rigor symbols` / `definition` / `references` — 名前変更や削除の前に、誰がメソッドを定義し誰が呼び出しているかを調べる（実験的）。
 16. [RBS::Extendedアノテーション](16-rbs-extended-annotations/): `*.rbs`ファイルに書く`%a{rigor:v1:…}`アノテーション: `return:` / `param:`オーバーライド、述語とアサーションのナローイング、`conforms-to`、そしてHKTディレクティブ。
 
 ### プロジェクトへのRigor導入

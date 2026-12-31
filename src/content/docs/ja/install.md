@@ -3,9 +3,9 @@ title: "Rigorのインストール — AIエージェント向け手順"
 description: "rigortype/rigor docs/install.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/install.md"
 sourcePath: "docs/install.md"
-sourceSha: "fb5ce207eabd2895d5332eb0165648334a4a1a7a81125d73ba7f542849ffd63d"
-sourceCommit: "093cd73e92101b3c6a1ade861ff46ef45dacbe1c"
-sourceDate: "2026-12-10T16:35:30+09:00"
+sourceSha: "59f87a31f8be3b0a1b192016a619cbaa38ded937092d157b5f201e4aabc06e55"
+sourceCommit: "b1e99ca95ebfd90e6e7e2def32cb678fe8b8b652"
+sourceDate: "2026-12-26T00:54:18+09:00"
 translationStatus: "translated"
 sidebar:
   order: 9050
@@ -27,7 +27,7 @@ sidebar:
 
 まず**プロジェクトが**使用するRubyを特定します。`.ruby-version`、`.tool-versions`、`mise.toml`（または`.mise.toml`）、`Gemfile`の`ruby`行、`.github/workflows/`内の`ruby-version:`を確認してください。これによりRigorのピン留め方法が決まります:
 
-- **プロジェクトがすでにRuby 4.0を使用している** → 下のケースA、B、Cのいずれか。
+- **プロジェクトがすでにRuby 4.0を使用している** → 下のケースA、B、Cのいずれか。インストールするRigorが0.5.2以降である場合はRuby 4.1も同様であり、それらのケースでは`4.0`を`4.1`と読み替えてください。
 - **プロジェクトがそれ以外のRubyを使用している** → ケースP。`mise use ruby@4.0`など、プロジェクトのRuby選択を変更するコマンドは一切実行しないでください。それでもユーザーが変更を望む場合は、どのバージョンを置き換えるかを先に伝えてください。
 - **いずれのファイルにもRubyが指定されていない** → プロジェクトがどのRubyで動作しているかユーザーに尋ねてください。`ruby = "4.0"`を記録すると共同作業者全員が4.0に移行することになるため、ユーザーが同意した場合にのみケースAを使い、それ以外はケースPを使ってください。
 
@@ -90,7 +90,7 @@ cd -
 
 ```ruby
 source "https://rubygems.org"
-ruby ">= 4.0.0", "< 4.1"
+ruby ">= 4.0.0", "< 4.2"
 gem "rigortype", "~> 0.5"
 ```
 

@@ -3,9 +3,9 @@ title: "RBS互換型"
 description: "rigortype/rigor docs/type-specification/rbs-compatible-types.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/type-specification/rbs-compatible-types.md"
 sourcePath: "docs/type-specification/rbs-compatible-types.md"
-sourceSha: "844a630c7b6a75ceeb92ecdac3cd855aff3c6ca77b98e4b26882e6851644b895"
-sourceCommit: "946539726906d2bd14f395ca4ea16e7d990e2515"
-sourceDate: "2026-10-27T21:39:36+09:00"
+sourceSha: "3a47f9ac074c6b443d40753023d5f832b8aacb0084a7626241ba2ba139c5a696"
+sourceCommit: "b1e99ca95ebfd90e6e7e2def32cb678fe8b8b652"
+sourceDate: "2026-12-26T02:55:41+09:00"
 translationStatus: "translated"
 sidebar:
   order: 2050
@@ -74,3 +74,14 @@ RBSからの型変数の境界と宣言サイトの変性は保持されます�
 ### `untyped`
 
 `untyped`はRBS境界で両方向に保持されます。内部精密表現は`Dynamic[top]`で、完全な代数は[value-lattice.md](../value-lattice/)にあります。RBSからRigorへのラウンドトリップとその逆は正確です。
+
+## スケルトン宣言
+
+RBSがクラスを宣言しつつ、そのクラスが応答するもののほとんどを省略していることがあります: rbs 4.3.0は`Gem::Package`とそのTarリーダーをそれぞれコンストラクタ1つだけで宣言しています。Rigorはそのようなクラスのリスト（`data/builtins/skeleton_classes.yml`）を保持しています。このリストはクラス名のみを挙げ、メソッド名は挙げず、ロードされたRBSがそのクラスを宣言している間にのみ適用されます。
+
+リストされたクラス、およびRBSスーパークラスチェーンがリストされたクラスを含むクラスに対して:
+
+- そのRBSが宣言するメソッド、またはpublicに継承するメソッドは、宣言された応答を保持します;
+- インスタンス上またはクラスオブジェクト上のその他のすべての呼び出しは未知であり、`Dynamic[top]`を返します。クラスが継承するだけのprivateメソッドは、レシーバーが`self`でないときは未知として扱われるため、`Gem::Package.open`は`Kernel#open`になりません。暗黙的または`self`レシーバー上では、オーバーロードの1つが`bot`を返す場合（`raise`、`exit`、`abort`）を除き、継承された`Kernel`シグネチャも未知になります;
+- プロジェクト自身のソースがそのクラス上に定義するメソッドは、その定義から応答します;
+- `call.undefined-method`は発火せず、片側にそのようなクラスを含むユニオンに対しても同様です。リストされたクラスは自身が宣言するシグネチャに対してのみ`call.wrong-arity`と`call.argument-type-mismatch`をチェックします。サブクラスは`Object`、`Kernel`、`BasicObject`、`Module`、または`Class`が宣言するもの以外のすべてのシグネチャに対してそれらをチェックします。

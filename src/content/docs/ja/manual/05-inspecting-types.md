@@ -3,9 +3,9 @@ title: "推論型の確認"
 description: "rigortype/rigor docs/manual/05-inspecting-types.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/manual/05-inspecting-types.md"
 sourcePath: "docs/manual/05-inspecting-types.md"
-sourceSha: "ca0083e965604a9585e372759fb21aa09e84f64969f33780734e3247496d5f77"
-sourceCommit: "dd9a97915411c94081f504402ab2c9cf7820e9ae"
-sourceDate: "2026-10-19T01:35:46+09:00"
+sourceSha: "30ede6f9ccbf15cb73119646be854b82d8d2673602f800e8ca38795eaf95adfe"
+sourceCommit: "b1e99ca95ebfd90e6e7e2def32cb678fe8b8b652"
+sourceDate: "2026-12-24T18:59:59+09:00"
 translationStatus: "translated"
 sidebar:
   order: 9005
@@ -114,3 +114,6 @@ JSONドキュメントの仕様は、[lens出力仕様](../../internal-spec/lens
 | 導出を一歩ずつリプレイしたい | `rigor trace` |
 | 解析途中にコンテキスト内で型を出力したい | `dump_type` |
 | 型を**アサート**してリグレッションチェックしたい | `assert_type` |
+| メソッドやクラスがどこで定義されているか知りたい | [`rigor definition`](../20-navigating-code/) |
+| 名前変更や削除の前に、誰がそのメソッドを呼んでいるか知りたい | [`rigor references`](../20-navigating-code/) |
+| うろ覚えの宣言の完全名を知りたい | [`rigor symbols`](../20-navigating-code/) |

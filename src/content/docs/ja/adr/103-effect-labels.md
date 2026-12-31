@@ -3,9 +3,9 @@ title: "ADR-103 — エフェクトラベル: オプトインの、スナップ�
 description: "rigortype/rigor docs/adr/103-effect-labels.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/adr/103-effect-labels.md"
 sourcePath: "docs/adr/103-effect-labels.md"
-sourceSha: "04202dfc78ecfd069fa4a909be224d22b0d70de0f2b001f6bd463da5e8ea8f32"
-sourceCommit: "093cd73e92101b3c6a1ade861ff46ef45dacbe1c"
-sourceDate: "2026-12-10T12:23:51+09:00"
+sourceSha: "5fe9421504f4c19aa19c08726612967a9c73ba12250b62e8ec133712e628b2af"
+sourceCommit: "b1e99ca95ebfd90e6e7e2def32cb678fe8b8b652"
+sourceDate: "2026-12-31T04:54:05+09:00"
 translationStatus: "translated"
 sidebar:
   order: 4103
@@ -101,7 +101,7 @@ rigor-railsは§11.2の表に従ってトランスポートと`rails.*`の意味
 - **純粋性の綴り**。`%a{pure}`が唯一の純粋性アノテーション;`rigor:v1:pure`は実装せず、純粋性ポリシーの本文は`%a{pure}`を名指すよう修正する。`effects.check`がオンのときは常にチェックされる——`effects:`ブロックがオプトインなので、別個の相互運用ゲートはない。
 - **文法**。`%a{rigor:v1:effect io.db, nondet.time}`——スペース区切りのヘッド（`assert` / `conforms-to`ファミリー）、カンマ区切りの素のトークン、パーレンで囲んだコメントなし（RBSには本物のコメントがある;コーパスの規則は素のトークン）。空のリストは不正。クラスレベルのアノテーションはRubyのクラス発見が知るすべてのメソッド（再オープン、他のファイル、合成された`attr_*` / `define_method`を含む）へ分配され、サブクラスへは決してされない;モジュール上ではそのモジュール自身のメソッドのみへ;メソッドごとが勝つ。
 - **同一性**。キーは既存のシンボルテーブルに従う: `Class#m` / `Class.m`、トップレベルdefは`<toplevel>#m`（`ScopeIndexer::TOP_LEVEL_DEF_KEY`）、再オープンは和、`define_method(:lit)`は`Class#lit`の下（そのブロックが本体になる——発見の拡張。defノードテーブルは今日それをスキップするので）、`attr_*` / `Struct` / `Data`のアクセサは合成（リーダー∅、ライター`mutate.self`）。
-- **起点** = `(callee-or-construct, colouring-source)`、行なし;サイトはレポートのためだけに実行ごとに保持される。ポリシーの解消は起点ごと: バンドルは、そのラベルの**いずれか**が許容されたときに解消される（起点が*何のため*だったかを許容することがそのトランスポートを解放する）。汚染原因は型仕様の閉じたenum: `dynamic-receiver`（`DynamicOrigin`の名前で副原因づけ）・`dynamic-send`・`method-missing`・`unresolved-self-call`・`opaque-callable`・`unknown-ownership`・`plugin-attribution`・`template-not-analysed`・`collector-error`・`budget`。
+- **起点** = `(callee-or-construct, colouring-source)`、行なし;サイトはレポートのためだけに実行ごとに保持される。ポリシーの解消は起点ごと: バンドルは、そのラベルの**いずれか**が許容されたときに解消される（起点が*何のため*だったかを許容することがそのトランスポートを解放する）。汚染原因は型仕様の閉じたenum: `dynamic-receiver`（`DynamicOrigin`の名前で副原因づけ）・`dynamic-send`・`method-missing`・`unresolved-self-call`・`unevaluated-call`（#4441）・`opaque-callable`・`unknown-ownership`・`plugin-attribution`・`template-not-analysed`・`collector-error`・`budget`。
 - **スナップショットとCLI**。`.rigor-effects.yml`、JSON互換部分集合のYAML;`methods:`は平坦に射影されたラベルリストを示す（起点は`explain`の仕事）;合成された既定サマリーと網羅的∅のメソッドは省略（`--full`ですべて列挙）。動詞は`rigor baseline`をミラーする: `rigor effects [PATH]`（レポート）、`rigor effects update`（常に書く）、`check`（テキスト / `--format json`、`--baseline PATH`;終了`0`は最新、`1`はドリフト、`64`は使用法——文書化された慣習）、`diff`、`explain`（リーチ変化ごとの最短エッジ経路）。`reach:`は既定で空;プリセットはプラグインが名前を付け（`effect_entry_points:`）、設定が採用する;`unused --entry-point`のglob構文を共有する。
 - **設定**。`effects:`が存在 ⇒ 収集オン;`check: true`が既定;`views: false`;キーは`snapshot.{path,reach,gate}`・`labels`・`attribution`・`envelopes[]{match|namespace, effect}`・`tolerated`。ラベルの*形*はロード時に検証される（tier 2);プラグインロード後にレジストリに未知のラベルはそのエンベロープを⊤にし、`.rigor.yml`に位置づけられた`effect.unknown-label`として表面化する（`rbs.coverage.quarantined-signature`の先例）——設定監査はネストした値へは拡張されない。`effects:`ブロックのない`rigor effects`は暗黙の`effects: {}`の下でアドホックに走り、`rigor check`とキャッシュを共有しない。
 - **診断**。`effect.envelope-exceeded`はRubyの`def`に位置づけられ（修正が入る場所であり、`# rigor:disable`が効く場所——`.rbs`に位置づけられた`unsatisfied-conformance`の先例は意図的に踏襲しない）、メッセージ内でエンベロープのソースを名指す。重大度: `envelope-exceeded` / `liskov-widened`はlenient / balanced / strictでwarning / warning / error;`unknown-label`はinfo / info / warning;`discarded-pure-result`はどこでもoff。

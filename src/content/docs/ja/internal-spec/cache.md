@@ -3,9 +3,9 @@ title: "キャッシュレイヤー — `Rigor::Cache`"
 description: "rigortype/rigor docs/internal-spec/cache.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/internal-spec/cache.md"
 sourcePath: "docs/internal-spec/cache.md"
-sourceSha: "467fe738d4126a89e692a64f7bb48c83ea5b8b5cb0ef551b64d11dcb87ac6e2c"
-sourceCommit: "0956dfc9b5afc57c839a1dbdbc6346b4f5fe16ed"
-sourceDate: "2026-12-23T01:31:26+09:00"
+sourceSha: "3454d78a5ab5365fadff8d2924283aa5b6d49c005c01b117169e889bea047eb9"
+sourceCommit: "b1e99ca95ebfd90e6e7e2def32cb678fe8b8b652"
+sourceDate: "2026-12-25T18:19:17+09:00"
 translationStatus: "translated"
 sidebar:
   order: 3050
@@ -193,7 +193,7 @@ GlobEntry       :: { root: String, pattern: String, value: String, mode: :stat|:
 - 変更検出はディスク上のstatタプルではなく、スナップショットの記録済みダイジェストに対するバッファの内容ダイジェストを使用します。
 - バッファを伴うセッションはスナップショットを書き戻してはならず（MUST NOT）、再利用可能なスナップショットが存在しない場合は辞退します。
 
-### `Payload`（`SCHEMA = 58`）
+### `Payload`（`SCHEMA = 60`）
 
 ```
 Payload :: Data[
@@ -312,7 +312,7 @@ Payload :: Data[
 
 `Runner::RunLevelFacts` `replay`宣言（[ADR-116](../../adr/116-hot-file-restructuring/) WD3）— 絞り込み実行は2つの入力のみをリプレイします（このリストの変更には`SCHEMA`のバンプが必要）:
 
-1. **`definition_build_failures`**（`rbs.coverage.definition-build-failed`、[#696](https://github.com/rigortype/rigor/issues/696)）: フリーズされた`unresolved_type_name_detail`を含む5要素タプル（[#997](https://github.com/rigortype/rigor/issues/997)）。閉包内の`virtual:`バッファまたは削除ファイルを名指すエントリーは`PoolCoordinator#redemand_stale_failures` / `RbsLoader#redemand_definition`経由で再要求されます（[#1929](https://github.com/rigortype/rigor/issues/1929)）。
+1. **`definition_build_failures`**（`rbs.coverage.definition-build-failed`、[#696](https://github.com/rigortype/rigor/issues/696)）: フリーズされた`unresolved_type_name_detail`（[#997](https://github.com/rigortype/rigor/issues/997)）、mixin数、および位置を除いたRBS自身のメッセージ（[#4147](https://github.com/rigortype/rigor/issues/4147)）を含む7要素タプル。閉包内の`virtual:`バッファまたは削除ファイルを名指すエントリーは`PoolCoordinator#redemand_stale_failures` / `RbsLoader#redemand_definition`経由で再要求されます（[#1929](https://github.com/rigortype/rigor/issues/1929)）。
 2. **`hkt_scan_failure`**（`rbs.coverage.hkt-scan-failed`、[#784](https://github.com/rigortype/rigor/issues/784)、[#794](https://github.com/rigortype/rigor/issues/794)）。
 
 その他のすべての実行レベル行（`synthesized-namespace`、`quarantined-signature`、`environment-build-failed`、`inline-rbs-dropped`、`signature-standdown`、`conforms-to`、プラグイン`prepare` / プール縮退行）は非キャッシュのままです。次のフル実行までの既知の残余: (1) `sig:`のみの失敗上の消失した需要（[#796](https://github.com/rigortype/rigor/issues/796)）、（2）名指しされた競合バッファまたは`hkt_scan_failure`に触れない仮想RBS編集、（3）編集によって唯一の需要が除去された再導出クラス（[#2060](https://github.com/rigortype/rigor/issues/2060)）。

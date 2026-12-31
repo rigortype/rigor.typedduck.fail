@@ -3,9 +3,9 @@ title: "エフェクトラベル — コードが何を「する」か"
 description: "rigortype/rigor docs/manual/19-effect-labels.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/manual/19-effect-labels.md"
 sourcePath: "docs/manual/19-effect-labels.md"
-sourceSha: "b6759d3835f53772841fcc9cedcd3587d0ed31db5f753ab0ad42ab42cb012b03"
-sourceCommit: "0956dfc9b5afc57c839a1dbdbc6346b4f5fe16ed"
-sourceDate: "2026-12-23T01:54:02+09:00"
+sourceSha: "9b6a80e9d4016eb983c2379c9c253b84dfc2097fc4a1c2441e8e4beea75b399d"
+sourceCommit: "b1e99ca95ebfd90e6e7e2def32cb678fe8b8b652"
+sourceDate: "2026-12-31T04:54:05+09:00"
 translationStatus: "translated"
 sidebar:
   order: 9019
@@ -21,7 +21,7 @@ Rigorはエフェクトを実行ごとに一度収集し、3つの方法で公�
 
 | サーフェス | コマンド | 答える問い | 失敗しうるか？ |
 | --- | --- | --- | --- |
-| **レポート** | `rigor effects` | 「すべてのメソッドは、いま何をするか？」 | 決して — 常に0で終了 |
+| **レポート** | `rigor effects` | 「すべてのメソッドは、いま何をするか？」 | 見つけた内容では決して失敗しない — サポートされていない`target_ruby`では1で終了 |
 | **スナップショット** | `rigor effects update` / `check` / `diff` / `explain` | 「最後に合意してから何が変わったか？」 | `check`は**あらゆる**ドリフトで1で終了 |
 | **宣言された境界** | `.rigor.yml`の`effects.envelopes:`、シグネチャ内の`%a{pure}` / `%a{rigor:v1:effect …}` | 「このメソッド自身のコードは、してよいと述べたことを超えたか？」 | `rigor check`の診断、**証明済み**ラベルに対してのみ |
 
@@ -48,8 +48,8 @@ Rigorはエフェクトを実行ごとに一度収集し、3つの方法で公�
 主なルール:
 
 - **フレーム所有の書き込みはラベルを持ちません**。同じメソッド内で確保され決して外に出ないオブジェクトを変更しても（`Foo.new`の`initialize`内の`@x = …`を含む）、ラベルは生成されません。
-- **メモ化リーダーはエンベロープの下で純粋のまま保たれます**。 `@x ||= expr`（または`@x = expr unless @x`）は`writes-this.memo`を生成し、`@x`が他の場所で変更されたり状態フラグ（`@closed ||= true`）であったりしない限り、`%a{pure}`を含むすべてのエンベロープがこれを許容します。`expr`自体のエフェクトは引き続き数えられます。
-- **プラグインと設定はルートを追加します**。 Railsプラグインは`rails.*`を登録します;プロジェクトは[`effects.labels:`](../03-configuration/#effect-labels)でカスタムルートを追加できます。
+- **メモ化リーダーはエンベロープの下で純粋のまま保たれます**。`@x ||= expr`（または`@x = expr unless @x`）は`writes-this.memo`を生成し、`@x`が他の場所で変更されたり状態フラグ（`@closed ||= true`）であったりしない限り、`%a{pure}`を含むすべてのエンベロープがこれを許容します。`expr`自体のエフェクトは引き続き数えられます。
+- **プラグインと設定はルートを追加します**。Railsプラグインは`rails.*`を登録します;プロジェクトは[`effects.labels:`](../03-configuration/#effect-labels)でカスタムルートを追加できます。
 
 `rigor effects --list-labels`を実行すると、コードを解析せずに登録済みのすべてのラベルを即座に出力できます。規範的な仕様は <https://rigor.typedduck.fail/type-specification/effect-labels/> にあります。
 
@@ -182,9 +182,9 @@ methods:
 Run `rigor effects explain` to see what caused this, and `rigor effects update` to accept it.
 ```
 
-`+`/`-`は証明レーンの変更、`≤+`/`≤-`は宣言レーンの変更、`materialised`は宣言ラベルが証明済みになったこと、`exhaustive → not`は解決不能な呼び出しが追加されたこと、`+symbol`/`-symbol`は追加／削除されたメソッドを示します。
+`+`/`-`は証明レーンの変更、`≤+`/`≤-`は宣言レーンの変更、`materialised`は宣言ラベルが証明済みになったこと、`exhaustive → not`はメソッドがRigorの解決できない、または評価しなかった呼び出しを持つようになったこと、`+symbol`/`-symbol`は追加／削除されたメソッドを示します。
 
-`rigor effects explain`（またはリーチと直接の原因を見るには`--symbol KEY`）を実行してから、`rigor effects update`を実行し、更新されたスナップショットをコード変更と一緒にコミットしてください。`rigor effects diff`は同じ比較を出力し、常に`0`で終了します。
+`rigor effects explain`（またはリーチと直接の原因を見るには`--symbol KEY`）を実行してから、`rigor effects update`を実行し、更新されたスナップショットをコード変更と一緒にコミットしてください。`rigor effects diff`は同じ比較を出力し、それでゲートすることは決してありません: 何を見つけても`0`で終了し、`1`になるのはサポートされていない`target_ruby`のときだけです。
 
 ## CIでは
 

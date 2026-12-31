@@ -3,9 +3,9 @@ title: "CLIコマンドリファレンス"
 description: "rigortype/rigor docs/manual/02-cli-reference.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/manual/02-cli-reference.md"
 sourcePath: "docs/manual/02-cli-reference.md"
-sourceSha: "d2596d9bfdd1194c6d78154d545acf304bd4faa67af7661008d355480d984c05"
-sourceCommit: "8f1c6b5e5cc439f191ba074ff41d80685221de87"
-sourceDate: "2026-12-24T10:38:02+09:00"
+sourceSha: "df5bd5557d3de64703beff61daca822166781e13a4d0c99974005762c72d6a5e"
+sourceCommit: "b1e99ca95ebfd90e6e7e2def32cb678fe8b8b652"
+sourceDate: "2026-12-25T20:56:13+09:00"
 translationStatus: "translated"
 sidebar:
   order: 9002
@@ -83,7 +83,7 @@ rigor annotate [options] FILE
 | `--[no-]color` | ANSIカラーを強制または無効化（`NO_COLOR`を尊重）。 |
 | `--[no-]bat` | `bat`によるシンタックスハイライトを強制または無効化（カラー有効かつ`PATH`に`bat`があるときデフォルトでオン）。 |
 
-再実行すると既存の`#=>`（およびレガシーな`#=> dump_type:`）コメントがその場で置き換えられます。成功時は`0`、ファイル欠落や構文エラー時は`1`、使用法エラー時は`64`で終了します。
+再実行すると既存の`#=>`（およびレガシーな`#=> dump_type:`）コメントがその場で置き換えられます。成功時は`0`、ファイル欠落・構文エラー・未サポートの`target_ruby`時は`1`、使用法エラー時は`64`で終了します。
 
 ## JSONドキュメント
 
@@ -102,6 +102,7 @@ rigor type-of [options] FILE LINE COL
 
 - **クロスファイルコンテキスト:**プロジェクトファイルが変更されていない場合、既存の`rigor check --incremental`スナップショットから宣言（および`parameter_inference`コールサイト型）を読み取り専用で読み込みます。そうでなければファイルを単独で型付けします（外部定数は`Dynamic[top]`）。
 - **テンプレート:**列が一意に逐語コンパイル済みRubyにマッピングされる場合、テンプレートの`LINE:COL`でプラグインがコンパイルしたテンプレート（例: `rigor-actionpack`下のERB）をプローブします。そうでなければ`1`で終了します（`no expression found at …`）。
+- **終了コード:**設定内の未サポートの`target_ruby`も`1`で終了します。
 - **環境:**プローブコマンド（`type-of`、`type-scan`、`trace`、`annotate`）は永続キャッシュを使わずに環境を新規構築します（`rigor check --no-cache`に相当）。
 
 ## `rigor lens`
@@ -123,7 +124,7 @@ rigor lens [options] FILE...
 
 ## `rigor definition`
 
-シンボルまたは指定位置の名前を定義している箇所を表示します（実験段階）。
+シンボルまたは指定位置の名前を定義している箇所を表示します（実験段階）。[Finding definitions and references](../20-navigating-code/)を参照してください。
 
 ```sh
 rigor definition [options] TARGET
@@ -143,7 +144,7 @@ rigor definition app/models/order.rb:12:8
 
 ## `rigor references`
 
-プロジェクト内でメソッド名が綴られているすべての箇所を、Rigorがそれについて言える内容ごとにグループ化して表示します（実験段階）。
+プロジェクト内でメソッド名が綴られているすべての箇所を、Rigorがそれについて言える内容ごとにグループ化して表示します（実験段階）。[Finding definitions and references](../20-navigating-code/)を参照してください。
 
 ```sh
 rigor references [options] TARGET
@@ -169,7 +170,7 @@ rigor references app/models/order.rb:12:8
 
 ## `rigor symbols`
 
-名前にクエリを含むプロジェクトの宣言を一覧表示します（実験段階）。
+名前にクエリを含むプロジェクトの宣言を一覧表示します（実験段階）。[Finding definitions and references](../20-navigating-code/)を参照してください。
 
 ```sh
 rigor symbols [options] QUERY
@@ -187,7 +188,7 @@ rigor symbols 'Order#tot'
 | `--limit=N` | 最大`N`行を出力（デフォルト200）。合計数は引き続き出力されます。 |
 | `--offset=N` | 最初の`N`行をスキップ。 |
 
-一致するかどうかに関わらず`0`、使用法エラーは`64`で終了します。
+一致するかどうかに関わらず`0`、未サポートの`target_ruby`は`1`、使用法エラーは`64`で終了します。
 
 ## `rigor trace`
 
@@ -205,7 +206,7 @@ rigor trace [options] FILE
 | `--verbose` | すべての`enter`および`result`フレームを含める（デフォルト: `bind`、`union`、`dispatch`のマイルストーン）。 |
 | `--format=FORMAT` | `text`（デフォルト、TTYアニメーション）または`json`（生のイベント配列）。 |
 
-成功時は`0`、ファイル欠落や構文エラー時は`1`、使用法エラー時は`64`で終了します。
+成功時は`0`、ファイル欠落・構文エラー・未サポートの`target_ruby`時は`1`、使用法エラー時は`64`で終了します。
 
 ## `rigor type-scan`
 
@@ -223,7 +224,7 @@ rigor type-scan [options] PATH...
 | `--show-recognized` | 未認識ビジットが0のノードクラスを含める。 |
 | `--threshold=RATIO` | `unrecognized / visited`が`RATIO`を超えたら`1`で終了。 |
 
-しきい値以内でパースエラーがなければ`0`、しきい値超過やパースエラー時は`1`、欠落／無効なパスやフラグ時は`64`で終了します。
+しきい値以内でパースエラーがなければ`0`、しきい値超過・パースエラー・未サポートの`target_ruby`時は`1`、欠落／無効なパスやフラグ時は`64`で終了します。
 
 ## `rigor effects`
 
@@ -249,7 +250,7 @@ rigor effects {update,check,diff,explain}     # snapshot management
 | `--no-tolerated-effects` | すべて | `effects.tolerated:`が空であるかのように判定（reportは常に未免除）。 |
 | `--symbol=KEY` | `explain` | 変更されたエントリーではなく特定の1シンボルを説明。 |
 
-`rigor effects update`は`effects.snapshot.path:`に書き込みます（書き込み不可なら`64`で終了）。`rigor effects check`は最新なら`0`、ドリフト時は`effects.snapshot.gate:`（`symmetric`または`additions`）に従って`1`で終了します。その他のモードはすべて成功時`0`で終了します。
+`rigor effects update`は`effects.snapshot.path:`に書き込みます（書き込み不可なら`64`で終了）。`rigor effects check`は最新なら`0`、ドリフト時は`effects.snapshot.gate:`（`symmetric`または`additions`）に従って`1`で終了します。その他のモードはすべて成功時`0`で終了します。`--list-labels`以外のすべてのモードは、未サポートの`target_ruby`時に`1`で終了します。
 
 ## `rigor explain`
 
@@ -300,7 +301,7 @@ rigor sig-gen [options] [paths...]
 | `--no-cache` | エフェクト収集キャッシュをスキップ。 |
 | `--format=text\|json` | 出力フォーマット（`json`は`skip_reason` / `refused`付きの`candidates`を含む）。 |
 
-`--write`と`--check`は書き込み前にRBSパーサで生成されたRBSを検証し、パース不能なファイルを拒否します（終了コード`1`）。成功時は`0`、読み取り可能なパスがない・`--check`がドリフトを検出・インライン／パース拒否が発生した場合は`1`、無効な`--config`や書き込み不可の出力パスは`64`で終了します。
+`--write`と`--check`は書き込み前にRBSパーサで生成されたRBSを検証し、パース不能なファイルを拒否します（終了コード`1`）。成功時は`0`、読み取り可能なパスがない・`--check`がドリフトを検出・インライン／パース拒否が発生した・`target_ruby`が未サポートの場合は`1`、無効な`--config`や書き込み不可の出力パスは`64`で終了します。
 
 ## `rigor lsp`
 
@@ -328,7 +329,7 @@ rigor baseline <generate|regenerate|dump|drift|prune> [options]
 | `drift` | バケットのドリフトを監査（`--only=within\|over\|cleared\|reducible`）。 |
 | `prune` | 解消されたバケットを削除（`--dry-run`でプレビュー）。 |
 
-`generate` / `regenerate`は`--output=PATH`と`--match-mode=rule|message`を、`dump` / `drift` / `prune`は`--baseline=PATH`を受け付けます。位置パス引数や書き込み不可のターゲットは`64`で終了します。
+`generate` / `regenerate`は`--output=PATH`と`--match-mode=rule|message`を、`dump` / `drift` / `prune`は`--baseline=PATH`を受け付けます。位置パス引数や書き込み不可のターゲットは`64`で終了します。`dump`以外のすべてのサブコマンドは、未サポートの`target_ruby`時に何も書き込まず`1`で終了します。
 
 ## `rigor triage`
 
@@ -355,7 +356,7 @@ rigor unused [--entry-point=GLOB...] [--limit=N] [--format=text|json] [--config=
 | `--format=text\|json` | 出力フォーマット（`json`はreachable、test-only、undecidable、unusedバケットを持つ`schema_version: 1`を出力）。 |
 | `--config=PATH` | 設定探索を上書き。 |
 
-到達可能性にはプロジェクト全体の走査が必要なため`--incremental`を拒否します（非ゼロ終了）。完了時は`0`、使用法エラー時は`64`で終了します。
+到達可能性にはプロジェクト全体の走査が必要なため`--incremental`を拒否します（非ゼロ終了）。完了時は`0`、未サポートの`target_ruby`時は`1`、使用法エラー時は`64`で終了します。
 
 ## `rigor coverage`
 
@@ -379,11 +380,11 @@ rigor coverage [options] [paths]
 | `--workers=N` | `--protection` / `--mutation`を並列化（`--with-tests`下では無視）。 |
 | `--no-cache` | ファイルごとのミューテーション測定キャッシュを無視。 |
 
-`--threshold`以内（または未設定）なら`0`、しきい値失敗または`--with-tests`下でのクリーンスイート失敗は`1`、使用法エラーは`64`で終了します。
+`--threshold`以内（または未設定）なら`0`、しきい値失敗・`--with-tests`下でのクリーンスイート失敗・未サポートの`target_ruby`は`1`、使用法エラーは`64`で終了します。
 
 ## `rigor mcp`
 
-stdio上でピュアRubyのJSON-RPC 2.0 MCPサーバーを実行し、`rigor_check`、`rigor_type_of`、`rigor_triage`、`rigor_lens`、`rigor_annotate`、`rigor_sig_gen`、`rigor_explain`、`rigor_coverage`を公開します。[MCPサーバー](../10-mcp-server/)を参照してください。
+stdio上でピュアRubyのJSON-RPC 2.0 MCPサーバーを実行し、`rigor_check`、`rigor_type_of`、`rigor_triage`、`rigor_lens`、`rigor_definition`、`rigor_references`、`rigor_symbols`、`rigor_annotate`、`rigor_sig_gen`、`rigor_explain`、`rigor_coverage`を公開します。[MCPサーバー](../10-mcp-server/)を参照してください。
 
 ```sh
 rigor mcp [--transport=stdio] [--config=PATH] [--no-skills]
@@ -514,6 +515,7 @@ rigor help --format=json    # machine-readable CLI surface (`schema_version: 1`)
 | `RIGOR_STRICT_VALIDATION=1` | 1回の実行で`cache.validation: digest`を強制。 |
 | `RIGOR_DISABLE_YJIT=1` | 遅延YJIT有効化を無効化。 |
 | `RIGOR_YJIT_DEADLINE=<seconds>` | 遅延YJITが有効化されるまでのしきい値（デフォルト`5.0`）。 |
+| `RIGOR_YJIT_MEM_SIZE=<MiB>` | Rigorが有効化する際のYJITのメモリ上限（`1`から`2048`;それ以外の値は無視）。未設定時: `rigor lsp`と`rigor mcp`では`512`、その他のコマンドではRubyのデフォルト。YJITがすでに有効（`--yjit`、`--yjit-mem-size`、`RUBY_YJIT_ENABLE=1`）な場合は効果なし。 |
 
 開発者向けの診断変数（`RIGOR_BUDGET_TRACE`、`RIGOR_HEAP_PROFILE`、`RIGOR_HEAP_TRACE`）は[トラブルシューティング](../13-troubleshooting/#advanced-diagnostics)に文書化されています。
 
@@ -522,6 +524,6 @@ rigor help --format=json    # machine-readable CLI surface (`schema_version: 1`)
 | コード | 意味 |
 | --- | --- |
 | `0` | 成功（`--fail-on`以上の診断なし、または助言コマンドが完了）。 |
-| `1` | しきい値以上の診断あり、またはコマンド失敗（パースエラー、ファイル欠落、`diff`リグレッション、`effects check`ドリフト、`doctor`失敗）。 |
+| `1` | しきい値以上の診断あり、またはコマンド失敗（パースエラー、ファイル欠落、未サポートの`target_ruby`、`diff`リグレッション、`effects check`ドリフト、`doctor`失敗）。 |
 | `64` | 使用法エラー（不明なコマンド、不正なフラグ、無効な`.rigor.yml`、書き込み不可の出力パス）。 |
 | `70` | 内部致命的エラー（`SystemStackError`または`NoMemoryError`）。 |

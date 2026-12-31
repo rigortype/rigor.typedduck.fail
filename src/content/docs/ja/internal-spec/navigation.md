@@ -3,9 +3,9 @@ title: "ナビゲーションコマンド: `navigation/v0`"
 description: "rigortype/rigor docs/internal-spec/navigation.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/internal-spec/navigation.md"
 sourcePath: "docs/internal-spec/navigation.md"
-sourceSha: "f97ee87e6b6eb6d9501e166049c0515e57eb37d3ff0d762e08559d42b1824cf1"
-sourceCommit: "8f1c6b5e5cc439f191ba074ff41d80685221de87"
-sourceDate: "2026-12-24T10:38:02+09:00"
+sourceSha: "1c9ba8a77f39e98ac8468fee8cbb77ac6f73c0248464a6dfce4bb24128c92cdb"
+sourceCommit: "b1e99ca95ebfd90e6e7e2def32cb678fe8b8b652"
+sourceDate: "2026-12-25T20:39:00+09:00"
 translationStatus: "translated"
 sidebar:
   order: 3050
@@ -66,7 +66,7 @@ rigor references [--format=text|json] [--limit=N] [--offset=N] [--mentions] [--v
   - クラスのチェーン上の最初の定義元（definer）（またはチェーン上に定義元がない場合は暗黙の`Object`末尾）が`def`を記録している場合、そのファミリーは`def`上のカーソルと同様に、その定義元の所有者とサイドからシードされる: `Sub#inherited`は`Base`からシードされる。トップレベルの`def`は、その上のカーソルと同様に`definer.unowned`で拒否する。
   - `def`で定義されない名前は、プロジェクトの子孫にわたるそのクラスの正確なレシーバー上の呼び出しとしてシードされ、その呼び出しが拒否する理由で拒否する: `attr_*`名は呼び出しがバインドする箇所で応答し、`define_method`名は`definer.unowned`で拒否する。どのテーブルも保持していない名前はルックアップの理由で拒否する。
   - 演算子名（`==`、`[]`）は`no_target`で拒否する: 台帳は識別子のみを検索するためである。
-- **型付け**。デフォルトではデッドラインなし: その名前を綴るすべてのファイルが型付けされる。`--deadline SECONDS`はエディタの打ち切りを復元し、型付けされないまま残ったファイルの呼び出し行は`world.incomplete`になる。
+- **型付け**。デフォルトではデッドラインなし: その名前のオープンな呼び出しを持つすべてのファイルが、台帳のtier 2が読み取る範囲で型付けされる（[`language-server.md`](../language-server/) § "The ledger's tier 2"）。`--deadline SECONDS`はエディタの打ち切りを復元し、型付けされないまま残ったファイルの呼び出し行は`world.incomplete`になる。
 - **ディスクのみ**。開かれたバッファはないため、`world.unsaved`になる行はない。
 
 ### `rigor symbols`
@@ -83,7 +83,7 @@ rigor symbols [--format=text|json] [--limit=N] [--offset=N] [--config=PATH] QUER
 - **行番号なし**。ファイル内の`def`がそこで定義していないメソッド（`attr_*`、`define_method`、`alias`、`Struct`または`Data`のメンバー、`def_delegators`、`class_attribute`）は、そのファイルに対して行番号なしで1回列挙され、コマンドが位置を特定できる`def`ではなく呼び出しまたはエイリアスが作成した旨が示される。同じ名前の`attr_*`と`def`の両方を持つファイルはその`def`の行番号を示し、その名前を後に`alias`または`alias_method`が取る`def`も同様である（ただしブロック内（`included do`）に書かれたものは除き、その行は所有者を持たない）。ファイルがもはや生成しない宣言（フォールドが読み取ってからバイト位置が移動したもの）にも行番号がなく、そのように失われた型は`constant`として列挙される。
 - **名前**。シンボル文法がそれを同じクラス、メソッド、およびサイドとして読み戻し、§ "ターゲット"のリゾルバが完全一致する場合にのみ名前が列挙されるため、そのまま`rigor definition`および`rigor references`に引き渡すことができる;それらは依然として拒否することがある（`rigor references`はクラスや定数および演算子名を拒否し、`rigor definition`は値定数を拒否する）。そのため、文法が綴れない名前（`define_method("a b")`、無名クラス）、どのプロジェクトファイルも宣言しない名前のメソッド、トップレベルメソッド、およびUTF-8以外のエンコーディングで保持される名前は除外される。フォールドが再アンカーするコンパクトヘッダー配下の定数は、そのクラスと同様に命名される。
 - **順序**。名前がクエリと等しい（大文字・小文字を無視して）行を先頭とし、その後は名前、種別、パス、行番号の順。
-- **ページング**。 `--limit`（デフォルト**200**）と`--offset`は、`references`と同様にチェックされる。合計は行の前に出力され、切り詰められたページはどの行を保持しているかを示す。
+- **ページング**。`--limit`（デフォルト**200**）と`--offset`は、`references`と同様にチェックされる。合計は行の前に出力され、切り詰められたページはどの行を保持しているかを示す。
 - **Rule 3**。すべての応答は、空であるかどうかにかかわらず、両方のフォーマットで、同じ項目を用いて、リストが保持していないものを明記する:
   - RBSまたはgemのみが宣言する名前;
   - 実行時に組み立てられる名前（計算された名前を伴う`define_method`または`attr_*`、`const_set`）;
@@ -129,7 +129,7 @@ rigor symbols [--format=text|json] [--limit=N] [--offset=N] [--config=PATH] QUER
 - **行番号なし**。ファイル内の`def`がそこで定義していないメソッド（`attr_*`、`define_method`、`alias`、`Struct`または`Data`のメンバー、`def_delegators`、`class_attribute`）は、そのファイルに対して行番号なしで1回列挙され、コマンドが位置を特定できる`def`ではなく呼び出しまたはエイリアスが作成した旨が示される。同じ名前の`attr_*`と`def`の両方を持つファイルはその`def`の行番号を示し、その名前を後に`alias`または`alias_method`が取る`def`も同様である（ただしブロック内（`included do`）に書かれたものは除き、その行は所有者を持たない）。ファイルがもはや生成しない宣言（フォールドが読み取ってからバイト位置が移動したもの）にも行番号がなく、そのように失われた型は`constant`として列挙される。
 - **名前**。シンボル文法がそれを同じクラス、メソッド、およびサイドとして読み戻し、§ "ターゲット"のリゾルバが完全一致する場合にのみ名前が列挙されるため、そのまま`rigor definition`および`rigor references`に引き渡すことができる;それらは依然として拒否することがある（`rigor references`はクラスや定数および演算子名を拒否し、`rigor definition`は値定数を拒否する）。そのため、文法が綴れない名前（`define_method("a b")`、無名クラス）、どのプロジェクトファイルも宣言しない名前のメソッド、トップレベルメソッド、およびUTF-8以外のエンコーディングで保持される名前は除外される。フォールドが再アンカーするコンパクトヘッダー配下の定数は、そのクラスと同様に命名される。
 - **順序**。名前がクエリと等しい（大文字・小文字を無視して）行を先頭とし、その後は名前、種別、パス、行番号の順。
-- **ページング**。 `--limit`（デフォルト**200**）と`--offset`は、`references`と同様にチェックされる。合計は行の前に出力され、切り詰められたページはどの行を保持しているかを示す。
+- **ページング**。`--limit`（デフォルト**200**）と`--offset`は、`references`と同様にチェックされる。合計は行の前に出力され、切り詰められたページはどの行を保持しているかを示す。
 - **Rule 3**。すべての応答は、空であるかどうかにかかわらず、両方のフォーマットで、同じ項目を用いて、リストが保持していないものを明記する:
   - RBSまたはgemのみが宣言する名前;
   - 実行時に組み立てられる名前（計算された名前を伴う`define_method`または`attr_*`、`const_set`）;

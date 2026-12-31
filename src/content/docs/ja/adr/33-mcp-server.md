@@ -3,9 +3,9 @@ title: "ADR-33 — MCPサーバーのパッケージング"
 description: "rigortype/rigor docs/adr/33-mcp-server.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/adr/33-mcp-server.md"
 sourcePath: "docs/adr/33-mcp-server.md"
-sourceSha: "b6dfa3e68001cfb8a5b139717977edb0d8093d2044d36aa78dec995d2267635b"
-sourceCommit: "56b1b2e9fc99c4ddb90fb741f2885c63bbf5a5b4"
-sourceDate: "2026-09-10T04:47:52+09:00"
+sourceSha: "7d2c10c78c27953f2b574f94ccd69eaa4a52b7604582f4f00e09de555cbef281"
+sourceCommit: "b1e99ca95ebfd90e6e7e2def32cb678fe8b8b652"
+sourceDate: "2026-12-24T15:54:21+09:00"
 translationStatus: "translated"
 sidebar:
   order: 4033
@@ -46,6 +46,8 @@ ADR-0のゼロランタイム依存スタンスが拘束力を持つ。MCP stdio
 各ツール呼び出しは合成`argv`を構築し、`StringIO`でstdoutをキャプチャしながら`CLI.new(argv, out:, err:).run`を呼び出す。ツールの結果はキャプチャされた文字列である。
 
 根拠: 既存のCLIコマンドはすでに出力を`--format json`でJSON形式にフォーマットする方法を知っている。それらを再利用することでツールはCLIと自動的に同期を保てる——`rigor check --format json`へのあらゆる改善は即座に`rigor_check`経由で見える。ツールレイヤーの別のJSONシリアライズが不要になる。
+
+> **2026-12-24改訂（[§「改訂2026-12-24」](#改訂2026-12-24--ナビゲーションツールは1つのプロジェクトワールドを保持する)）**。`rigor_definition`、`rigor_references`、および`rigor_symbols`は、サーバーが呼び出し間で保持するプロジェクトワールドも受け取る; argvディスパッチと出力は変わらない。
 
 ### WD5 — 7つの読み取り専用ツール
 
@@ -171,3 +173,7 @@ Claude Codeの制限はクライアントのものであり変更され得る。
 
 - [ADR-19](../19-language-server-packaging/) — LSPパッケージング（同じ形状、並列チャネル）。
 - [ADR-0](../0-concept/) — ゼロランタイム依存スタンス。
+
+## 改訂2026-12-24 — ナビゲーションツールは1つのプロジェクトワールドを保持する
+
+WD4のステートレスなディスパッチ（`tools/call`ごとに1つのワールド）は、`rigor_definition`、`rigor_references`、および`rigor_symbols`にはもはや当てはまらない。これらは[ADR-142](../142-agent-navigation-commands/) WD6の決定どおり、呼び出しごとにディスクの状態へ最新化される1つの保持ワールドを共有する（[#4183](https://github.com/rigortype/rigor/issues/4183)）。各コマンドは引き続き同じargv上でインプロセス実行され、他のすべてのツールはWD4のままである。何が保持されるか、そのキー、および各呼び出しが何を比較するかは[`mcp.md` §「The held world」](../../internal-spec/mcp/#the-held-world)にある。

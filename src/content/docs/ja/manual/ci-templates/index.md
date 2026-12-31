@@ -3,8 +3,9 @@ title: "CIセットアップテンプレート"
 description: "rigortype/rigor docs/manual/ci-templates/README.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/manual/ci-templates/README.md"
 sourcePath: "docs/manual/ci-templates/README.md"
-sourceSha: "b5f2772c1d87743c9b758b97c4156a8074c1f2e69ad70999ef3f25889cab401b"
-sourceCommit: "39fb67d80b97d044312c47961a9985a312dd8eba"
+sourceSha: "7125b21d8471f930cd0eb637fc4333be71a42e1d098c45e90d79745340d5a7e2"
+sourceCommit: "b1e99ca95ebfd90e6e7e2def32cb678fe8b8b652"
+sourceDate: "2026-12-26T06:41:19+09:00"
 translationStatus: "translated"
 sidebar:
   order: 9000
@@ -28,10 +29,10 @@ GitHubテンプレートは**1つ**だけ選ぶ。**デフォルトはアノテ�
 
 ## ほかのランナー（汎用レシピ）
 
-どのCIシステムでも、4つの手順は次のとおり: Ruby 4.0をプロビジョニングし、バージョンを指定した`rigortype`をインストールし、`rigor check`を実行し、（任意で）レポートを公開する。
+どのCIシステムでも、4つの手順は次のとおり: Ruby 4.0または4.1をプロビジョニングし、バージョンを指定した`rigortype`をインストールし、`rigor check`を実行し、（任意で）レポートを公開する。
 
 ```sh
-# 1. Ruby 4.0 must be the active Ruby (rbenv/asdf/mise/container image).
+# 1. Ruby 4.0 or 4.1 must be the active Ruby (rbenv/asdf/mise/container image).
 # 2. Install Rigor — kept out of your project's Gemfile (see ADR-27).
 gem install rigortype -v 0.5.1
 # 3. Run it. Pick the format your platform renders, or plain text for logs.

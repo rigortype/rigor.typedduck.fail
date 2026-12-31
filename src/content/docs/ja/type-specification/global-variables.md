@@ -3,9 +3,9 @@ title: "グローバル変数"
 description: "rigortype/rigor docs/type-specification/global-variables.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/type-specification/global-variables.md"
 sourcePath: "docs/type-specification/global-variables.md"
-sourceSha: "ec475da0907c67ecdd09b08a6b1ce6a6191b096762d2add0b31983e95dd39387"
-sourceCommit: "ddc8d375a3db70284858b7a5e58b502ae542842e"
-sourceDate: "2026-12-23T01:24:49+09:00"
+sourceSha: "458927b39d6e39391a574026fbff53dbd4dbaaa1407dfb0be3e47d8868fd443f"
+sourceCommit: "b1e99ca95ebfd90e6e7e2def32cb678fe8b8b652"
+sourceDate: "2026-12-25T12:01:00+09:00"
 translationStatus: "translated"
 sidebar:
   order: 2050
@@ -51,7 +51,7 @@ sidebar:
 - 呼び出しのレシーバーがクラスに解決されない（`Dynamic`な値である）ため、任意のメソッドを実行しうる場合
 - メソッド名によってすべての呼び出しをたどり、任意のクラス上のその名前のすべてのプロジェクト`def`を通じて推移的にたどると、それに書き込むメソッド（`def`、またはそれが定義するリテラル名の下の`define_method`ブロック）に行き当たる場合。リテラルによってメソッドを指定する`send`または`public_send`はその名前をたどり、計算された値で指定するもの、または`eval`は到達します。どのプロジェクト`def`も定義していない名前は`method_missing`をたどり、`new`は`initialize`をたどり、エイリアス名はそれが指名するメソッドをたどります（`alias ra reset!`、`alias_method :ra, :reset!`、`def_delegator :@in, :reset!, :ra`）。本体内にネストされた`def`は読み取られません。メソッドの定義は何も実行しないためです。64個の本体を超えると、探索は到達すると回答します。レシーバーではなく名前をたどることは過剰な忘却（over-forgets）につながり、真陽性を失いますが診断を追加することは決してありません: すべての`X.new`はすべてのプロジェクト`initialize`をたどるため、`class D; def initialize = ($i = 1); end`があると、`C#initialize`がそれに書き込まない場合でも`C.new`は`$i`を忘却します。また、コア名のエイリアス（`alias_method :puts, :reset!`）があると、`puts`を呼び出すすべてのプロジェクト本体が`reset!`に到達することになります。
 
-トップレベルまたはクラス本体での書き込みはそれが書かれた場所で実行されるため、どの呼び出しもそれには到達しません。呼び出しの前にガードがナローイングしたグローバル変数は、その復元が読み取るユニオンを代わりに保持します（[ナローイング](#ナローイング)）: `$sep`が`nil`になりうる場合、`return unless $sep; reset_sep; $sep.length`は引き続き報告されます。グローバルな主語のライターに到達しうる`when`テストを持つ`case`は、同様の方法で主語のバインディングを終了させます（[制御フロー解析](../control-flow-analysis/)、[#2211](https://github.com/rigortype/rigor/issues/2211)）。
+トップレベルまたはクラス本体での書き込みはそれが書かれた場所で実行されるため、どの呼び出しもそれには到達しません。呼び出しの前にガードがナローイングしたグローバル変数は、その復元がバインドしたユニオン（[ナローイング](#ナローイング)）に`Dynamic[top]`を結合したものを読み取ります（[#4140](https://github.com/rigortype/rigor/issues/4140)）: `$sep`が`nil`になりうる場合、`return unless $sep; reset_sep; copy = $sep; copy.length`は引き続き報告され、`bump`が`$g`に代入する場合、`$g = 0; if !$g then end; bump; $g == 0`は条件を畳み込みません。インスタンス変数のみに書き込むことが証明されたself呼び出しはどのグローバル変数のナローイングも復元しないため、そのようなグローバル変数はバインディングを保持します。グローバルな主語のライターに到達しうる`when`テストを持つ`case`は、同様の方法で主語のバインディングを終了させます（[制御フロー解析](../control-flow-analysis/)、[#2211](https://github.com/rigortype/rigor/issues/2211)）。
 
 ギャップ:
 

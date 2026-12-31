@@ -3,9 +3,9 @@ title: "エフェクトサマリー — 収集と伝播"
 description: "rigortype/rigor docs/internal-spec/effect-summaries.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/internal-spec/effect-summaries.md"
 sourcePath: "docs/internal-spec/effect-summaries.md"
-sourceSha: "c8096c1cda4be282b3066cbcea5a82bcadef2ccce0d93dd3ec4a74867eae5fb8"
-sourceCommit: "0956dfc9b5afc57c839a1dbdbc6346b4f5fe16ed"
-sourceDate: "2026-12-23T01:31:26+09:00"
+sourceSha: "158b430d9a6356e886d695ee6436369b853b01c33ab9937260d588b0eef06ed1"
+sourceCommit: "b1e99ca95ebfd90e6e7e2def32cb678fe8b8b652"
+sourceDate: "2026-12-30T23:16:45Z"
 translationStatus: "translated"
 sidebar:
   order: 3050
@@ -34,6 +34,8 @@ sidebar:
 | `ExpressionTyper#call_type_for`（レシーバー型の後） | レシーバーのクラス射影、`Dynamic`フラグ、`DynamicOrigin`原因 | `Collector.active?` |
 | `ExpressionTyper#unresolved_call_result` | すべてのディスパッチティアが辞退したこと | `Collector.active?` |
 | `Runner#analyze_file_body` / `WorkerSession#analyze_body` | ファイルのASTルート（パース成功後） | レコーダー内側（ファイルごと） |
+
+呼び出しサイトの最初の記録が保持されますが、`ScopeIndexer.index`の事前パスによる記録は暫定的なものである点が例外です: これは、後から型付けされたものが何も記録しなかったサイトに対してのみ有効です。事前パスは、ローカル変数が束縛されていない状態でインスタンス変数、クラス変数、グローバル変数、定数に書き込まれる値を型付けするため、主評価ではレシーバーが判明する箇所でも事前パスでは未知となる場合があります（#4431）。その記録を落としてしまうと、畳み込まれる分岐内のグローバル変数の値など、主評価が決して入らないサイトが失われます。記録がまったくないサイトも、本体がそれを含んでいるため引き続きスキャンされます: 構文で確定するカタログ行は引き続き色を付け、記録から何も言えないものは`unevaluated-call`を汚染します（#4441）。
 
 ## 同一性
 
@@ -116,12 +118,13 @@ sidebar:
 | --- | --- |
 | `self`、`@ivar`、または暗黙のレシーバー | `writes-this`（シングルトンコンテキストでは`writes-global`） |
 | `@@cvar` | `writes-global` |
-| パラメータ | `writes-args` |
-| フレーム所有のローカル（すべての代入が確保であり本体から決して逃げない） | **ラベルなし** |
+| まだ露出していない`*rest` / `**opts`コンテナ以外のパラメータ | `writes-args` |
+| フレーム所有のローカル（すべての代入が確保であり本体から決して逃げない）、またはまだ露出していない`*rest` / `**opts`コンテナ | **ラベルなし** |
 | 確保式そのもの（`{}.compare_by_identity`、`[].push(x)`、`raw.dup.force_encoding(e)`） | **ラベルなし** |
 | それ以外 | **なし** + `unknown-ownership`の汚染 |
 
 - **フレーム所有のローカル:**確保の証人は`[]`、`{}`、`""`、`+""`、`.dup`、`.clone`（[ADR-76](../../adr/76-effect-modeling-freeze-dup-shape-preservation/)）、ラムダ、およびクラスオブジェクト構文上の`new`（`LocalOwnership.constructor?`: 定数パス`Foo.new`、`.class.new`、またはクラス側本体の`self`）です。エスケープ解析はフローインセンシティブで本体全体を対象とします（保守的、[ADR-5](../../adr/5-robustness-principle/)）。
+- **splatコンテナ:**（`Effects::SplatContainers`、#4440）Rubyは`def`の`*rest`の`Array`と`**opts`の`Hash`を呼び出しごとに新しく構築するため、コンテナが露出するまではそこへの書き込みにラベルは付きません。露出するのは、呼び出しやインデックス／属性書き込みのレシーバーでもsplat（コピーする）のオペランドでもない読み取り、確保しない代入、または同名のブロックパラメータ（別のsplatを除く）によってです。別のパラメータのデフォルト値を含め、どこかで一度露出すると、ソース上で露出より前に終わりクロージャが保持しない書き込みのみが「より前」として数えられます。ループ、後置`if` / `unless`、ヒアドキュメント、または`retry`する`begin`内の露出は、その構文の先頭から数えられます。コンテナ上の呼び出しが返すものやyieldするものは追跡されません。より前でない書き込みは、他のパラメータと同様に`writes-args`のままになります; `unknown-ownership`にはなりません。なぜなら、その汚染はメモの許容を取り消し、所見がなかったメソッドに所見を追加してしまうためです。要素自体は呼び出し元のオブジェクトのままです。
 - **`new`の制限:** `user.posts.new`（および`klass.new`、インスタンスメソッド内の`self`）はフレーム所有ではなく`unknown-ownership`であり、関連プロキシの書き込みが黙って自明／pureとして扱われないようにします。
 - **不変条件:**証明不能な所有権は、証明された書き込みラベルやフレーム所有の読みを捏造するのではなく、汚染しなければなりません（MUST）。
 
@@ -144,6 +147,7 @@ sidebar:
 | `opaque-callable` | クラスが未知または`Proc`/`Method`である非ラムダ／非ブロックパラメータ上の`.call`、またはシンボルでもブロックパラメータでもない`&expr` |
 | `unresolved-self-call` | 単位のクラス上にエンベロープがない状態で、すべてのディスパッチティアが辞退した暗黙的self呼び出し（詳細: セレクタ） |
 | `unresolved-super` | ターゲットのプロジェクト祖先が定義しない`super`（伝播器が記録、詳細: セレクタ） |
+| `unevaluated-call` | プロジェクトメソッドに到達しうる、タイパーの記録がない呼び出し: 何も主張しない明示的レシーバー付きのもの、リテラル`send`、またはプロジェクトエッジを保持しつつカタログが主張するもの（詳細: セレクタ）。何も主張しない暗黙的self呼び出し（`unresolved-self-call`）、エンベロープやプラグイン行が境界付ける呼び出し、またはRubyが実行しない`defined?`のオペランド内の呼び出しは該当しない（`defined?`は呼び出しのレシーバー、定数パスの親、および各引数と要素の同じ部分を実行する） |
 | `unknown-ownership` | 分類不能なレシーバー所有権を伴う変更呼び出し |
 | `collector-error` | 単位スキャンが例外を送出 |
 | `plugin-attribution` | サイト上の非免責プラグインまたは`effects.attribution:`行 |
@@ -153,7 +157,8 @@ sidebar:
 ### 既知の境界
 
 - 暗黙的self呼び出しに対する楽観的なユーザークラス祖先フォールバックは汚染しません（`call.self-undefined-method`、[ADR-24](../../adr/24-self-method-call-resolution/)によりデフォルトオフ）。
-- リスト外のクラス上のカタログにない呼び出しは何も寄与せず、汚染もしません。
+- リスト外のクラス上のカタログにない呼び出しは、タイパーがそれを評価したときには何も寄与せず、汚染もしません。
+- タイパーの記録がなくプラグイン行が境界付ける呼び出しは、フレームワークのものをオーバーライドするプロジェクトメソッドへのエッジを失い、汚染しません（#4448）。
 - クラス本体はエフェクト単位ではありません（ロード時のエフェクトは未モデル化）。
 
 ## カタログ
@@ -178,7 +183,7 @@ sidebar:
 ### 行、姿勢、プロジェクトエッジ
 
 - 行が権威的であり、`mutates: receiver`はその上に所有権判定をオプトインします。姿勢はカタログにない変更ルールを適用します。
-- 暗黙的self呼び出しと姿勢で回答された呼び出しは引き続き**プロジェクトエッジ**を出力し、存在すればカタログ + プロジェクトオーバーライドをユニオンします。
+- 暗黙的self呼び出しと姿勢で回答された呼び出しは引き続き**プロジェクトエッジ**を出力し、存在すればカタログ + プロジェクトオーバーライドをユニオンします。タイパーの記録がない場合はキー付けするレシーバークラスが存在せず、呼び出しは代わりに`unevaluated-call`を汚染します。
 
 ### ミューテータ集合、参照による
 

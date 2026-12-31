@@ -3,9 +3,9 @@ title: "はじめに"
 description: "rigortype/rigor docs/handbook/01-getting-started.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/handbook/01-getting-started.md"
 sourcePath: "docs/handbook/01-getting-started.md"
-sourceSha: "057713b9fab50ee08eb10fc6d89395539e9fa0a24cd025ef2094cb9c64cdd51a"
-sourceCommit: "39fb67d80b97d044312c47961a9985a312dd8eba"
-sourceDate: "2026-12-22T02:12:27+09:00"
+sourceSha: "82d0ca11d65e3b60b3f6ab9c7a4ff7359cb590896d1aa1902c3e055b31b10403"
+sourceCommit: "b1e99ca95ebfd90e6e7e2def32cb678fe8b8b652"
+sourceDate: "2026-12-26T06:41:19+09:00"
 translationStatus: "translated"
 sidebar:
   order: 1001
@@ -23,7 +23,7 @@ sidebar:
 
 Rigorはライブラリではなくツールです。リンターやコンパイラと同様に、プロジェクトを解析しますがランタイムの一部にはなりません。**アプリケーションの`Gemfile`に追加しないでください**。単独でインストールし、プロジェクトを指して実行します。
 
-Rigor自体はRuby 4.0上で動作し、あなたのコードがターゲットとするRubyとは独立しています。[`target_ruby:`設定キー](#設定ファイル)がRigorにあなたのプロジェクトが動作するRubyを伝えます。
+Rigor自体はRuby 4.0または4.1上で動作し、あなたのコードがターゲットとするRubyとは独立しています。[`target_ruby:`設定キー](#設定ファイル)がRigorにあなたのプロジェクトが動作するRubyを伝えます。
 
 ### 速いパス: AIエージェントにセットアップさせる
 

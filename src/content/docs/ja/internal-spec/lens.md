@@ -3,9 +3,9 @@ title: "`rigor lens`出力: `lens/v0`、リビジョン1"
 description: "rigortype/rigor docs/internal-spec/lens.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/internal-spec/lens.md"
 sourcePath: "docs/internal-spec/lens.md"
-sourceSha: "bc0af56ae5bd55866f1ac470b476329de3707580e8dd9876067e9d828074ed81"
-sourceCommit: "0956dfc9b5afc57c839a1dbdbc6346b4f5fe16ed"
-sourceDate: "2026-12-23T01:31:26+09:00"
+sourceSha: "17c9ad9a21a7031c40963e5b2ce5de916ea43d97531370b8dc556b9decc1ac32"
+sourceCommit: "b1e99ca95ebfd90e6e7e2def32cb678fe8b8b652"
+sourceDate: "2026-12-25T10:35:30+09:00"
 translationStatus: "translated"
 sidebar:
   order: 3050
@@ -200,7 +200,7 @@ rigor lens [--format text|json] [--config FILE] [--workers N] FILE...
 | `state` | フィールド | 意味 |
 | --- | --- | --- |
 | `typed` | `type`, `provenance`, `path`, `from_site` | 解決された型。 |
-| `dynamic` | `type: "untyped"`, `provenance`, `path`, `from_site`, `cause` | 実効的な型は`untyped`。`cause`はADR-75の原因（`explicit_untyped`、`inferred_return_untyped`、`external_gem_without_rbs`、`framework_dsl_boundary`、`analyzer_budget_cutoff`、`unsupported_syntax`）または`null`。 |
+| `dynamic` | `type: "untyped"`, `provenance`, `path`, `from_site`, `cause` | 実効的な型は`untyped`。`cause`はADR-75の原因（`explicit_untyped`、`inferred_return_untyped`、`external_gem_without_rbs`、`framework_dsl_boundary`、`analyzer_budget_cutoff`、`unsupported_syntax`、`untracked_loop_exit`）または`null`。 |
 | `unavailable` | `reason` | `contested`、`not_computed`、または`definition_build_failed`。決して`untyped`とは綴られない。 |
 
 - **綴り:**推論された`type`は`sig-gen` RBS（消去型、精緻化済み、エイリアス畳み込み済み）を使用します。契約`type`は絶対名（`::Integer`）を用いた環境綴りを使用します。リファインメントはその消去型として読まれます。

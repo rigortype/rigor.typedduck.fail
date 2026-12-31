@@ -3,9 +3,9 @@ title: "診断"
 description: "rigortype/rigor docs/manual/04-diagnostics.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/manual/04-diagnostics.md"
 sourcePath: "docs/manual/04-diagnostics.md"
-sourceSha: "140185f1b6f2dc84f0638bbec312502811583ea7cc6aa9d8a2fa333c8836cfc0"
-sourceCommit: "ddc8d375a3db70284858b7a5e58b502ae542842e"
-sourceDate: "2026-12-24T01:18:35+09:00"
+sourceSha: "d3f5cbc49389278820d411f34bfd88d66f83141a5361edecf08f389a624ea9ee"
+sourceCommit: "b1e99ca95ebfd90e6e7e2def32cb678fe8b8b652"
+sourceDate: "2026-12-27T16:45:22+09:00"
 translationStatus: "translated"
 sidebar:
   order: 9004
@@ -47,6 +47,7 @@ sidebar:
 | <a id="rule-call-possible-nil-receiver"></a>`call.possible-nil-receiver` | レシーバーが`T \| nil`で、メソッドが`NilClass`で定義されていない。 | high |
 | <a id="rule-call-raise-non-exception"></a>`call.raise-non-exception` | `raise` / `fail`の引数の具体型が、Exceptionクラス／インスタンス、String、または`#exception`オブジェクトではないことが証明できる。 | high |
 | <a id="rule-call-deprecated-ruby2-keywords"></a>`call.deprecated-ruby2-keywords` | `target_ruby`が明示的に`"4.1"`以降のときに、Ruby 4.1で非推奨となった`ruby2_keywords`ヘルパーを呼び出している（`lenient`では`info`、`balanced`では`warning`、`strict`では`error`）。 | high |
+| <a id="rule-call-deprecated-string-crypt"></a>`call.deprecated-string-crypt` | `target_ruby`が明示的に`"4.1"`以降のときに、Ruby 4.1で非推奨となった`String#crypt`（Ruby 4.2で削除）を呼び出している（`lenient`では`info`、`balanced`では`warning`、`strict`では`error`）。 | high |
 | <a id="rule-call-unresolved-toplevel"></a>`call.unresolved-toplevel` | トップレベルの暗黙的self呼び出しが、同一ファイルの`def`、`pre_eval:`パッチ、`Kernel` / `Object`メソッドのいずれにも解決されない。 | low |
 | <a id="rule-flow-always-raises"></a>`flow.always-raises` | 式が到達可能なすべてのパスで例外を投げることが証明できる。 | high |
 | <a id="rule-flow-unreachable-branch"></a>`flow.unreachable-branch` | `if` / `unless` / 三項演算子のブランチが静的にデッドである。 | high |
@@ -79,7 +80,7 @@ sidebar:
 | <a id="rule-assert-type-mismatch"></a>`assert.type-mismatch` | `assert_type`の期待値が推論型と一致しない。 | high |
 | <a id="rule-dump-type"></a>`dump.type` | `dump_type`呼び出し — 情報として推論型を出力する。 | — |
 
-完全な発火条件と免除については`rigor explain <rule>`を実行してください。`flow.unreachable-branch`と`flow.always-truthy-condition`は、`RUBY_VERSION` / `RUBY_ENGINE` / デフォルトgemの`X::VERSION`ガードを、`target_ruby`ではなく**実行中の**Rubyインタプリタに対して畳み込みます（[バージョンガード条件の畳み込み](../../type-specification/control-flow-analysis/#バージョンガード条件の畳み込み)を参照）。
+完全な発火条件と免除については`rigor explain <rule>`を実行してください。`RUBY_VERSION` / `RUBY_ENGINE` / デフォルトgemの`X::VERSION`ガードは、`target_ruby`ではなく**実行中の**Rubyインタプリタに対して畳み込まれます（[`call.deprecated-ruby2-keywords`](#rule-call-deprecated-ruby2-keywords)のような明示的な`target_ruby`を読むRuby非推奨ルールを除く）。デッドアームは`flow.unreachable-branch`や`flow.always-truthy-condition`を発火させずに除去されます（[バージョンガード条件の畳み込み](../../type-specification/control-flow-analysis/#バージョンガード条件の畳み込み)を参照）。したがってRuby 4.0と4.1のホストでは`RUBY_VERSION`ガードの結果が異なる場合があるため、同一の診断が必要な場合は一致するRuby上でRigorを実行し、CIでRigorのRubyをピン留めしてください（[CIでのRigor実行](../11-ci/)）。
 
 ## エビデンスティア
 
@@ -105,7 +106,7 @@ sidebar:
 
 | 重要度 | ルール |
 | --- | --- |
-| `warning` | `call.unresolved-toplevel`、`call.deprecated-ruby2-keywords`、`def.ivar-write-mismatch`、`def.return-type-mismatch`、`def.override-visibility-reduced`、`def.override-return-widened`、`def.override-param-narrowed`、`flow.unreachable-branch`、`flow.always-truthy-condition`、`flow.dead-assignment`、`flow.duplicate-hash-key`、`flow.return-in-ensure`、`flow.shadowed-rescue-clause`、`suppression.unknown-rule`、`suppression.empty`、`suppression.unknown-marker`、`rbs_extended.unsatisfied-conformance`、`effect.envelope-exceeded`、`effect.liskov-widened` |
+| `warning` | `call.unresolved-toplevel`、`call.deprecated-ruby2-keywords`、`call.deprecated-string-crypt`、`def.ivar-write-mismatch`、`def.return-type-mismatch`、`def.override-visibility-reduced`、`def.override-return-widened`、`def.override-param-narrowed`、`flow.unreachable-branch`、`flow.always-truthy-condition`、`flow.dead-assignment`、`flow.duplicate-hash-key`、`flow.return-in-ensure`、`flow.shadowed-rescue-clause`、`suppression.unknown-rule`、`suppression.empty`、`suppression.unknown-marker`、`rbs_extended.unsatisfied-conformance`、`effect.envelope-exceeded`、`effect.liskov-widened` |
 | `info` | `flow.unreachable-clause`、`dump.type`、`suppression.unused`、`effect.unknown-label`、`effect.annotations-unchecked` |
 | `off` | `call.self-undefined-method`、`static.value-use.void`、`plugin.api-surface` |
 

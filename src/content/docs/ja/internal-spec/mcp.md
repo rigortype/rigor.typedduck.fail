@@ -3,9 +3,9 @@ title: "`rigor mcp`: MCPサーバー"
 description: "rigortype/rigor docs/internal-spec/mcp.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/internal-spec/mcp.md"
 sourcePath: "docs/internal-spec/mcp.md"
-sourceSha: "d139506faeba15c87a70de47fc75f4518fed434bd80cf8867f74cd1c11e038c3"
-sourceCommit: "0956dfc9b5afc57c839a1dbdbc6346b4f5fe16ed"
-sourceDate: "2026-12-23T01:31:26+09:00"
+sourceSha: "7bf078037064b8c56ed0cc287faa479c3b87884dfd5b9639b5e31fc6306b9dc1"
+sourceCommit: "b1e99ca95ebfd90e6e7e2def32cb678fe8b8b652"
+sourceDate: "2026-12-30T18:38:00+09:00"
 translationStatus: "translated"
 sidebar:
   order: 3050
@@ -38,17 +38,17 @@ rigor mcp [--transport=stdio] [--config=PATH] [--no-skills]
 - `--config=PATH`: セッションのデフォルト設定を設定します（§ 設定）。欠落ファイルは起動時に拒否されます（stderr + 終了コード`64`）;ロード/妥当性はツール呼び出し時にチェックされます。
 - `--no-skills`: § スキルを無効化します（`resources`と`extensions`をディスカバリーから省略;スキルメソッドは`-32601`を返します）。
 - stdinのEOFまで実行し、その後終了コード`0`で終了します。
-- 1つのプロセスが多数のリクエストを処理します（[ADR-33](../../adr/33-mcp-server/) WD3）;ロードされたRubyコード（Rigor、プラグインgem、バンドル）は呼び出し間で保持され、リロードされません。*実装:*起動時にYJITが有効化されます。
+- 1つのプロセスが多数のリクエストを処理します（[ADR-33](../../adr/33-mcp-server/) WD3）;ロードされたRubyコード（Rigor、プラグインgem、バンドル）は呼び出し間で保持され、リロードされません。*実装:*起動時に512 MiBのメモリ上限付きでYJITが有効化されます（`RIGOR_YJIT_MEM_SIZE`で上書き可能）: Rubyのデフォルトの128 MiBではRailsアプリケーションのコールドな`rigor_check`がそれを埋め尽くし、その後のいくつかの呼び出し（最初のナビゲーション呼び出し、`rigor_lens`、`rigor_coverage`）がJITなしの場合よりはるかに遅くなります（[#4225](https://github.com/rigortype/rigor/issues/4225)）。
 
 ## トランスポート
 
 MCP stdioトランスポート: stdin/stdout上の改行区切りJSON-RPC 2.0、`Content-Length`フレーミングなし。
 
-- **入力**。 1行につき1つのJSON-RPCメッセージ;空行はスキップ。無効なJSONは`"id": null`で`-32700`を返し（パースエラーメッセージは有効なUTF-8にスクラブされなければなりません（MUST）、`#3426`）、読み取りを継続しなければなりません（MUST）。JSON文字列内に不正なUTF-8バイトがあってもパースできる行はここでは拒否されません。
-- **出力**。 stdoutにはJSON-RPCレスポンスのみを含めなければならず（MUST）、1行に1つのJSONオブジェクトを`\n`終端かつフラッシュして出力します ── ツール実行中であっても同様です（迷子の`puts`やオプションパーサの`--help`がstdoutに到達してはなりません（MUST NOT））。
+- **入力**。1行につき1つのJSON-RPCメッセージ;空行はスキップ。無効なJSONは`"id": null`で`-32700`を返し（パースエラーメッセージは有効なUTF-8にスクラブされなければなりません（MUST）、`#3426`）、読み取りを継続しなければなりません（MUST）。JSON文字列内に不正なUTF-8バイトがあってもパースできる行はここでは拒否されません。
+- **出力**。stdoutにはJSON-RPCレスポンスのみを含めなければならず（MUST）、1行に1つのJSONオブジェクトを`\n`終端かつフラッシュして出力します ── ツール実行中であっても同様です（迷子の`puts`やオプションパーサの`--help`がstdoutに到達してはなりません（MUST NOT））。
 - **Stderr**はサーバーログです。*実装:*内部エラーと失敗はここに出力されます;ツールのstderrはキャプチャされ、転送されません。
-- **リクエストごとに1つのレスポンス**。非nullの`id`を持つすべてのリクエストはその`id`を持つ1つのレスポンスを受け取らなければなりません（MUST）。*実装:*リクエストは到着順に逐次実行されます。
-- **通知**。 `id`がない、または`"id": null`のメッセージに応答したり、後続のリクエストを変更したりしてはなりません（MUST NOT）。*実装:* `method`を読まずに破棄されます。
+- **リクエストごとに1つのレスポンス**。非nullの`id`を持つすべてのリクエストはその`id`を持つ1つのレスポンスを受け取らなければなりません（MUST）。*実装:*リクエストは到着順に逐次実行されるため、`tools/call`はそれが戻るまで`ping`を含む後続のすべてのリクエストを遅延させます。サーバーは呼び出しに時間制限を設けず、`notifications/cancelled`に対しても動作しません。`rigor_references`の`deadline`は他ファイルの型付けのみを制限します。
+- **通知**。`id`がない、または`"id": null`のメッセージに応答したり、後続のリクエストを変更したりしてはなりません（MUST NOT）。*実装:* `method`を読まずに破棄されます。
 - **不正な形式のメッセージ**。パースされた非オブジェクト（配列/バッチ、プリミティブ、`null`）は`-32600`（`"id": null`）を返さなければなりません（MUST）。非オブジェクト`params`を持つ`tools/call`はリクエストの`id`で`-32602`を返さなければなりません（MUST）（[#3411](https://github.com/rigortype/rigor/issues/3411)）;欠落した`params`は`{}`を意味します。`jsonrpc`はチェックされません;クライアントは`"jsonrpc": "2.0"`を送信しなければなりません（MUST）。
 - **不正なid**。文字列・整数・有限数値でない`id`、または無効なUTF-8文字列である`id`は、`"id": null`で`-32600`を返さなければなりません（MUST）（`#3426`）。
 - **失敗**。リクエスト処理中の例外やJSONエンコード失敗（非有限数値、無効なUTF-8）でサーバーを停止させてはなりません（MUST NOT）: `-32603`（`id`付き、または`id`が不正なら`null`）を返し、stderrにログ出力して継続します（`#3435`）。通知の失敗はレスポンスなしでログ出力します。`SystemExit`と`Interrupt`は捕捉されません。
@@ -165,6 +165,9 @@ MCP stdioトランスポート: stdin/stdout上の改行区切りJSON-RPC 2.0、
 | `rigor_type_of` | `type-of --format=json` | `config` | `FILE:LINE:COL`としての`file`、`line`、`col` | `file`、`line`、`col` |
 | `rigor_triage` | `triage --format=json` | `config`、`top` → `--top=N` | `paths`（各要素） | ── |
 | `rigor_lens` | `lens --format=json` | `config` | `files`（各要素） | `files` |
+| `rigor_definition` | `definition --format=json` | `config`、`overrides` → `--overrides` | `target` | `target` |
+| `rigor_references` | `references --format=json` | `config`、`limit`、`offset`、`verdict`、`deadline` → `--<name>=V`、`mentions` → `--mentions` | `target` | `target` |
+| `rigor_symbols` | `symbols --format=json` | `config`、`limit`、`offset` → `--<name>=V` | `query` | `query` |
 | `rigor_annotate` | `annotate --no-color` | `config` | `file` | `file` |
 | `rigor_sig_gen` | `sig-gen --print --format=json` | `config`、`params` → `--params=V` | `paths`（各要素） | ── |
 | `rigor_explain` | `explain --format=json` | ── | `rule`（指定時） | ── |
@@ -172,10 +175,43 @@ MCP stdioトランスポート: stdin/stdout上の改行区切りJSON-RPC 2.0、
 
 任意のオペランドを省略するとCLIのデフォルトがトリガーされます（`check`/`triage`/`sig_gen`/`coverage`は`paths:`、`explain`は全ルール）。書き込み側コマンドは除外されます（[ADR-33](../../adr/33-mcp-server/) WD5）;ツールはプロジェクトツリーに書き込んではなりません（MUST NOT）（設定されたキャッシュディレクトリへの書き込みは許可）。
 
+### ナビゲーションツール
+
+`rigor_definition`、`rigor_references`、および`rigor_symbols`はそれぞれのコマンドの`navigation/v0`ドキュメント（[`navigation.md`](../navigation/)、[ADR-142](../../adr/142-agent-navigation-commands/)）を返し、何も追加しません。`target`はそのコマンドの`TARGET`、`query`はその`QUERY`であり、パスはサーバーのワーキングディレクトリに対して解決されます。空の`query`はそのまま渡され、コマンドの使用法エラーになります。
+
+すべてのオプションプロパティについて、`null`または欠落はフラグを省略し、`overrides`と`mentions`の`false`も同様です。その他の値はすべてコマンドに到達します: CLIが拒否する値、または`overrides`や`mentions`に渡された非ブール値は、無視されることはなくコマンドの使用法エラー（`isError: true`）になります。
+
+コマンドの終了ステータスは§ ツール結果と同様にマップされます: `0`（回答済み）、`1`（拒否）、および`2`（曖昧なシンボル）はドキュメントを運び`isError: false`になります;`64`、`70`、およびドキュメントを伴わない`1`（パーサがサポートしない`target_ruby`）は`isError: true`になります。
+
+`rigor_references`の`description`は、未解決行は非呼び出し元の証明ではないこと、および行が0件の回答はメソッドが未使用である証拠にはならないことを述べなければなりません（MUST）;`rigor_definition`は後者を述べなければなりません（MUST）;`rigor_symbols`は、行が0件であることは名前が存在しないか未使用であることの証拠にはならないことを述べ、`not_seen`を名指さなければなりません（MUST）（[ADR-142](../../adr/142-agent-navigation-commands/)ルール3）。文言自体は契約ではありません。
+
+#### 保持されるワールド
+
+サーバープロセスは、これら3つのツールのみのために高々1つのプロジェクトワールドを保持しなければなりません（MUST）（[ADR-142](../../adr/142-agent-navigation-commands/) WD6、[ADR-33](../../adr/33-mcp-server/) § "Amendment 2026-12-24"）。他のツールはそれを読み取らず、シェルから実行されるCLIコマンドは独自のワールドを構築して破棄します。これはメモリ内に保持され、ディスクには何も書き込まれず、プロセスとともに終了します。
+
+ワールドはサーバーのワーキングディレクトリと呼び出しがロードする設定ファイル（§ 設定）でキー付けされます。別のキーを持つ呼び出しは保持されているワールドを破棄し、独自のワールドを構築して、それが保持されるワールドになります。
+
+すべての呼び出しは、呼び出し時点のディスク状態に対してコマンドが行うのと同じように応答しなければなりません（MUST）。保持されているワールドを読み取る前に、呼び出しは以下を行います:
+
+1. コマンドと同様に構成をロードし、その内容が異なる場合は再構築する;
+2. 言語サーバーのワールドキーを比較する: 設定、`Gemfile.lock`および`rbs_collection.lock.yaml`、インストール済みのコレクションおよびバンドルgemのシグネチャ、`signature_paths:`および`core_root:`の内容、`pre_eval:`の内容、ならびにソースが要求するゲート付き機能。変更がある場合、またはキーを計算できない場合は再構築する;
+3. 言語サーバーのリクエストごとのチェック（[`language-server.md`](../language-server/)）を実行する: 設定済みファイルのリスト、シグネチャファイル、およびプラグインが`IoBoundary`を通じて読み取りまたはリストしたすべてのファイル。変更があれば再構築する;
+4. 設定済み各ファイルを内容ダイジェストでフォールドし、編集されたファイル（サイズと変更時刻を維持する書き換えを含む）が再度走査されるようにする。
+
+ロードされたプラグインのマニフェストが合成メソッド（`heredoc_templates`、`trait_registries`、または`nested_class_templates`）を宣言している場合、設定済みファイルの編集に続く呼び出しでも再構築が発生しなければならず（MUST）、gemソースを何も監視しない空でない`dependencies.source_inference:`の下でのすべての呼び出しでも同様です。
+
+整秒を保持するファイルシステムは1秒間の同サイズ書き換え2回に対して同一のstatタプルを返すため（[#1586](https://github.com/rigortype/rigor/issues/1586)）、保持された呼び出しは変更時刻が整秒であるタプルを信頼してはなりません（MUST NOT）: 設定済みファイル、シグネチャファイル、またはプラグイン読み取りファイルはバイト列で比較され、required-featuresスキャンはそのようなファイルを再読込します。プラグインの`:stat`リスト行はバイト列ではなくタプルを保持するため、それが列挙するファイルに整秒の時刻があり、その時刻とそれを読み取った構築の開始との間に1整秒以上の差がない間はワールドが再構築されます;それより古いものは信頼されます。その開始より後の変更時刻（未来の日付）は決して落ち着かないため、そのようなファイルについてはchange timeのみが判定します。再構築が読み取りうるディスク上のプロデューサーキャッシュは`rigor check`が検証するのと同様に検証されるため、#1586がそこで古く残すものはコマンドにとっても古くなります。
+
+例外を送出する、または終了コード`70`で終わる呼び出しは、ワールドを保持したままにしてはなりません（MUST NOT）。記述どおりにコマンドが拒否するターゲット（そのようなファイルがない、その範囲外の位置）はそれを保持します。
+
+型付け済みファイルは呼び出し間で保持されません: `rigor_references`は呼び出しごとに、台帳のtier 2が読み取る範囲で、その名前のオープンな呼び出しを持つファイルを再度型付けします。*実装:*ワールドの横に保持されるのは一度に1ファイルから読み取られた構文です。各コーパスファイルのmixinスキャン（`LanguageServer::MixinScans`）はファイルの内容とターゲットRubyによって再度見つけられ、すべての呼び出しが内容を読み取ります。定義へ移動がファイルから読み取るもの（`CorpusCache`）はそのパスによって見つけられ、サイズ、時刻、およびinodeが動いていない間は提供されます。ただしタプルが信頼できない場合（整秒の変更時刻、`cache.validation: digest`）を除き、その場合は内容が決定します。
+
+`IoBoundary`なしでプロジェクトファイルを読み取る、または`watch:`や境界リスト行なしでファイルをリストするプラグインは、言語サーバーと同様にこれらのチェックが見る範囲の外にあります。
+
 ### 引数
 
 - すべてのプロパティは受け付けられるフラグまたはオペランドにマップされなければなりません（MUST）（`spec/rigor/cli/catalogue_spec.rb`、[#2511](https://github.com/rigortype/rigor/issues/2511)）;`enum`値（`rigor_sig_gen.params`）は受け付けられるフラグ値と一致しなければなりません（MUST）（[#2553](https://github.com/rigortype/rigor/issues/2553)）。
-- `inputSchema.required`はサーバーが強制する要件と一致しなければなりません（MUST）（[#3412](https://github.com/rigortype/rigor/issues/3412)）: `file`/`line`/`col`を欠く`rigor_type_of`、非空の文字列配列`files`を持たない`rigor_lens`、または`file`を欠く`rigor_annotate`では`-32602`。
+- `inputSchema.required`はサーバーが強制する要件と一致しなければなりません（MUST）（[#3412](https://github.com/rigortype/rigor/issues/3412)）: `file`/`line`/`col`を欠く`rigor_type_of`、非空の文字列配列`files`を持たない`rigor_lens`、文字列`target`を持たない`rigor_definition` / `rigor_references`、文字列`query`を持たない`rigor_symbols`（空文字列は文字列であり、コマンドの使用法エラーになります）、または`file`を欠く`rigor_annotate`では`-32602`。
 - 非nullの非オブジェクト`arguments` → `-32602`;欠落/`null` → `{}`。
 
 ### 設定
@@ -210,4 +246,6 @@ MCP stdioトランスポート: stdin/stdout上の改行区切りJSON-RPC 2.0、
 
 - `spec/rigor/mcp/server_spec.rb`、`spec/rigor/mcp/loop_spec.rb`: argvのピン留め（`rigor_check`、`rigor_type_of`、`rigor_triage`、`rigor_sig_gen`）、オペランド前の`--`、および`server/discover` / § スキルが`rigor/cli`をロードしないこと。
 - `spec/rigor/cli/catalogue_spec.rb`: ツールとプロパティをコマンドカタログに結び付ける（ADR-126 WD3、`#2511`）。
+- `spec/rigor/mcp/server_navigation_spec.rb`: 各ナビゲーションツールのドキュメントが同じ引数に対するCLIコマンドのものと一致すること。
+- `spec/rigor/mcp/server_held_world_spec.rb`: §「保持されるワールド」: 再利用、各種の編集、キー、失敗、および他のツール。
 - `spec/rigor/mcp/skill_catalog_spec.rb`: `skills/`のダイジェスト/サイズ、文字列化されたフロントマター、gemspecとの整合、内部相対リンク、およびクライアント制限（100スキル/サーバー、100,000バイト/ファイル、400,000バイト/スキル）を検証。

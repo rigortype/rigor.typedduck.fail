@@ -3,9 +3,9 @@ title: "ADR-47 — ナローイング駆動の節到達可能性（`flow.unreach
 description: "rigortype/rigor docs/adr/47-narrowing-driven-clause-reachability.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/adr/47-narrowing-driven-clause-reachability.md"
 sourcePath: "docs/adr/47-narrowing-driven-clause-reachability.md"
-sourceSha: "eaca6e210dc26aa168949d22ffac22644a0ddcd843ba114d3c1c91f581137d3b"
-sourceCommit: "56b1b2e9fc99c4ddb90fb741f2885c63bbf5a5b4"
-sourceDate: "2026-10-10T23:24:05+09:00"
+sourceSha: "5633f2a5dbf366803a72ddf803d31d83e0ca90c41d9f6a0eb3b356d553aebd02"
+sourceCommit: "b1e99ca95ebfd90e6e7e2def32cb678fe8b8b652"
+sourceDate: "2026-12-26T11:26:09+09:00"
 translationStatus: "translated"
 sidebar:
   order: 4047
@@ -64,14 +64,16 @@ Rigorはこの作業の難しい半分を既に行っている。欠けている
 - **防御的な形の対象 / 節をスキップ** —— エンジンがnilになりえないと信じているRBS厳格な戻り値に対して防御する`when nil`を咎めない。
 - **具体的な絞り込み済みキャリアを要求する** —— `Nominal` / `Constant` / `Tuple` / 互いに素なユニオン（union、合併型とも）で発火する;`Dynamic[T]`や未解決のシェイプ（shape）では決して発火しない。`Dynamic`に対するdisjointnessは決して証明できないため、そこでは決して発火しない —— 漸進的保証が保たれる。
 
-> **[ADR-117](../117-standard-streams-typed-by-idiom/)（決定ポイント3）により部分的に置き換え**。 `Nominal`の対象はそれ単独ではもはや十分ではない。`when C` / 裸の`in C`節に入る対象が`C`と互いに素な`Nominal`を保持しているとき、このルールは発火しない。その`Nominal`はプログラムが遵守していない慣用的な期待（`$stdout`が`IO`と型付けされている、テストが`StringIO`を渡している）である可能性があり、それに対するクラスガードはデッドコードではなく証拠である（#1429、PR #1453、`Narrowing.disjoint_nominal_guard?`）。慣用的な代役が到達する`IO` / `File`対象をカバーする節の後の末尾`else`も同様に静かである（#2071）。規範的ルールは[control-flow-analysis.md](../../type-specification/control-flow-analysis/) § クラスガードの箇条書きにある。互いに素なメンバーが、ファイルが文字通り示すものを記録するキャリア（`Constant`、`Tuple`、`HashShape`、`Singleton`）または値に固定された`nil` / `true` / `false`クラスのみである対象は、引き続き上記のとおり発火する。
+> **[ADR-117](../117-standard-streams-typed-by-idiom/)（決定ポイント3）により部分的に置き換え**。`Nominal`の対象はそれ単独ではもはや十分ではない。`when C` / 裸の`in C`節に入る対象が`C`と互いに素な`Nominal`を保持しているとき、このルールは発火しない。その`Nominal`はプログラムが遵守していない慣用的な期待（`$stdout`が`IO`と型付けされている、テストが`StringIO`を渡している）である可能性があり、それに対するクラスガードはデッドコードではなく証拠である（#1429、PR #1453、`Narrowing.disjoint_nominal_guard?`）。慣用的な代役が到達する`IO` / `File`対象をカバーする節の後の末尾`else`も同様に静かである（#2071）。規範的ルールは[control-flow-analysis.md](../../type-specification/control-flow-analysis/) § クラスガードの箇条書きにある。互いに素なメンバーが、ファイルが文字通り示すものを記録するキャリア（`Constant`、`Tuple`、`HashShape`、`Singleton`）または値に固定された`nil` / `true` / `false`クラスのみである対象は、引き続き上記のとおり発火する。
 
 ## 作業決定スライス
 
 - **WD1 —— `when`のdisjointness（節ごと）**。狭く価値の高い中核: `body_scope`の対象が`bot`になる`when C`。リテラルクラスの`when`を最初に（`when String` / `when MyClass`）、`case_when_scopes`が既に認識する形。
 - **WD2 —— 先行網羅のメッセージ精度向上 + デッドな`else`（landed、v0.1.17）**。デッドな`when`は`:prior_exhaustion`（「より前の`when`で既にカバー済み」）対`:disjoint`（WD1の表現）と読めるようになった。節に入る時点のスコープで区別する: `eval_case_when_branches`は節の最初の条件ノードにその入口`falsey_scope`を記録し（`record_clause_entry_scope`、`on_enter`のみで部分式が新たに型付けされることはない;`propagate`が保持）、コレクターはそのエントリーが既に対象を`bot`に絞り込んでいたかどうかで分類する。末尾の`else`で、最終的な`falsey_scope`（`else`ノードに既に記録済み）が対象を`bot`に絞り込む場合もフラグされる —— ただし防御的な`else`ボディ（むき出しの`raise` / `fail` / `throw` / `abort` / `exit`）は除く。これは意図的なガードであり、削除可能なデッドコードではない（偽陽性規律のカーブアウト）。新しいナローイングなし;エンジン自身のスコープを読む。
-- **WD3a —— `in`裸クラスパターン（landed、v0.1.17）**。`in C` / `in C => x`は`C === subject`（純粋な`is_a?`、分解なし）でマッチするため、`when C`と全く同様に健全に絞り込まれる。`branch_body_and_falsey_scopes`は裸クラスの`in`を`Narrowing.case_when_scopes`にルーティングする（`bare_class_pattern_node`が`ConstantReadNode` / `ConstantPathNode`と、それをラップする`CapturePatternNode`を認識）;コレクターは同じ`body_scope == bot`シグナルで`CaseMatchNode` + `InNode`を処理する。これはその場限りの網羅性ではない —— 真偽両方のナローイングが健全な、唯一のパターン形状に限定して、既存の健全な`when`クラスナローイングを再利用する。
+- **WD3a —— `in`裸クラスパターン（landed、v0.1.17）**。`in C` / `in C => x`は`C === subject`（純粋な`is_a?`、分解なし）でマッチするため、`when C`と全く同様に健全に絞り込まれる。`branch_body_and_falsey_scopes`は裸クラスの`in`を`Narrowing.case_when_scopes`にルーティングする（`Narrowing::InPatterns.bare_class_node`が`ConstantReadNode` / `ConstantPathNode`と、それをラップする`CapturePatternNode`を認識）;コレクターは同じ`body_scope == bot`シグナルで`CaseMatchNode` + `InNode`を処理する。これはその場限りの網羅性ではない —— 真偽両方のナローイングが健全な、唯一のパターン形状に限定して、既存の健全な`when`クラスナローイングを再利用する。
 - **WD3b —— 分解 / 値 / 変数キャッチオールパターン（先送り）**。配列 / ハッシュ / findパターン、値パターン、`in x`キャッチオールは実際の`InNode`パターン網羅性が必要だ —— より大きく独立した精度プロジェクトだ（先送りされたADR-36の`is_a?`網羅性が隣接する）。網羅性をその場限りで推論して出荷**しない**こと;現在これらは保守的なfalsey変更なし形状を維持しているため、より前の裸クラス節が既に対象を網羅した場合にのみ発火する。
+
+> **注記、2026-12-26**（[#4383](https://github.com/rigortype/rigor/pull/4383)）。リテラルのみからなる値パターン（`in :add`、`in 1 | 2`）は現在、両方のエッジを絞り込む;規範的ルールは[control-flow-analysis.md](../../type-specification/control-flow-analysis/) §「Literal value patterns」である。そのナローイングのみによってデッドとなる節または`else`は報告されない。分解パターンおよびキャッチオールパターンに関する上記の決定は変わらない。
 - **WD4 —— コーパスFPゲート（run、v0.1.17;balancedは`:info`のまま）**。16のOSSコーパスをスイープ（Mastodon + Redmineの`app lib`;parser、rubocop-ast、kramdown、mail、liquid、haml、hamlit、herb、slim、oj、ox、protobuf、textbringer、rglの`lib`）を`--no-cache`で —— [`docs/notes/20260605-adr47-unreachable-clause-corpus-sweep.md`](../../notes/20260605-adr47-unreachable-clause-corpus-sweep/)。**どこもゼロ発火**（GitLab FOSSは`lib`全体スコープで遅すぎるため中断、カウントなし）。ゼロヒット ⇒ 偽陽性ゼロだが、*空虚な*パスは不在証拠であり安全性の証拠ではない: トリアージする実際の発火がない状態では、デフォルトをより大きくすることが正当化されるシグナルがないため、balancedは**`:info`のまま**（strictは`:warning`を維持）。昇格は検査すべき実際のコーパス発火を待つ。保守的エンベロープがその仕事をしている —— キャッチ可能な形（具体的型を持つローカルがdisjointな / 既にカバー済みのクラスにマッチされる）はプログラマーが滅多に書かない。明らかに冗長だからだ。
 - **WD5 —— バージョンガードのブランチ到達可能性（landed）**。上記のルールは*「どの節が決してマッチしないか？」*を問う。WD5は`if`/`unless`について鏡像の問いをする: *「このRuby上でどのブランチが決して実行されないか？」* —— そしてそれをナローイングからではなくリテラルから答える。
 
@@ -93,7 +95,7 @@ Rigorはこの作業の難しい半分を既に行っている。欠けている
 
   **`flow.always-truthy-condition`は意図的にガード上で沈黙を保つ**。バージョンガードは意図的なものであり、冗長な条件ではない。そこで発火させることは、この修正が取り除くのと同クラスの偽陽性になってしまう。これは特例による除外ではなく構造によって沈黙を保つ: ガード自体の式型は依然として`bool`であるため、ルールが畳み込まれた定数を見ることはない。
 
-  **スコープ外、記録用:** `defined?(Ractor)` / `respond_to?`の機能プローブ（「このビルドに機能があるか」であって「どのバージョンか」ではない異なる問い）、`!` / `&&` / `||`の合成、`case`の対象、およびアナライザー自身のRubyと一致しない`target_ruby`の尊重（この設定は現在Prismの*パース*バージョンであり、推論レイヤーには伝播されていない）。[2026-10-10の修正](#2026-10-10の修正--明示的なtarget_rubyは指定されたランタイムである)は、明示的な`target_ruby`を非推奨化ルールにのみ伝播し、それ以外には伝播しない。
+  **スコープ外、記録用:** `defined?(Ractor)` / `respond_to?`の機能プローブ（「このビルドに機能があるか」であって「どのバージョンか」ではない異なる問い）、`!` / `&&` / `||`の合成、`case`の対象、およびアナライザー自身のRubyと一致しない`target_ruby`の尊重（この設定は現在Prismの*パース*バージョンであり、推論レイヤーには伝播されていない）。[2026-10-10の修正](#2026-10-10の修正--明示的なtarget_rubyは指定されたランタイムである)は、明示的な`target_ruby`を非推奨化ルールにのみ伝播し、それ以外には伝播しない;[2026-12-27の修正](#2026-12-27の修正--実行中のrubyが40および41ホスト間で基準のままとなる)は、4.0および4.1ホスト間で実行中のRubyを再確認している。
 
 ## 2026-10-10の修正 ── 明示的な`target_ruby`は指定されたランタイムである
 
@@ -118,6 +120,19 @@ Rigorはこの作業の難しい半分を既に行っている。欠けている
 - *`required_ruby_version`、`.ruby-version`、またはGemfileの`ruby`行を読み取る* ── 別のissueに先送り: ランタイムを指定する者を拡大することになり、この修正はそれに依存しない。
 
 **結果**。`Configuration`は`target_ruby`が書かれたかどうかを記録し（`#target_ruby_explicit?`）、`#to_h`はそれを運ぶため、キャッシュは指定された`"4.0"`とデフォルトを区別する。したがって`rigor init`はそのキーをコメントアウトして書き出す: デフォルトを書き出すスターターはそれを誰も行っていない言明に変えてしまい、デフォルトが`"4.1"`に達した日にすべての新しいプロジェクトが非推奨化を報告してしまう。`spec/rigor/analysis/check_rules/deprecated_ruby2_keywords_spec.rb`が保持するゲート: キーなし、`"4.0"`、`"latest"`、および書かれていない`"4.1"`では沈黙;書かれた`"4.1"`では報告する。2つの`alias`ルールは[#1776](https://github.com/rigortype/rigor/issues/1776)である: #1692が求めたプローブにより、Rigorがまだ「`Object`フォールバックを通じてのみ見つかった」または「prependされたモジュールで定義された」を確実に区別できないことが判明した。
+
+## 2026-12-27の修正 ── 実行中のRubyが4.0および4.1ホスト間で基準のままとなる
+
+アーキタイプ: 熟議型（deliberative）。ステークス: 中。可逆的であり、新しいエンジンルールは導入しないが、サポート対象の2つのホストRubyが同じ`target_ruby`上で異なる診断を報告してよいかどうかを決定する。
+
+**コンテキスト**。4.0と並んでRuby 4.1をホストインタプリタとして受け入れたこと（[#4349](https://github.com/rigortype/rigor/pull/4349)）により、`.rigor.yml`が`target_ruby: "4.0"`を設定している場合であっても、サポート対象の2つのホストが両者の間で分岐する`RUBY_VERSION`ガードについて食い違うことになる: `x = RUBY_VERSION < "4.1" ? "s" : nil; x.upcase`は4.0ホストでは沈黙し、4.1ホストでは`nil`に対する`call.undefined-method`を報告する（[#4372](https://github.com/rigortype/rigor/issues/4372)）。
+
+**決定**。`target_ruby`にかかわらず、Ruby 4.0および4.1ホスト間で`Inference::VersionGuard`、ナローイング、および`DeadVersionGuardArms`の基準として実行中のRubyを維持する。4.0と4.1のホストで`RUBY_VERSION`ガードについて結果が異なり得ることを文書化し、同一の診断が必要な場合は一致するRuby上でRigorを実行してCIでRigorのRubyをピン留めするよう助言し、`#4372`の例を`spec/rigor/analysis/check_rules/dead_version_guard_arms_spec.rb`にピン留めする。実行中のRubyをキーとする実行キャッシュおよびインクリメンタルスナップショットは[#4349](https://github.com/rigortype/rigor/pull/4349)で出荷された。
+
+**却下**。
+
+- *明示的な`target_ruby`で`RUBY_VERSION`を畳み込む（省略時または`"latest"`時は実行中のRubyにフォールバックする）* ── 却下: coreおよびstdlibのRBSは依然としてホストRubyに属するため（`core_root:`がcoreを置き換えない限り）、古い`target_ruby`向けに畳み込むと古いRubyのアームと4.xのシグネチャがペアになり（例えば`target_ruby: "3.4"`では`if RUBY_VERSION >= "4.0"; ractor.value; else; ractor.take; end`の`else`アームが生きていることになり、4.xのRBSに対して`Ractor#take`の`call.undefined-method`を報告する）、またマイナーな`target_ruby: "4.1"`が`"4.1.0"`へパディングされるとパッチレベルのガードを誤って畳み込む（`RUBY_VERSION >= "4.1.2"`が4.1.2ホスト上でも偽に畳み込まれる）。また、`target_ruby`が省略された場合（`rigor init`のデフォルト）や`"latest"`の場合のホスト間の食い違いも解消しない。
+- *明示的な`target_ruby`を下限区間`[target_ruby, ∞)`として読み取り、分岐するガードを未決定のままにする* ── 却下: 分岐するガード（`RUBY_VERSION >= "4.0"`に対する`target_ruby: "3.4"`や、`RUBY_VERSION >= "4.2"`に対する`target_ruby: "4.0"`など）で両方のアームを生かしたままにすると、WD5（[#627](https://github.com/rigortype/rigor/issues/627)）が防ぐために構築されたシグネチャとアームの不一致による偽陽性を再導入し、同様に`target_ruby`が省略された場合や`"latest"`の場合のホスト間の食い違いも残る。
 
 ## 却下 / 先送りした代替案
 

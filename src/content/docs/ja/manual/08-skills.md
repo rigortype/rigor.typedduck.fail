@@ -3,9 +3,9 @@ title: "提供スキル"
 description: "rigortype/rigor docs/manual/08-skills.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/manual/08-skills.md"
 sourcePath: "docs/manual/08-skills.md"
-sourceSha: "a39499131c76ed832ae2740f5d7715ec2bd12cca43ad628dff93e1e3218ade45"
-sourceCommit: "0956dfc9b5afc57c839a1dbdbc6346b4f5fe16ed"
-sourceDate: "2026-12-23T01:54:02+09:00"
+sourceSha: "dff93359c4b50fc1878ddf31d7d85961579855edf95ef2c9038dcfe24d230ff2"
+sourceCommit: "b1e99ca95ebfd90e6e7e2def32cb678fe8b8b652"
+sourceDate: "2026-12-25T06:18:57+09:00"
 translationStatus: "translated"
 sidebar:
   order: 9008
@@ -20,7 +20,7 @@ Rigorは一連の**エージェントスキル**をバンドルしています�
 覚えておく必要があるのは3つのスキルだけで、残りはこの3つを通じて到達します。
 
 - **`rigor-next-steps`**: *「次に何をすべきか？」*唯一のエントリポイントです。エージェントに手渡せば、`rigor`コマンドを解決し（不足していればインストールし）、未設定のプロジェクトをオンボードし、次に何をすべきかを`rigor skill describe`に尋ねて、以下のカタログにある該当するスキルへルーティングします。これが進めるエンドツーエンドのワークフローが[`rigor-next-steps`によるプロジェクト改善の推進](../17-driving-improvement/)です。
-- **`rigor-ask`**: *「Rigorについてのこの問いに答える」*平易な言葉で何でも尋ねてください。診断がなぜ発火したのか・それが偽陽性なのか、ナローイング（narrowing）／リファインメント／シェイプはどう動くのか、フラグや設定キーが何をするのか、RigorがSorbet／Steep／mypy／PHPStanとどう比較されるか、特定のgemやフレームワークに対応しているか、メソッドをどう型付けするか。Rigorはニッチでバージョン依存が強いため、エージェントは記憶から答えるのではなく**調査**します。バンドルされたハンドブックとマニュアルを[`rigor docs`](../02-cli-reference/#rigor-docs)経由で**オフラインで**読み（診断idの場合は加えて`rigor explain`）、*かつ*あなたのコードについての質問では`rigor check` / `annotate` / `type-of`を実行して、ページまたは推論された型から回答します。コマンドを覚える必要はなく、問いだけでよいのです。いつでも利用できます。
+- **`rigor-ask`**: *「Rigorについてのこの問いに答える」*平易な言葉で何でも尋ねてください。診断がなぜ発火したのか・それが偽陽性なのか、ナローイング（narrowing）／リファインメント／シェイプはどう動くのか、フラグや設定キーが何をするのか、RigorがSorbet／Steep／mypy／PHPStanとどう比較されるか、特定のgemやフレームワークに対応しているか、型付けの仕組みはどうなっているか、編集予定がないときに誰がメソッドを呼んでいるか。Rigorはニッチでバージョン依存が強いため、エージェントは記憶から答えるのではなく**調査**します。バンドルされたハンドブックとマニュアルを[`rigor docs`](../02-cli-reference/#rigor-docs)経由で**オフラインで**読み（診断idの場合は加えて`rigor explain`）、*かつ*あなたのコードについての質問では`rigor check` / `annotate` / `type-of`を実行して、ページまたは推論された型から回答します。コマンドを覚える必要はなく、問いだけでよいのです。いつでも利用できます。
 - **`rigor-type-oracle`**: *「型を書く前に、Rigorに尋ねる」*計画時ではなく**書いている最中**に覚えておくべきスキルです。型が書かれよう、あるいは主張されようとしているときはいつでも ── `sig/`下のRBS、インラインの`#:` / `# @rbs`アノテーション、Sorbetの`sig`、YARDの`@param` / `@return`、ドキュメントの文やレビューコメントで言及される型、「これは`X`であるべきだ」によって正当化されるnilチェック ── 型はコードを読むことからではなく、[`rigor type-of`](../02-cli-reference/#rigor-type-of) / [`annotate`](../02-cli-reference/#rigor-annotate) / [`sig-gen`](../02-cli-reference/#rigor-sig-gen)から取得します。誰もRigorから取得しなかった型は推測にすぎず、Rigorが答えを持たない箇所（`Dynamic[top]`、`untyped`、スキップされたメソッド）では、ギャップは埋められるのではなく報告されます。また、あなたの`AGENTS.md` / `CLAUDE.md`に保持しておくための段落も提供するため、スキルが発火したときだけでなくすべてのエージェントセッションでこのルールが有効になります。
 
 どのスキルが必要か分からない場合は、まず`rigor-next-steps`から始めてください。
@@ -43,6 +43,7 @@ Rigorは一連の**エージェントスキル**をバンドルしています�
 - **`rigor-monkeypatch-resolve`**: 実際にはプロジェクト自身のモンキーパッチである`undefined-method`のクラスタを、定義ファイルを`pre_eval:`に配線することで解決します。
 - **`rigor-unused-adjudicate`**: デッドコードの削除を提案する前に、フレームワークのルートや偽陽性のパターンをチェックして、`rigor unused`レポートを安全に判定します。[`rigor unused`でデッドコードを取り除く](../18-removing-dead-code/)を参照してください。
 - **`rigor-type-oracle`**: エージェントが書くあらゆる型をコードを読むことからではなくRigor（`type-of` / `annotate` / `sig-gen`）から調達し、ギャップを埋めるのではなく報告します。型が書かれようとしている*イベント*によってトリガーされるため、`rigor skill describe`はこれをリストしますがルーティングすることは決してありません ── エージェントがあなたのコードを文書化またはアノテーションする際にはいつでもこれを活用してください（またはその`AGENTS.md`の段落を導入してください）。上記の「ここから始める」で導入されています。
+- **`rigor-navigate`**: メソッドやクラスの名前を定義している箇所と綴っている箇所をエージェントに調べさせ（[`rigor definition` / `references` / `symbols`](../20-navigating-code/)、実験段階）、名前変更・削除・シグネチャ変更の前に確認させるとともに、空の回答をもとに削除することがないようにします。`rigor-type-oracle`と同様にイベントによってトリガーされるため、`rigor skill describe`はこれをリストしますがルーティングすることは決してありません。
 
 ### 統合と運用
 

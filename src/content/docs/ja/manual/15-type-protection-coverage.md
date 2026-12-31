@@ -3,9 +3,9 @@ title: "型保護カバレッジ"
 description: "rigortype/rigor docs/manual/15-type-protection-coverage.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/manual/15-type-protection-coverage.md"
 sourcePath: "docs/manual/15-type-protection-coverage.md"
-sourceSha: "4df2230533a071f1058b94d4723b48119590eca6e60b869ff05fc3abc2fc690b"
-sourceCommit: "0956dfc9b5afc57c839a1dbdbc6346b4f5fe16ed"
-sourceDate: "2026-12-23T01:50:31+09:00"
+sourceSha: "e088f7f5189e6101da73c85469d10a7473d6775bff5bba2ba703e3a606e3a4f0"
+sourceCommit: "b1e99ca95ebfd90e6e7e2def32cb678fe8b8b652"
+sourceDate: "2026-12-25T10:35:30+09:00"
 translationStatus: "translated"
 sidebar:
   order: 9015
@@ -131,7 +131,7 @@ rigor coverage --protection --mutation --with-tests --include-dynamic \
 
 `Dynamic`レシーバーの穴について、`rigor coverage --protection`は`add_a_type_here`に*なぜ*レシーバーが型なしなのか（`dynamic_origin`）と*型で埋められるかどうか*（`tractability`）を記録します:
 
-- **`dynamic_origin`**: `external_gem_without_rbs`、`framework_dsl_boundary`、`analyzer_budget_cutoff`、`explicit_untyped`、`inferred_return_untyped`、`unsupported_syntax`、または`withheld_mutation_floor`（実験的）。
+- **`dynamic_origin`**: `external_gem_without_rbs`、`framework_dsl_boundary`、`analyzer_budget_cutoff`、`explicit_untyped`、`inferred_return_untyped`、`unsupported_syntax`、`untracked_loop_exit`（実験的）、または`withheld_mutation_floor`（実験的）。
 - **`tractability`**:
   - **`add_rbs`** — 型で埋められる（`rbs collection install`、`dependencies.source_inference:`、または`untyped`の引き締め）。
   - **`enable_plugin`** — フレームワーク／DSLの境界;プラグインや[`pre_eval:`](../03-configuration/)を使います。
@@ -140,7 +140,7 @@ rigor coverage --protection --mutation --with-tests --include-dynamic \
 
 テキスト出力は`by tractability:`を出力し（JSON: `tractability_summary`）、実験的な`unattributed holes`カウント（JSONでは`unattributed`、`unattributed_share`）も出力します。`add_rbs`の穴から着手してください。
 
-> **`external_gem_without_rbs`はディスク上のgemを必要とします**。 RigorはBundlerインストールツリー（`vendor/bundle`、または[設定](../03-configuration/)の`bundler.bundle_path:`）内のgemエントリファイルを読み取ることでgemの所有権を確認します。デフォルトの`rbenv` / `mise` gemホームにあるgemは、`bundler.bundle_path:`を設定するまで見えず（[ADR-27](../../adr/27-tool-distribution-model/)）、`engine_gap`にフォールバックします。`Gemfile.lock`のないプロジェクトは、読み取れるインストール済みgemにフォールバックします。
+> **`external_gem_without_rbs`はディスク上のgemを必要とします**。RigorはBundlerインストールツリー（`vendor/bundle`、または[設定](../03-configuration/)の`bundler.bundle_path:`）内のgemエントリファイルを読み取ることでgemの所有権を確認します。デフォルトの`rbenv` / `mise` gemホームにあるgemは、`bundler.bundle_path:`を設定するまで見えず（[ADR-27](../../adr/27-tool-distribution-model/)）、`engine_gap`にフォールバックします。`Gemfile.lock`のないプロジェクトは、読み取れるインストール済みgemにフォールバックします。
 
 Provenance（由来）は精度に加算されるだけです: 型、診断、深刻度、または保護比率を変えることは決してありません。
 

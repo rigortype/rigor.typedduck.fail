@@ -3,8 +3,9 @@ title: "トラブルシューティング"
 description: "rigortype/rigor docs/manual/13-troubleshooting.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/manual/13-troubleshooting.md"
 sourcePath: "docs/manual/13-troubleshooting.md"
-sourceSha: "e6066be8ab75dbf69d4947f31ac8c375474d8a831dc62e55b0af91eb98ade971"
-sourceCommit: "386dbefb78394afe8be1bc8af033dce7b64106ba"
+sourceSha: "6ff63067d4cd1439af1fdde5974a869f82b7c83c144d7320c95f5ddaf1b54c14"
+sourceCommit: "b1e99ca95ebfd90e6e7e2def32cb678fe8b8b652"
+sourceDate: "2026-12-26T00:51:55+09:00"
 translationStatus: "translated"
 sidebar:
   order: 9013
@@ -20,7 +21,7 @@ Rigorはインストールされているが`PATH`上にありません。バー
 
 プロジェクトの`mise.toml`（または`.tool-versions`）に`gem:rigortype`の行があり、選択されているRubyが4.0ではない場合、次のいずれかが起きます:
 
-- `mise install`と、それに続くツールを指定しない`mise exec -- <command>`が、`rigortype-… requires Ruby version >= 4.0.0, < 4.1`で失敗する。
+- `mise install`と、それに続くツールを指定しない`mise exec -- <command>`が、`rigortype-… requires Ruby version >= 4.0.0, < 4.2`で失敗する。
 - 以前は動作していた`rigor`が、RubyGems内部で`Checked in 'GEM_PATH=…'`として失敗する。どの設定ファイルからも選択されていないRuby 4.0を`mise prune`が削除したため。
 
 これらのコマンドがインストールを試みないように`gem:rigortype`の行を削除し、代わりに[ピン留めされたバンドル](../01-installation/#セカンダリ-ピン留めされたバンドル)でピン留めしてください。プロジェクトのRubyの後に`ruby = "4.0"`を並べても解決しません: miseは最初に書かれたものでRigorをインストールします。

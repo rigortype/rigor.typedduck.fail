@@ -3,8 +3,9 @@ title: "ADR-139 — 制御フローエッジは名前リストではなくソー
 description: "rigortype/rigor docs/adr/139-control-flow-edges-from-source-scopes.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/adr/139-control-flow-edges-from-source-scopes.md"
 sourcePath: "docs/adr/139-control-flow-edges-from-source-scopes.md"
-sourceSha: "05b20018bb7bb2838f052fffdf3f39e310679fe3de3e5c51660ddec49361eba4"
-sourceCommit: "0744d47e7e68ce87462faa1d56957d126ceb3c19"
+sourceSha: "cf4b43539aa84e079001ca2f05e50ffbf0a03990abd716ac5fb28591f0cd6628"
+sourceCommit: "b1e99ca95ebfd90e6e7e2def32cb678fe8b8b652"
+sourceDate: "2026-12-31T03:46:26+09:00"
 translationStatus: "translated"
 sidebar:
   order: 4139
@@ -48,9 +49,9 @@ Grounding:
 |---|---|---|
 | binding | `locals`, `ivars`, `cvars`, `globals` | `Dynamic[top]` |
 | fact | `fact_store`, `indexed_narrowings`, `method_chain_narrowings`, `constant_narrowings`, `bot_guard_classes`, `struct_fold_safe_locals` | なし（absent） |
-| mark | `declaration_sourced`, `published_constant_sourced`, `repeated_or_writes`, `optimistic_locals`, `optimistic_ivars`, `local_origins`, `ivar_origins`, `guard_records`, `construction_facts` | ソース全体にわたって畳み込まれた、そのフィールド自身の`Scope#join`規則 |
+| mark | `declaration_sourced`, `published_constant_sourced`, `repeated_or_writes`, `optimistic_locals`, `optimistic_ivars`, `local_origins`, `ivar_origins`, `guard_records`, `construction_facts`, `report_doubts` | ソース全体にわたって畳み込まれた、そのフィールド自身の`Scope#join`規則 |
 | frame | `self_type`, `source_path`, `lexical_nesting`, `singleton_class_body`, `opaque_block_self`, `block_self_unknown`, `match_frame`, `declared_refinements` | 入口の値 |
-| side table | `dynamic_origins`, `void_origins`, `plugin_typed_calls`, `optimistic_origins` | 参照による共有 |
+| side table | `dynamic_origins`, `void_origins`, `plugin_typed_calls`, `optimistic_origins`, `sequence_doubts` | 参照による共有 |
 | environment | `environment`, `discovery` | 入口の値 |
 
 `construction_facts`はファクトではなくマークである。その集合は共通部分（intersect）をとるが、その`:grown`メンバーは和集合（union）でjoinしてキャリア（carrier）をフロアするため（`Scope#join_fact_sets`）、集合を破棄するとフロアが失われる。`self_type`はフロー内でナローイング（narrowing）によって書き換えられる（`Scope#with_self_type`）。入口の値が健全であるのは、1つの本体内では入口がエッジのすべてのソースを支配し、そこでは`self`が決して再束縛されないからである。

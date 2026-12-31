@@ -3,9 +3,9 @@ title: "RBS::Extendedアノテーション"
 description: "rigortype/rigor docs/type-specification/rbs-extended.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/type-specification/rbs-extended.md"
 sourcePath: "docs/type-specification/rbs-extended.md"
-sourceSha: "dff6fa14b884369d7ca5858a880316db968eab8ce0665a6a344d2a6293078bcb"
-sourceCommit: "6b7e150f81a6c5522247d3e508691f04cc042122"
-sourceDate: "2026-12-07T22:40:12+09:00"
+sourceSha: "5b688cbf40d96015d9a9dff563a5710e6deaf65af0d6f804e096ce0937dded37"
+sourceCommit: "b1e99ca95ebfd90e6e7e2def32cb678fe8b8b652"
+sourceDate: "2026-12-26T00:15:08+09:00"
 translationStatus: "translated"
 sidebar:
   order: 2050
@@ -246,6 +246,15 @@ end
 ```
 
 バンドルされた`json::value`の登録は`JSON.parse` / `YAML.safe_load`の戻り値判別を支えています。著作の実践的なウォークスルーはハンドブック第12章を参照してください。
+
+**バンドルされたCSVの戻り値**。クラス`CSV`自身に対して呼び出された`CSV.read`、`CSV.readlines`、`CSV.parse`、`CSV.parse_line`は、バンドルされたオーバーライドによって応答されます。呼び出しが**off**であるのは、その引数リストに`*` splatも`...`転送も書かれておらず、かつ引数がちょうど1つか、またはちょうど2つであって第2引数がオプショナルキーを持たずすべてのキーがSymbolである閉じたハッシュシェイプ（shape）として型付けされ、`headers`キーを持たないか`headers`の値がリテラル`false`または`nil`である場合です。
+
+| メソッド | off | その他のすべての呼び出し |
+| --- | --- | --- |
+| `read`, `readlines`, `parse` | `Array[Array[String?]]` | `Dynamic[top]` |
+| `parse_line` | `Array[String?]` | `Dynamic[top]` |
+
+offでない呼び出しはheadersをオンにする可能性があり、その場合Rubyは`CSV::Table`または`CSV::Row`を返します。オーバーライドはそれらを名指ししません: 固定されたシグネチャは行のフィールドを`String`と型付けしますが、`converters:`や`header_converters:`がそれを変えるため、具体的な応答はRubyが実行するプログラム上で報告を出してしまいます。
 
 パーサが拒絶したディレクティブ ── 名前空間のない`uri=`、正でない`arity=`、アリティと一致しない`variance=`リスト、欠落した`params=`や`body=`、パース不能なボディ、認識されない`bound=` ── は、スキャンを中断（abort）することは決してなく、実行を失敗させることも決してありません。コンストラクタは未登録のままとなり、ファイル内の他のすべてのディレクティブは引き続き適用され、欠落したコンストラクタを名指す`App[<uri>, ...]`はそのバウンド（bound）を読み取ります。そうした機能低下はディレクティブを一切持たないシグネチャとそれ以外では区別がつかないため、拒絶は報告されなければなりません（MUST）: アノテーションの行においてちょうど1つの`dynamic.rbs-extended.hkt-directive-invalid` `:info`診断が報告され、これは[diagnostic-policy.md](../diagnostic-policy/) § `rbs_extended.*`で規範的です。
 

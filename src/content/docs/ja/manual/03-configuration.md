@@ -3,9 +3,9 @@ title: "設定"
 description: "rigortype/rigor docs/manual/03-configuration.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/manual/03-configuration.md"
 sourcePath: "docs/manual/03-configuration.md"
-sourceSha: "9b508167246582b2cb889aef0e00a106d06a71fcc0e5ff7230e78439f21a6ef0"
-sourceCommit: "0956dfc9b5afc57c839a1dbdbc6346b4f5fe16ed"
-sourceDate: "2026-12-23T01:50:31+09:00"
+sourceSha: "a2b5b0ee3505fe78751b20c3c8c42cf797251310726df59cbac7db1afbc69971"
+sourceCommit: "b1e99ca95ebfd90e6e7e2def32cb678fe8b8b652"
+sourceDate: "2026-12-27T16:45:22+09:00"
 translationStatus: "translated"
 sidebar:
   order: 9003
@@ -47,7 +47,7 @@ cache:
 
 | キー | 型 | デフォルト | 意味 |
 | --- | --- | --- | --- |
-| `target_ruby` | String | `"4.0"` | プロジェクトが動作する最低のRubyバージョン（`"X.Y"`、`"X.Y.Z"`、または`"latest"`）。パースされる構文を選択し、明示的な`"4.1"+`はRuby非推奨ルールも有効にします（[`call.deprecated-ruby2-keywords`](../04-diagnostics/#rule-call-deprecated-ruby2-keywords)）。 |
+| `target_ruby` | String | `"4.0"` | プロジェクトが動作する最低のRubyバージョン（`"X.Y"`、`"X.Y.Z"`、または`"latest"`）。パースされる構文を選択し、明示的な`"4.1"+`はRuby非推奨ルールも有効にします（[`call.deprecated-ruby2-keywords`](../04-diagnostics/#rule-call-deprecated-ruby2-keywords)、[`call.deprecated-string-crypt`](../04-diagnostics/#rule-call-deprecated-string-crypt)）。Rigorを実行しているRubyに従う`RUBY_VERSION`ガードには影響しないため（4.0と4.1のホストで結果が異なる場合があります）、同一の診断が必要な場合は一致するRuby上でRigorを実行し、CIでRigorのRubyをピン留めしてください（[CIでのRigor実行](../11-ci/)）。 |
 | `paths` | Array | `["lib"]` | 解析するディレクトリまたはファイル。 |
 | `exclude` | Array | `[]` | スキップするglobパターン。設定ファイルのディレクトリからの相対パスで照合されます（`*`と`**`は`/`をまたぐ; `vendor/bundle`、`.bundle`、`node_modules`は常に除外）。 |
 | `test_paths` | Array | `nil` | `rigor sig-gen --params=observed`用のテストルート。未設定時は`spec/`と`test/`を自動検出、`[]`はなしを宣言。`paths:`にも含めない限り解析されません。 |

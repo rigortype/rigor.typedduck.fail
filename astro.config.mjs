@@ -243,6 +243,7 @@ export default defineConfig({
             { slug: 'manual/17-driving-improvement' },
             { slug: 'manual/18-removing-dead-code' },
             { slug: 'manual/19-effect-labels' },
+            { slug: 'manual/20-navigating-code' },
           ],
         },
         {

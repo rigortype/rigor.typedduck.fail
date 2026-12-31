@@ -3,9 +3,9 @@ title: "Rigorのインストール"
 description: "rigortype/rigor docs/manual/01-installation.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/manual/01-installation.md"
 sourcePath: "docs/manual/01-installation.md"
-sourceSha: "4019bd0b398475d11b24d32f628fcebeb8277d67821daf58b540e6705b5f2a43"
-sourceCommit: "0956dfc9b5afc57c839a1dbdbc6346b4f5fe16ed"
-sourceDate: "2026-12-23T01:50:31+09:00"
+sourceSha: "31e32036279027ac4b7a0d545551fe85faa500bcbbed6e8e9537139714235450"
+sourceCommit: "b1e99ca95ebfd90e6e7e2def32cb678fe8b8b652"
+sourceDate: "2026-12-26T00:54:18+09:00"
 translationStatus: "translated"
 sidebar:
   order: 9001
@@ -13,7 +13,7 @@ sidebar:
 
 Rigorはライブラリではなくツールです。リンターやコンパイラと同様に、プロジェクトをランタイムに組み込むことなく解析します。**アプリケーションの`Gemfile`に追加しないでください**——追加すると、プロジェクトがRigorのRubyバージョンに縛られ、Rigorの依存関係がアプリのバンドルに引き込まれます。Rigorは独立してインストールし、プロジェクトに向けて使用してください。
 
-RigorはRuby 4.0で動作し、自分のコードが対象とするRuby（`.rigor.yml`の`target_ruby:`）とは独立しています。Rigorはソース、`Gemfile.lock`、gemの`.rbs`ファイルをデータとして読み込み、プロジェクトのgemを自身のプロセスにロードすることはありません。
+RigorはRuby 4.0で動作し、バージョン0.5.2以降はRuby 4.1でも動作します。自分のコードが対象とするRuby（`.rigor.yml`の`target_ruby:`）とは独立しています。Rigorはソース、`Gemfile.lock`、gemの`.rbs`ファイルをデータとして読み込み、プロジェクトのgemを自身のプロセスにロードすることはありません。
 
 すでにRigorをお使いの場合は、[Rigorのアップグレード](../../upgrade/)を参照してください。
 
@@ -43,7 +43,7 @@ MISE_RUBY_VERSION=4.0 mise x ruby@4.0 gem:rigortype@0.5.1 -- rigor check
 
 | プロジェクト | Rigorのピン留め方法 |
 | --- | --- |
-| すでにRuby 4.0で動作している（または4.0を選択する） | [ランタイムバージョンマネージャー](#推奨-ランタイムバージョンマネージャー) |
+| すでにRuby 4.0で動作している、またはRigor 0.5.2以降でRuby 4.1を使用している（またはそれらのいずれかを選択する） | [ランタイムバージョンマネージャー](#推奨-ランタイムバージョンマネージャー) |
 | それ以外のRubyで動作している | [ピン留めされたバンドル](#セカンダリ-ピン留めされたバンドル) |
 | CIジョブまたはコンテナ | [ピン留めされた`gem install`](#シンプルな代替手段-gem-install)または[コンテナイメージ](../11-ci/#コンテナイメージ) |
 
@@ -67,8 +67,8 @@ mise use --pin gem:rigortype
 ```
 
 - **`mise use`はプロジェクトレベルです**。カレントディレクトリに`mise.toml`を書き込み、すぐにツールをインストールします。
-- **`mise.toml`をコミットしてください**。 `--pin`は正確な`rigortype`バージョン（`"gem:rigortype" = "X.Y.Z"`）を記録するため、貢献者とCIが同じバージョンを解決します。`--pin`なしでは、miseは`"latest"`を書き込みます。
-- **プロジェクトのツールには`-g`を避けてください**。 `mise use -g`はグローバル設定に書き込み、リポジトリに何も記録せず、`-g ruby@4.0`はデフォルトのRubyを変更してしまいます。
+- **`mise.toml`をコミットしてください**。`--pin`は正確な`rigortype`バージョン（`"gem:rigortype" = "X.Y.Z"`）を記録するため、貢献者とCIが同じバージョンを解決します。`--pin`なしでは、miseは`"latest"`を書き込みます。
+- **プロジェクトのツールには`-g`を避けてください**。`mise use -g`はグローバル設定に書き込み、リポジトリに何も記録せず、`-g ruby@4.0`はデフォルトのRubyを変更してしまいます。
 
 gemは`rigortype`、インストールされる実行ファイルは`rigor`です。プロジェクトのバンドルに`rbs`が含まれている場合、`PATH`上の`gem:rigortype`の`rbs`がそれをシャドウする可能性があります。[インストールガイドの`rbs`シャドウに関する注記](../../install/#ケースa--miseが利用可能推奨)を参照してください。
 
@@ -124,7 +124,7 @@ VS Code拡張機能はこのセットアップ（`pinned-bundle`、または別�
 ```ruby
 # .github/rigor/Gemfile
 source "https://rubygems.org"
-ruby ">= 4.0.0", "< 4.1"
+ruby ">= 4.0.0", "< 4.2"
 gem "rigortype", "~> 0.5"
 ```
 

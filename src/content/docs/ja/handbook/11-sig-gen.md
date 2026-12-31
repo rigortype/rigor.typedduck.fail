@@ -3,9 +3,9 @@ title: "`rigor sig-gen`でRBSを生成する"
 description: "rigortype/rigor docs/handbook/11-sig-gen.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/handbook/11-sig-gen.md"
 sourcePath: "docs/handbook/11-sig-gen.md"
-sourceSha: "a2e0cea73d9fec745d6d5e87dd8d599e2df586873f95479df7211e363d46ea81"
-sourceCommit: "0956dfc9b5afc57c839a1dbdbc6346b4f5fe16ed"
-sourceDate: "2026-12-23T01:50:31+09:00"
+sourceSha: "6dc404ffb2585eff479fffa1536b274da1f5ffc49d58acfbe5d08e0dd4ccb496"
+sourceCommit: "b1e99ca95ebfd90e6e7e2def32cb678fe8b8b652"
+sourceDate: "2026-12-24T20:39:50+09:00"
 translationStatus: "translated"
 sidebar:
   order: 1011
@@ -96,6 +96,7 @@ rigor sig-gen --check lib
 - `sig.skipped.top-level-def`: 素のトップレベル`def`（private `Object`メソッド）; JSONには記載されるが`sig/`には書き込まれない。
 - `sig.skipped.uncertain-module-function`: `module_function`と`def`の間の条件付き可視性（visibility）。
 - `sig.skipped.platform-guarded`: 別の定義または`bot`スタブとともに`RUBY_ENGINE` / `RUBY_PLATFORM` / `defined?`ガード下で定義されているため。
+- `sig.skipped.non-utf8-name`: 宣言にUTF-8テキストではない名前（別の`coding:`を持つソースファイルに由来するメソッド、パラメータ、またはそれを囲むクラスやスーパークラスなど）が含まれることになるため。`.rbs`ファイルはこれを保持できません。
 - `sig.skipped.unrenderable-rbs`: Rigorが無効なRBSをレンダリングし、壊れた`.rbs`ファイルを書き込む代わりにその行をドロップしたため（Rigorのバグとして報告してください）。
 
 ### より厳密な戻り値は宣言されたパラメータを保持する

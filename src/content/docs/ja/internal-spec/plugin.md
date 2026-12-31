@@ -3,9 +3,9 @@ title: "プラグインの登録と読み込み"
 description: "rigortype/rigor docs/internal-spec/plugin.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/internal-spec/plugin.md"
 sourcePath: "docs/internal-spec/plugin.md"
-sourceSha: "f7bbe4ade8cf33ff6ab4859a0f86fb7c2e6fe6877ef02fbb5d6cca42883a8cd5"
-sourceCommit: "ddc8d375a3db70284858b7a5e58b502ae542842e"
-sourceDate: "2026-12-23T19:55:58+09:00"
+sourceSha: "c06720b5b73b05082e4d40b615438ad4483ebfaead4d10d0324ee7f134cfeca5"
+sourceCommit: "b1e99ca95ebfd90e6e7e2def32cb678fe8b8b652"
+sourceDate: "2026-12-27T00:49:23+09:00"
 translationStatus: "translated"
 sidebar:
   order: 3050
@@ -154,7 +154,7 @@ end
 
 #### 引数リテラルの抽出 ── `Source::Literals`
 
-`Rigor::Source::Literals`（`module_function`、`SOURCE_LITERALS_SINGLETON`経由でドリフト固定済み、[`public-api.md`](../public-api/)の「`Rigor::Source::*`は内部」ルールから免除）は`#unescaped`を使ってリテラル`:sym` / `"str"`引数を抽出します（その他/nilノードには`nil`を返します）:
+`Rigor::Source::Literals`（`module_function`、`SOURCE_LITERALS_SINGLETON`経由でドリフト固定済み、[`public-api.md`](../public-api/)の「`Rigor::Source::*`は内部」ルールから免除）は`#unescaped`を使ってリテラル`:sym` / `"str"`引数を抽出します（その他/nilノード、および自身のエンコーディングで不正なバイト列を含むリテラルには`nil`を返します）。名前はそのファイルのエンコーディングを保持するため、そこでそれを綴る`call_node.name`と等しくなります。`Diagnostic`はメッセージをUTF-8に変換しますが、複数ファイルの名前を結合したり独自の非ASCIIテキストを追加したりするプラグインは、先にそれらを変換しなければなりません:
 
 | 受理 | → `Symbol` | → `String` |
 | --- | --- | --- |
@@ -219,7 +219,7 @@ end
 
 - **`Rigor::Plugin::Inflector`:** `underscore`、`camelize`、`singularize`、`pluralize`、`classify`（`ALLOWED_METHODS`）を`ActiveSupport::Inflector`に委譲します。`tableize`は`::` → `_`を伴って`underscore`/`pluralize`を合成します（`rigor-activerecord`などの呼び出し元は先にdemodulizeします）。到達不能時は例外を送出します（近似なし）。
 - **`Rigor::Plugin::Isolation`:** `RIGOR_PLUGIN_ISOLATION`環境変数（優先）または`.rigor.yml`の`plugins_isolation:`で選択される3つのバックエンド上の`call(feature:, receiver:, method:, args:)`（`plugins_isolation: ruby_box`は`ConfigurationError`を送出、`#911`）:
-  - `process`（デフォルト）: Marshalパイプ上の単一永続forkワーカー;ワーカークラッシュは封じ込められ再スポーンされます。`fork`が使えない環境では`none`にフォールバック。
+  - `process`（デフォルト）: Marshalパイプ上のプロセスごとの単一永続forkワーカー（`owner_pid`で追跡され、pidごとの`Mutex`で直列化）。forkされた子プロセスは継承したパイプ端を閉じて自身のワーカーをスポーンし、ワーカークラッシュは封じ込められ、reapされて再スポーンされます。`fork`が使えない環境では`none`にフォールバック。
   - `none`: 直接インプロセス呼び出し。
   - `ruby_box`: `Ruby::Box`（`Rigor::Plugin::Box`、`exe/rigor`が`RUBY_BOX=1`で再exec）内で実行。実験的。
 - **`Rigor::Plugin::BoxProbe`:** `ruby_box`再execの前（または`RUBY_BOX`がすでに有効な場合）に、子Ruby（`RUBY_BOX=1`、空の`RUBYOPT`、`DEADLINE_SECONDS` = 10秒）でRuby Bug #22260再現コードを実行します。シグナルクラッシュまたは失敗時はstderrに通知（`$stderr.puts`）を書き、`ruby_box`/`RUBY_BOX`を剥がしてフォールバック/再execします（ループ防止のため`RIGOR_BOX_PROBED`を使用）。pass/crash-signal/inactive判定をRubyバージョン/パッチレベル/リビジョン/記述、実行ファイルパス、プローブスクリプトでキー付けして`$XDG_CACHE_HOME/rigor/ruby-box-probe/`（または`$HOME/.cache/rigor/ruby-box-probe/`、相対/空なら無効）にキャッシュします。

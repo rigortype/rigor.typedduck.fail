@@ -3,9 +3,9 @@ title: "軽量HKT（`JSON.parse`とその仲間たち）"
 description: "rigortype/rigor docs/handbook/12-lightweight-hkt.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/handbook/12-lightweight-hkt.md"
 sourcePath: "docs/handbook/12-lightweight-hkt.md"
-sourceSha: "009e83998cc052704c0fefe8af5907567b42d9306189b750aff53d165499d316"
-sourceCommit: "0956dfc9b5afc57c839a1dbdbc6346b4f5fe16ed"
-sourceDate: "2026-12-23T01:50:31+09:00"
+sourceSha: "1b8505f19730b4ce0782d0743056836b27a3c5d60a3c8fe52cf1b9e57b890eea"
+sourceCommit: "b1e99ca95ebfd90e6e7e2def32cb678fe8b8b652"
+sourceDate: "2026-12-26T00:15:08+09:00"
 translationStatus: "translated"
 sidebar:
   order: 1012
@@ -59,7 +59,7 @@ params=K body=
 
 上流のRBSが`JSON.parse: (string, ?options) -> untyped`と宣言していても、Rigorは簡約されたユニオン（union、合併型とも）を返します。`YAML.load` / `YAML.unsafe_load`は意図的に外しています ── これらはどんなRubyオブジェクトでも返しうるため、有用なエンベロープを持ちません。
 
-2つ目のバンドル登録**`csv::parsed[K]`**は、`CSV.parse` / `CSV.read`を`Array[Array[K | nil]]`（ヘッダーなしの形状）としてモデル化します。`headers: true`を渡す呼び出し（`CSV::Table`を返す）と`CSV.foreach`（返すのではなくyieldする）は上流のRBS型にフォールスルーします。
+2つ目のバンドル登録**`csv::parsed[K]`**は、`CSV.parse` / `CSV.read`を`Array[Array[K | nil]]`（ヘッダーなしの形状）としてモデル化します。ヘッダーを有効にしうる呼び出し（`headers: true`、読み取れない`headers:`値、スプラットされた引数リスト）は`Dynamic`を返すため、その結果に対しては何も報告されません。正確な規則は[`rbs-extended.md`](../../type-specification/rbs-extended/)にあります。`CSV.foreach`（返すのではなくyieldする）は上流のRBS型にフォールスルーします。
 
 ## 呼び出しサイトの判別
 

@@ -3,9 +3,9 @@ title: "内部型API"
 description: "rigortype/rigor docs/internal-spec/internal-type-api.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/internal-spec/internal-type-api.md"
 sourcePath: "docs/internal-spec/internal-type-api.md"
-sourceSha: "b34ea5df761eee20fc2bea3f83e31461a5554aeec57e99d0261cda4579dd12e5"
-sourceCommit: "0956dfc9b5afc57c839a1dbdbc6346b4f5fe16ed"
-sourceDate: "2026-12-23T01:31:26+09:00"
+sourceSha: "f3c62a00ed181d046729fe684206baea61e6ace9730e7b776805d86b5704f250"
+sourceCommit: "b1e99ca95ebfd90e6e7e2def32cb678fe8b8b652"
+sourceDate: "2026-12-30T23:07:29+09:00"
 translationStatus: "translated"
 sidebar:
   order: 3050
@@ -44,7 +44,7 @@ sidebar:
 理由メタデータを運ぶ関係クエリ向けの、不変かつ構造的に比較可能なオブジェクト:
 - `subtype_of`: `Rigor::Trinary` + 理由メタデータ（発動したルール、動的起源ファクト（fact）、予算カットオフ）を公開。
 - `accepts`: 具体的な`Rigor::Type::AcceptsResult`:
-  - `trinary`（`Rigor::Trinary`）、`mode`（現在は`:gradual`、`:strict`は予約済み）、`reasons`（凍結された`Array<String>`、人間向けログ以外では不透明）。
+  - `trinary`（`Rigor::Trinary`）、`mode`（`:gradual`、宣言型に対して値を報告するリーダー向けの`:declared`（ここでは`method(:sym)`値が`Method`となる）、`:strict`は予約済み）、`reasons`（凍結された`Array<String>`、人間向けログ以外では不透明）。
   - `yes?`、`no?`、`maybe?`は`trinary`に委譲（唯一の`?`メソッド）。
   - `with_reason(reason)`は`reason`を末尾に追加した新しいインスタンスを返す（`nil`/空文字列では`self`を返すno-op）。
   - `(trinary, mode, reasons)`の構造的等価性。

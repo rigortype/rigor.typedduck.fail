@@ -3,9 +3,9 @@ title: "`rigor unused`でデッドコードを取り除く"
 description: "rigortype/rigor docs/manual/18-removing-dead-code.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/manual/18-removing-dead-code.md"
 sourcePath: "docs/manual/18-removing-dead-code.md"
-sourceSha: "a19bca90b9dd155d76aa93c331a4dc1fbfe72c9baef2c5969f2035e15e016f59"
-sourceCommit: "0956dfc9b5afc57c839a1dbdbc6346b4f5fe16ed"
-sourceDate: "2026-12-23T01:50:31+09:00"
+sourceSha: "3b86fbbb3224a36c4296f6ff9cb471ecd32f78ff05cd00490392a511816b0c07"
+sourceCommit: "b1e99ca95ebfd90e6e7e2def32cb678fe8b8b652"
+sourceDate: "2026-12-25T16:46:09+09:00"
 translationStatus: "translated"
 sidebar:
   order: 9018
@@ -156,6 +156,6 @@ Rigorが動的定数ルックアップを解決する方法:
 
 ## 自動化する
 
-**`rigor unused`でビルドをゲートしないでください**。カウントの急増は通常プラグインがロードされなくなったことを意味するため、（`--incremental`のような使用法エラーを除き）常に`0`で終了します。スケジュールされた**レポーティング**ジョブとして実行し、JSONの傾向をレビューしてください。
+**`rigor unused`でビルドをゲートしないでください**。カウントの急増は通常プラグインがロードされなくなったことを意味するため、何を見つけても`0`で終了します（非ゼロになるのは`--incremental`のような使用法エラー、またはサポートされていない`target_ruby`のような無効な設定のときのみです）。スケジュールされた**レポーティング**ジョブとして実行し、JSONの傾向をレビューしてください。
 
 [adr-102]: ../../adr/102-unused-code-reachability-report/

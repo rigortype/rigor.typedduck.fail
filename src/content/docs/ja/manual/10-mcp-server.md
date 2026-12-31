@@ -3,9 +3,9 @@ title: "Rigor MCPサーバー: AIエージェント統合"
 description: "rigortype/rigor docs/manual/10-mcp-server.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/manual/10-mcp-server.md"
 sourcePath: "docs/manual/10-mcp-server.md"
-sourceSha: "38c2f1b6f3b673e665100a6ce630806858bf97115dd22fcd03e73bda0813e9f7"
-sourceCommit: "0956dfc9b5afc57c839a1dbdbc6346b4f5fe16ed"
-sourceDate: "2026-12-23T01:50:31+09:00"
+sourceSha: "ff2d1b8e44e61e4c925a6a8f3cc371506959ec863916e5e138ef46a31b85b79f"
+sourceCommit: "b1e99ca95ebfd90e6e7e2def32cb678fe8b8b652"
+sourceDate: "2026-12-24T19:52:55+09:00"
 translationStatus: "translated"
 sidebar:
   order: 9010
@@ -106,11 +106,16 @@ Claude Code（v2.1.331以降）では、Claude Codeの[MCPスキル利用要件]
 | `rigor_type_of` | `file`, `line`, `col` | `config` | `rigor type-of --format json` | 1ベースの`line`と`col` |
 | `rigor_triage` | — | `paths`, `top` (`10`), `config` | `rigor triage --format json` | ルール分布、`selectors`、`hotspots`、`hints` |
 | `rigor_lens` | `files` | `config` | `rigor lens --format json` | 実験段階の`lens/v0`宣言マップ |
+| `rigor_definition` | `target` | `overrides`, `config` | `rigor definition --format json` | 実験段階の`navigation/v0`定義箇所 |
+| `rigor_references` | `target` | `limit`, `offset`, `mentions`, `verdict`, `deadline`, `config` | `rigor references --format json` | 実験段階の`navigation/v0`名前台帳 |
+| `rigor_symbols` | `query` | `limit`, `offset`, `config` | `rigor symbols --format json` | 実験段階の`navigation/v0`宣言検索 |
 | `rigor_annotate` | `file` | `config` | `rigor annotate --no-color` | `#=>`コメント付きプレーンテキストRubyソース |
 | `rigor_sig_gen` | — | `paths`, `params` (`"untyped"` \| `"observed"`), `config` | `rigor sig-gen --print --format json` | RBSスケルトン候補 |
 | `rigor_explain` | — | `rule` | `rigor explain --format json` | ルールID、エイリアス、ファミリープレフィックス、または省略でフルカタログ |
 | `rigor_coverage` | — | `paths`, `config` | `rigor coverage --format json` | 精度ティア内訳 |
 
+- **ナビゲーション**（[Finding definitions and references](../20-navigating-code/)）: `target`はシンボル（`Foo#bar`、`Foo.baz`、`rigor_definition`は`Foo`も可）または`FILE:LINE:COL`です。拒否された回答や曖昧な回答も通常の結果（`isError: false`）であり、ドキュメントに`reason`または`candidates`が含まれます。`rigor_references`の回答では、未解決の行は非呼び出し元であると証明されたわけではなく、行がないこともメソッドが未使用である証拠にはなりません。`not_seen`に検索対象外となったものが列挙されます。`rigor_symbols`は名前の一部（`query`）で宣言を検索し、出力された名前はそのまま他の2つのツールの`target`として使えますが（`rigor_references`はメソッドのみ対象）、どちらも拒否する場合があります（`rigor_definition`は値定数や`attr_*`・`define_method`名を、`rigor_references`はクラス・定数・演算子を拒否します）。行がないことは名前が存在しない証拠にはならず、`not_seen`に一覧に含まれないものが列挙されます。これら3つのツールの初回呼び出しではプロジェクトワールドが構築され、大規模プロジェクトでは数十秒かかることがありますが、サーバーは1つのワールドをメモリに保持するため、同じ`config`での以降の呼び出しではそのコストが省略されます。各呼び出しはディスク上の設定、lockfile、シグネチャ、`pre_eval:`ファイル、プラグイン入力、ソースを確認し、変更されたものを再構築または再読み込みするため、編集は次の呼び出しに反映されます。別の`config`での呼び出しでは再構築が行われ、ソースからメソッドを宣言するプラグイン（`rigor-devise`や`rigor-dry-struct`など）配下のソース編集でも再構築されます。`dependencies.source_inference`の下では毎回再構築されます。`rigor_references`は呼び出しごとにその名前を綴るファイルを型付けします。
+- **1回に1呼び出し:**サーバーはリクエストを到着順に処理し、ツール呼び出しの実行中は他の処理を行いません。呼び出しに時間制限はなく、`notifications/cancelled`でも停止しません。`rigor_references`の`deadline`は他のファイルの型付けのみを制限し、呼び出し全体は制限しません。
 - **`config_warnings`:** `rigor_check`は自身のJSONペイロード内に設定警告を含めます。`config`を受け取るその他のすべてのツールは、警告がある場合に2つ目の`text`コンテンツブロック`{"config_warnings": [...]}`を追加します。
 - **スキーマ通知:** `rigor_type_of`と`rigor_explain`は、今後の`{ "schema_version": 1, ... }`ラッパーに関するCLI非推奨通知を含む末尾の`text`ブロックを追加します。
 - **`isError`:**正常完了時は（診断が見つかった場合や`rigor_check`が存在しないパスを受け取った場合でも）`false`、使用法／ランタイムの失敗（読み取り不能な`config`や、測定対象Rubyファイルがない`rigor_coverage`など）では`true`です。

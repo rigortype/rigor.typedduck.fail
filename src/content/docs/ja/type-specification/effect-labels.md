@@ -3,9 +3,9 @@ title: "エフェクトラベル"
 description: "rigortype/rigor docs/type-specification/effect-labels.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/type-specification/effect-labels.md"
 sourcePath: "docs/type-specification/effect-labels.md"
-sourceSha: "e450b52ffe5e586e9011cb2faed123e8758f2031196b794d85664f81f99663c8"
-sourceCommit: "093cd73e92101b3c6a1ade861ff46ef45dacbe1c"
-sourceDate: "2026-11-04T22:28:45+09:00"
+sourceSha: "cf4e1a339616c9289814c0c0a4cb7a42550ee4c033d5e56719d485b7a314c071"
+sourceCommit: "b1e99ca95ebfd90e6e7e2def32cb678fe8b8b652"
+sourceDate: "2026-12-31T04:54:05+09:00"
 translationStatus: "translated"
 sidebar:
   order: 2050
@@ -154,6 +154,7 @@ PHPStanの`warns`およびその他の名前付きグローバル状態パート
 | `method-missing` | ディスパッチがアナライザーのモデル化しない`method_missing`に到達した |
 | `unresolved-self-call` | プロジェクトが知る定義を持たない暗黙的self呼び出し |
 | `unresolved-super` | プロジェクト自身の祖先関係がそのターゲットを定義しない`super` |
+| `unevaluated-call` | アナライザーが評価しなかった呼び出し（条件を畳み込んだ分岐内や型付けしない位置にあるものなど）で、レシーバーの型が未知であるもの |
 | `opaque-callable` | アナライザーが本体まで追えなかったブロックまたはproc |
 | `unknown-ownership` | レシーバーがフレーム所有であると証明できなかった変更呼び出し;その変更は証明された書き込みラベルではなく汚染として記録される |
 | `plugin-attribution` | 信頼ティアが解消しないソースから寄与されたラベル |
@@ -163,7 +164,7 @@ PHPStanの`warns`およびその他の名前付きグローバル状態パート
 
 このenumは閉じています。新しい原因はこの文書への変更であり、プロデューサーの自由な選択ではありません。
 
-> 執筆時点で`method-missing`・`template-not-analysed`・`budget`は予約済みで未生成です;他の8つにはプロデューサーがあります（`plugin-attribution`は[#385](https://github.com/rigortype/rigor/issues/385)以降、設定された帰属表から;`unresolved-super`は[#446](https://github.com/rigortype/rigor/issues/446)以降）。どの形がどの原因に到達するかは[`effect-summaries.md`](../../internal-spec/effect-summaries/) §汚染です。
+> 執筆時点で`method-missing`・`template-not-analysed`・`budget`は予約済みで未生成です;他の9つにはプロデューサーがあります（`plugin-attribution`は[#385](https://github.com/rigortype/rigor/issues/385)以降、設定された帰属表から;`unresolved-super`は[#446](https://github.com/rigortype/rigor/issues/446)以降;`unevaluated-call`は[#4441](https://github.com/rigortype/rigor/issues/4441)以降）。どの形がどの原因に到達するかは[`effect-summaries.md`](../../internal-spec/effect-summaries/) §汚染です。
 
 ## エフェクトエンベロープ
 
