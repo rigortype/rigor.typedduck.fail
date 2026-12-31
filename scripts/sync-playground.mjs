@@ -106,6 +106,7 @@ const ogImageAlt = 'Rigor Playground — type-check Ruby in your browser';
 const ogTags = `
   <!-- Open Graph / Twitter Card — injected by scripts/sync-playground.mjs.
        Card image committed at public/og/playground.png (source: assets/og/playground.svg). -->
+  <link rel="canonical" href="${pageUrl}">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="Rigor">
   <meta property="og:title" content="${ogTitle}">

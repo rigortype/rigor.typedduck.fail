@@ -59,6 +59,7 @@
 /ja/adr/82-dynamic-origin-algebra/                                      /ja/adr/82-dynamic-provenance-wiring/                   301
 /adr/82-dynamic-origin-algebra/                                         /adr/82-dynamic-provenance-wiring/                      301
 /adr/type-specification/                                                /type-specification/                                    301
+/internal-spec/type-specification/                                      /type-specification/                                    301
 /ja/notes/01-installation/                                              /ja/manual/01-installation/                             301
 /notes/01-installation/                                                 /manual/01-installation/                                301
 /ja/notes/27-tool-distribution-model/                                   /ja/adr/27-tool-distribution-model/                     301
@@ -77,6 +78,12 @@
 /.claude/skills/                                                        https://github.com/rigortype/rigor/tree/master/.claude/skills/                       301
 /ja/.claude/skills/                                                     https://github.com/rigortype/rigor/tree/master/.claude/skills/                       301
 /ja/changelog-01x/sig/rigor/plugin/loader.rbs                           https://github.com/rigortype/rigor/blob/master/sig/rigor/plugin/loader.rbs   301
+/apps/rigor-playground/frontend/index.html                              https://github.com/rigortype/rigor/blob/master/apps/rigor-playground/frontend/index.html                301
+/apps/rigor-playground/wasm/                                            https://github.com/rigortype/rigor/tree/master/apps/rigor-playground/wasm/                              301
+/apps/rigor-playground/wasm/build_patches/libyaml_link.rb               https://github.com/rigortype/rigor/blob/master/apps/rigor-playground/wasm/build_patches/libyaml_link.rb 301
+/changelog-01x/lib/rigor/analysis/fact_store.rb                         https://github.com/rigortype/rigor/blob/master/lib/rigor/analysis/fact_store.rb                         301
+/changelog-01x/plugins/rigor-typescript-utility-types/                  /manual/plugins/rigor-typescript-utility-types/         301
+/changelog-02x/plugins/rigor-activesupport-core-ext/                    /manual/plugins/rigor-activesupport-core-ext/           301
 
 # CI template files (the published page is /manual/ci-templates/; the raw
 # files live in the upstream repo).
@@ -158,5 +165,6 @@
 /ja/handbook/adr/*                                                      /ja/adr/:splat                                          301
 /handbook/adr/*                                                         /adr/:splat                                             301
 /ja/manual/adr/*                                                        /ja/adr/:splat                                          301
+/manual/adr/*                                                           /adr/:splat                                             301
 /ja/adr/design/*                                                        /ja/design/:splat                                       301
 /adr/design/*                                                           /design/:splat                                          301
