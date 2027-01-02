@@ -35,8 +35,8 @@
 # Section-relative cross-refs that resolved under the wrong section prefix
 # (specific file/path static mappings; wildcard fallbacks are in dynamic section).
 /ja/internal-spec/adr/43-rbs-complete-ancestor-resolution.md            /ja/adr/43-rbs-complete-ancestor-resolution/            301
-/ja/internal-spec/plugin/plugin-cache-producers/                        /ja/internal-spec/plugin-cache-producers/               301
-/internal-spec/plugin/plugin-cache-producers/                           /internal-spec/plugin-cache-producers/                  301
+/ja/internal-spec/plugin/plugin-cache-producers/                        /ja/internal-spec/plugin/                               301
+/internal-spec/plugin/plugin-cache-producers/                           /internal-spec/plugin/                                  301
 /ja/handbook/adr                                                        /ja/adr/                                                301
 /handbook/adr                                                           /adr/                                                   301
 /ja/adr/design/20260508-rails-plugins-roadmap.md                        /ja/design/20260508-rails-plugins-roadmap/              301
@@ -58,6 +58,16 @@
 /adr/45-run-result-cache/                                               /adr/45-unchanged-project-fast-path/                    301
 /ja/adr/82-dynamic-origin-algebra/                                      /ja/adr/82-dynamic-provenance-wiring/                   301
 /adr/82-dynamic-origin-algebra/                                         /adr/82-dynamic-provenance-wiring/                      301
+
+# Consolidated/retired internal-spec pages (2027-01, upstream #44xx):
+/ja/internal-spec/flow-contribution-merger/                             /ja/internal-spec/flow-contribution/                    301
+/internal-spec/flow-contribution-merger/                                /internal-spec/flow-contribution/                       301
+/ja/internal-spec/plugin-cache-producers/                               /ja/internal-spec/plugin/                               301
+/internal-spec/plugin-cache-producers/                                  /internal-spec/plugin/                                  301
+/ja/internal-spec/plugin-trust/                                         /ja/internal-spec/plugin/                               301
+/internal-spec/plugin-trust/                                            /internal-spec/plugin/                                  301
+/ja/internal-spec/implementation-expectations/                          /ja/internal-spec/                                      301
+/internal-spec/implementation-expectations/                             /internal-spec/                                         301
 /adr/type-specification/                                                /type-specification/                                    301
 /internal-spec/type-specification/                                      /type-specification/                                    301
 /ja/notes/01-installation/                                              /ja/manual/01-installation/                             301
