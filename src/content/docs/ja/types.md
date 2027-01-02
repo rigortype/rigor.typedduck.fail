@@ -3,9 +3,9 @@ title: "Rigor型システム — クイックガイド"
 description: "rigortype/rigor docs/types.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/types.md"
 sourcePath: "docs/types.md"
-sourceSha: "017eb6c13352f5118321230435d69e415e286dc1dea6479b3ef198706ebf241f"
-sourceCommit: "04668e5f0d6205fdd5c8f44662041add7ab33ca3"
-sourceDate: "2026-09-08T23:15:10+09:00"
+sourceSha: "441baec28442779c7d4de3245ad1782a84125498e003761644862ecdba60443d"
+sourceCommit: "3408f561468c4335d2af36ee5e571b86d2f6310e"
+sourceDate: "2027-01-02T17:32:58+09:00"
 translationStatus: "translated"
 sidebar:
   order: 9050
@@ -58,7 +58,7 @@ x   = gets         # String | nil; Dynamic[top] when nothing can be proved
 ## 目的別の読み方
 
 - **メンタルモデルだけ知りたい？** [overview.md](../type-specification/overview/)、[value-lattice.md](../type-specification/value-lattice/)、[special-types.md](../type-specification/special-types/)をこの順に読んでください。
-- **推論を実装中？** さらに[control-flow-analysis.md](../type-specification/control-flow-analysis/)、[normalization.md](../type-specification/normalization/)、[inference-budgets.md](../type-specification/inference-budgets/)、そして解析器内部の契約[`docs/internal-spec/`](../internal-spec/)を加えてください — まず[implementation-expectations.md](../internal-spec/implementation-expectations/)と[internal-type-api.md](../internal-spec/internal-type-api/)から始めるのがおすすめです。
+- **推論を実装中？** さらに[control-flow-analysis.md](../type-specification/control-flow-analysis/)、[normalization.md](../type-specification/normalization/)、[inference-budgets.md](../type-specification/inference-budgets/)、そして解析器内部の契約[`docs/internal-spec/`](../internal-spec/)を加えてください — まず[inference-engine.md](../internal-spec/inference-engine/)と[internal-type-api.md](../internal-spec/internal-type-api/)から始めるのがおすすめです。
 - **RBSや`RBS::Extended`のペイロードを書く？** [rbs-compatible-types.md](../type-specification/rbs-compatible-types/)と[rbs-extended.md](../type-specification/rbs-extended/)を読み、続けて往復の挙動を見るために[rbs-erasure.md](../type-specification/rbs-erasure/)を読んでください。
 - **診断面のレビューや拡張をする？** [diagnostic-policy.md](../type-specification/diagnostic-policy/)を[type-operators.md](../type-specification/type-operators/)と並行して読んでください。
 

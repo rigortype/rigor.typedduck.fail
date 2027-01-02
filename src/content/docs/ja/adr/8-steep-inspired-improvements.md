@@ -3,8 +3,9 @@ title: "ADR-8: Steepに着想を得た改善"
 description: "rigortype/rigor docs/adr/8-steep-inspired-improvements.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/adr/8-steep-inspired-improvements.md"
 sourcePath: "docs/adr/8-steep-inspired-improvements.md"
-sourceSha: "29ef951c6c2c9e9309c14b43312b1b8aa314153db06451a1a704818872e35b3e"
-sourceCommit: "56b1b2e9fc99c4ddb90fb741f2885c63bbf5a5b4"
+sourceSha: "ed8fae575973d87b3d6b99a641726142ee54cb81c83a2b3dcd01bae2a2018e53"
+sourceCommit: "3408f561468c4335d2af36ee5e571b86d2f6310e"
+sourceDate: "2027-01-02T17:32:58+09:00"
 translationStatus: "translated"
 sidebar:
   order: 4008
@@ -125,4 +126,4 @@ Steepに触発されたリストはまた次のものもフラグ立てした。
 - [ADR-5: ロバストネス原則](../5-robustness-principle/)
 - [ADR-7: v0.1.0スライス4〜6の作業上の決定](../7-v0.1.0-slice-decisions/)
 - [`docs/internal-spec/inference-engine.md`](../../internal-spec/inference-engine/)
-- [`docs/internal-spec/flow-contribution-merger.md`](../../internal-spec/flow-contribution-merger/)
+- [`docs/internal-spec/flow-contribution.md`](../../internal-spec/flow-contribution/)

@@ -3,9 +3,9 @@ title: "グローバル変数"
 description: "rigortype/rigor docs/type-specification/global-variables.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/type-specification/global-variables.md"
 sourcePath: "docs/type-specification/global-variables.md"
-sourceSha: "458927b39d6e39391a574026fbff53dbd4dbaaa1407dfb0be3e47d8868fd443f"
-sourceCommit: "b1e99ca95ebfd90e6e7e2def32cb678fe8b8b652"
-sourceDate: "2026-12-25T12:01:00+09:00"
+sourceSha: "02d21c20f1c3eed294be1d88dfb4fa3c0665de4b1eae5b0ed368b969c4e224d7"
+sourceCommit: "3408f561468c4335d2af36ee5e571b86d2f6310e"
+sourceDate: "2027-01-02T18:48:01+09:00"
 translationStatus: "translated"
 sidebar:
   order: 2050
@@ -18,7 +18,7 @@ sidebar:
 - Rigorが慣用的に読み取る型をどのエビデンスが変更し得るか;
 - 特殊変数へのどの書き込みをRigorが報告するか。
 
-特殊変数をバインドするエッジとそれを忘却するコードは[control-flow-analysis.md](../control-flow-analysis/)で規定されています;この文書はそれらを再記述するのではなくリンクします。両方を実装するモジュールは[`inference-engine.md` § Special variables](../../internal-spec/inference-engine/#special-variables)にマッピングされています。
+特殊変数をバインドするエッジとそれを忘却するコードは[control-flow-analysis.md](../control-flow-analysis/)で規定されています;この文書はそれらを再記述するのではなくリンクします。両方を実装するモジュールは[`inference-engine.md` § Control-Flow, Special Variables, and `StatementEvaluator` Invariants](../../internal-spec/inference-engine/#control-flow-special-variables-and-statementevaluator-invariants)にマッピングされています。
 
 `Dynamic[top]`はRBSの`untyped`に対するRigorの内部表記であり（[special-types.md](../special-types/)）、`bot`は空型（empty type）です。
 
@@ -41,23 +41,30 @@ sidebar:
 
 ### フローバインディング
 
-読み取りに到達するフロー内のグローバル変数への書き込み（`$g = v`、`$g ||= v`、`$g += v`）は、ローカル変数への書き込みと同様に、書き込みが計算する型にそれをバインドします。後続の書き込みはバインディングを置き換えます。2つのパスが合流する場所では、両方のパスがバインドするグローバル変数は2つのバインディングのユニオンを読み取り、一方のパスのみがバインドするグローバル変数は合流後には非バインドになります。
+読み取りに到達するフロー内のグローバル変数への書き込み（`$g = v`、`$g ||= v`、`$g += v`）は、ローカル変数への書き込みと同様に、書き込みが計算する型にそれをバインドします。後続の書き込みはバインディングを置き換えます。2つのパスが合流する場所では、両方のパスがバインドするグローバル変数は2つのバインディングのユニオンを読み取り、一方のパスのみがバインドするグローバル変数は合流後には非バインドになります。グローバル変数に書き込むループ内およびその通過後では、バインディングは1パス分のままとなり、それに対するレポートは保留されます（[ループのエントリーとエグジットのエッジ](../control-flow-analysis/#ループのエントリーとエグジットのエッジ)、[#2244](https://github.com/rigortype/rigor/issues/2244)）。
+
+`class`、`module`、または`class <<`の本体は書かれた場所で単一のグローバル変数テーブル上で実行されるため、その後続のコードは本体が残した各グローバル変数を読み取ります（[#4508](https://github.com/rigortype/rigor/issues/4508)）:
+
+- 本体自身の文が代入するグローバル変数は、本体が終了するときのバインディングを保持しなければなりません（MUST）: `$g = nil; class Foo; $g = 5; end; $g + 1`は静かであり、`$g = 3; class Foo; $g = nil; end; $g + 1`は報告します。本体内の後続の書き込みはクラス外と同様に合流するため、フローバインディングが取り込まないブロック内の書き込み（[#3794](https://github.com/rigortype/rigor/issues/3794)）はそのバインディングをそのまま残します: `class Foo; $g = nil; [1].each { $g = 5 }; end; $g + 1`は報告します。
+- 本体がそれ以外の方法で変更した可能性のあるグローバル変数は`Dynamic[top]`を読み取ります: 条件下、ループ・ブロック・ネストした本体または`rescue`節内、あるいは複合代入や多重代入での書き込み;グローバル変数またはその要素読み取りに対する変更呼び出しやインデックス格納（`$h[:a] = 1`、`$list << 1`）;あるいは本体内でそれを書き込むメソッドに到達しうる呼び出し（`class K; reset!; end`、下の文呼び出しの規則による）。
+- その他のすべてのグローバル変数はそのバインディングとナローイングを保持しなければなりません（MUST）。本体内の`def`における書き込みはそのメソッドが呼ばれたときに実行され、ライターに到達しない呼び出し（`attr_accessor :a`、`private`、`include Mod`）は何も変更しません。
+
+本体内でまだ代入していないグローバル変数の読み取りは`Dynamic[top]`であるため、`$g = nil; class Foo; $g + 1; end`は静かです。フレームローカル特殊変数（`$~`およびマッチグローバル変数、`$_`）は本体が独自のフレームを持つため、どちらの方向にも越えてはなりません（MUST NOT）。例外を送出する本体を囲む`rescue`節は、本体がバインディングを変更するグローバル変数について`Dynamic[top]`を読み取ります。開始時の値で終了する本体はギャップです: `$g = nil; begin; class Foo; $g = 5; raise if c; $g = nil; end; rescue; $g + 1; end`は報告します。本体が複合属性書き込み（`obj.count += 1`）を通じて到達するライター、あるいは本体が後で再バインドするレシーバーを通じて到達するライターも同様です（[#4579](https://github.com/rigortype/rigor/issues/4579)）。
 
 特殊変数には独自のバインディングポイントもあり、これは[スロットテーブル](#特殊変数スロット)に記載されています: `=~`または`!~`述語はそのエッジ上でマッチグローバル変数をバインドし、条件の中に正規表現リテラルを持つ対象（subject）のある`case`の`when`節は[Regexpマッチ述語ナローイング](../control-flow-analysis/#regexpマッチ述語ナローイング)に従ってその本体内でそれらをバインドします;リーダー条件は`$_`をバインドします; `rescue`節は`$!`と`$@`をバインドします;そして確実にサブプロセスを実行した文は`$?`をバインドします。
 
 プロセス全体のグローバル変数に書き込むプロジェクトメソッドに到達しうる文呼び出しは、そのフローのバインディングを終了させます: そのグローバル変数は呼び出し以降で`Dynamic[top]`として読み取られます（[#2314](https://github.com/rigortype/rigor/issues/2314)）。`def reset! = ($g = 1); $g = nil; reset!; $g + 1`は静かであり、`def enable = ($flag = true); $flag = false; enable; puts "on" if $flag`は条件を畳み込みません。到達可能なメソッドが書き込まないグローバル変数はそのバインディングを保持するため、`noop`が到達するどのメソッドも`$h`に書き込まない場合、`$h = nil; noop; $h + 1`は引き続き報告されます。呼び出しがライター（書き込みを行うメソッド）に到達するのは、そのグローバル変数にライターが存在し、呼び出しがRubyコアおよび標準ライブラリ以外のコード（[グローバル変数と定数のガード](../control-flow-analysis/#グローバル変数と定数のガード)が列挙するコード）を実行しうる場合であり、かつ以下の場合です:
 
 - 呼び出しが後で実行するために保持するラムダまたはブロック（`proc`、計算された名前を持つ`define_method`、`Thread.new`）がそのグローバル変数に書き込み、そのような任意の呼び出しがそれを実行しうる場合
-- 呼び出しのレシーバーがクラスに解決されない（`Dynamic`な値である）ため、任意のメソッドを実行しうる場合
+- 呼び出しのレシーバーがクラスに解決されない（`Dynamic`な値である）ため、任意のメソッドを実行しうる場合;
+- 文自体が、そのブロックやスーパークラスのメソッドが視野に入っていない`yield`、`super`、ローカル変数上のproc呼び出し（`blk.call`）、または転送ブロック（`each(&blk)`、`each(&)`、`m(...)`）を保持する場合（[#4478](https://github.com/rigortype/rigor/issues/4478)）: `$g = nil; yield; $g.upcase`は、別のメソッドまたはトップレベルもしくはクラス本体のブロックが`$g`に書き込むときは静かであり、`yield`を保持するメソッドのみがそれに書き込むときは引き続き報告します。別ファイルにある同名のメソッドによって置き換えられ、なおかつエイリアスの下で実行され続けるメソッドは見えません。呼び出しが到達するメソッドの本体内にあるものはカウントされません;または
 - メソッド名によってすべての呼び出しをたどり、任意のクラス上のその名前のすべてのプロジェクト`def`を通じて推移的にたどると、それに書き込むメソッド（`def`、またはそれが定義するリテラル名の下の`define_method`ブロック）に行き当たる場合。リテラルによってメソッドを指定する`send`または`public_send`はその名前をたどり、計算された値で指定するもの、または`eval`は到達します。どのプロジェクト`def`も定義していない名前は`method_missing`をたどり、`new`は`initialize`をたどり、エイリアス名はそれが指名するメソッドをたどります（`alias ra reset!`、`alias_method :ra, :reset!`、`def_delegator :@in, :reset!, :ra`）。本体内にネストされた`def`は読み取られません。メソッドの定義は何も実行しないためです。64個の本体を超えると、探索は到達すると回答します。レシーバーではなく名前をたどることは過剰な忘却（over-forgets）につながり、真陽性を失いますが診断を追加することは決してありません: すべての`X.new`はすべてのプロジェクト`initialize`をたどるため、`class D; def initialize = ($i = 1); end`があると、`C#initialize`がそれに書き込まない場合でも`C.new`は`$i`を忘却します。また、コア名のエイリアス（`alias_method :puts, :reset!`）があると、`puts`を呼び出すすべてのプロジェクト本体が`reset!`に到達することになります。
 
 トップレベルまたはクラス本体での書き込みはそれが書かれた場所で実行されるため、どの呼び出しもそれには到達しません。呼び出しの前にガードがナローイングしたグローバル変数は、その復元がバインドしたユニオン（[ナローイング](#ナローイング)）に`Dynamic[top]`を結合したものを読み取ります（[#4140](https://github.com/rigortype/rigor/issues/4140)）: `$sep`が`nil`になりうる場合、`return unless $sep; reset_sep; copy = $sep; copy.length`は引き続き報告され、`bump`が`$g`に代入する場合、`$g = 0; if !$g then end; bump; $g == 0`は条件を畳み込みません。インスタンス変数のみに書き込むことが証明されたself呼び出しはどのグローバル変数のナローイングも復元しないため、そのようなグローバル変数はバインディングを保持します。グローバルな主語のライターに到達しうる`when`テストを持つ`case`は、同様の方法で主語のバインディングを終了させます（[制御フロー解析](../control-flow-analysis/)、[#2211](https://github.com/rigortype/rigor/issues/2211)）。
 
 ギャップ:
 
-- 文呼び出し（そのオペランドおよびブロックを含む）および文の値である呼び出し（`x = reset!`）はバインディングを終了させます。以下の呼び出しは終了させません:
-  - ウォークが呼び出しとして評価することなく値として型付けする呼び出し: 配列、ハッシュ、または式展開リテラルの内側にあるもの（`[reset!]`）、または`rescue`修飾子の下にあるもの（文`reset! rescue nil`か値`x = (reset! rescue nil)`かを問わない）
-  - クラスまたはモジュール本体内の呼び出しであり、その外側の後続の文によって読み取られるもの（`class K; reset!; end; $g + 1`）
+- 文呼び出し（そのオペランドおよびブロックを含む）、文の値である呼び出し（`x = reset!`）、および配列・ハッシュ・式展開リテラルの内側（`[reset!]`）または`rescue`修飾子の下（`reset! rescue nil`）にある呼び出しはバインディングを終了させます。リテラル内ではすべての要素の後にバインディングが終了するため、後続の要素での書き込みも忘却されます: `[reset!, $g = nil]; $g + 1`は静かです。クラスまたはモジュール本体内の呼び出しは、その外側の後続のコードに対してもバインディングを終了させます（`class K; reset!; end; $g + 1`）。
 - 探索はプログラムが指名するメソッドにのみ到達します。プログラムが明記することなくコアコードがコールバックするメソッドは、コアメソッド単独として読み取られます: `Enumerable`メソッドが実行する`each`、`sort`下の`<=>`、`Hash`キー下の`hash`と`eql?`、算術演算下の`coerce`、`puts obj`などの`to_s`やその他の暗黙的な変換、`respond_to?`下の`respond_to_missing?`、およびRubyが定義時に実行するフック（`inherited`、`included`、`extended`、`method_added`）。
 - `define_method`がリテラル名の下で定義するメソッドは、それが呼び出すメソッド内へはたどられず、`def_delegators`や`delegate`のリストは委譲された名前の下でのみ辿られます。`alias $new $old`のペアはライターセンサスにとって2つの名前です（`$old`に書き込むメソッドは`$new`のバインディングを終了させません）。また、`trace_var`や`at_exit`が実行するブロックはライターではありません。
 - ループ本体または`begin`本体内部での直接の書き込みは、次のパスまたはrescue節へ合流されません（[#1464](https://github.com/rigortype/rigor/issues/1464)）。
@@ -70,7 +77,7 @@ sidebar:
 解析が進入するメソッド本体、およびファイルのトップレベルは、ファイルが書き込む各グローバル変数がそのシードにバインドされた状態で開始します（[#1362](https://github.com/rigortype/rigor/issues/1362)）:
 
 - シードは、ファイル内の任意の場所でファイルのプレーンな書き込み（`$g = v`）が代入する値のユニオンであり、それぞれが自身が存在する本体のローカル変数なしで型付けされるため、`$g = arg`は`Dynamic[top]`を貢献します。複合書き込み（`$g ||= v`）および多重代入のターゲットは貢献しません。別のファイル内の書き込みも貢献しません: シードはファイルごとです。
-- RBS宣言がRuby自身のものである（`rbs` gemの`core/`または`stdlib/`ツリー内にある）グローバル変数の場合、シードは宣言された型の非`nil`メンバーとも結合されるため（[#1433](https://github.com/rigortype/rigor/pull/1433)）、書き込みはそれを拡大することしかできません。`$VERBOSE = true`は`bool`をシードし、`$stderr = StringIO.new`は`IO | StringIO`をシードし、`$0 = "prog"`は`"prog" | String`をシードします。宣言されたメンバーは**宣言由来（declaration-sourced）**です: ファイルの書き込み単独では得られないレポートがそれらに依拠してはなりません（MUST NOT、[ADR-58](../../adr/58-ivar-field-typing/)、[ADR-117](../../adr/117-standard-streams-typed-by-idiom/)決定ポイント2）。これを強制するゲートは[`inference-engine.md` § Declaration-sourced provenance mark (ADR-58)](../../internal-spec/inference-engine/#declaration-sourced-provenance-mark-adr-58)です。フロー内の書き込みまたはナローイングはバインディングをフロー有効（flow-live）にし、その場合ゲートはもはやそれに適用されません。
+- RBS宣言がRuby自身のものである（`rbs` gemの`core/`または`stdlib/`ツリー内にある）グローバル変数の場合、シードは宣言された型の非`nil`メンバーとも結合されるため（[#1433](https://github.com/rigortype/rigor/pull/1433)）、書き込みはそれを拡大することしかできません。`$VERBOSE = true`は`bool`をシードし、`$stderr = StringIO.new`は`IO | StringIO`をシードし、`$0 = "prog"`は`"prog" | String`をシードします。宣言されたメンバーは**宣言由来（declaration-sourced）**です: ファイルの書き込み単独では得られないレポートがそれらに依拠してはなりません（MUST NOT、[ADR-58](../../adr/58-ivar-field-typing/)、[ADR-117](../../adr/117-standard-streams-typed-by-idiom/)決定ポイント2）。これを強制するゲートは[`inference-engine.md` § `OptimisticOrigin`, `CertaintyGate`, and Doubt Marks](../../internal-spec/inference-engine/#optimisticorigin-certaintygate-and-doubt-marks)です。フロー内の書き込みまたはナローイングはバインディングをフロー有効（flow-live）にし、その場合ゲートはもはやそれに適用されません。
 - プロジェクトまたはgemのシグネチャのみが宣言しているグローバル変数、または何も宣言していないグローバル変数は、ファイルの書き込み単独のユニオンでシードされます。
 - `$_`および`$~`はシードされません（[#1359](https://github.com/rigortype/rigor/issues/1359)）: 各本体は独自のスロットを持ちます。`$!`、`$@`、および`$?`もシードされません（[#1360](https://github.com/rigortype/rigor/issues/1360)）: プログラム全体にわたる値を保持するものはないためです。
 - ファイルが決して書き込まないグローバル変数にはシードがありません。
@@ -107,10 +114,10 @@ Rubyは特殊変数を4種類の場所のいずれかに保持し、その場所
 
 | 変数 | Rubyが保持する場所 | バインド条件 | 忘却条件 | 他の本体 | 非バインド読み取り |
 | --- | --- | --- | --- | --- | --- |
-| `$~`およびマッチグローバル変数`$&`、`` $` ``、`$'`、`$+`、`$1`、`$2`、… | メソッドフレーム: マッチを実行するメソッド、クラス、モジュール、またはファイル本体の特殊変数スロット（[#1358](https://github.com/rigortype/rigor/issues/1358)）。 | `=~`述語のエッジ、レシーバーが許容する場所で入れ替えられた`!~`述語のエッジ、および条件の中に正規表現リテラルを持つ対象のある`case`の`when`節本体（[Regexpマッチ述語ナローイング](../control-flow-analysis/#regexpマッチ述語ナローイング)）、ならびに`$~`への書き込み。名前付きキャプチャを持つ`=~`は、通常の`=~`と同様にそれらをバインドします（[#1482](https://github.com/rigortype/rigor/issues/1482)）。 | 同セクションに基づく、スロットを再バインドする可能性のあるコード。`$10`以降のグループはまだ忘却されません（[#1384](https://github.com/rigortype/rigor/issues/1384)）。 | 以下を参照。 | `$~`: `Dynamic[top]`。その他: `String?`。 |
+| `$~`およびマッチグローバル変数`$&`、`` $` ``、`$'`、`$+`、`$1`、`$2`、… | メソッドフレーム: マッチを実行するメソッド、クラス、モジュール、またはファイル本体の特殊変数スロット（[#1358](https://github.com/rigortype/rigor/issues/1358)）。 | `=~`述語のエッジ、レシーバーが許容する場所で入れ替えられた`!~`述語のエッジ、および条件の中に正規表現リテラルを持つ対象のある`case`の`when`節本体（[Regexpマッチ述語ナローイング](../control-flow-analysis/#regexpマッチ述語ナローイング)）、ならびに`$~`への書き込み。名前付きキャプチャを持つ`=~`は、通常の`=~`と同様にそれらをバインドします（[#1482](https://github.com/rigortype/rigor/issues/1482)）。 | 同セクションに基づく、スロットを再バインドする可能性のあるコード。その可能性のあるループの先頭では、バインディングは維持され、それに対するレポートは保留されます。`$10`以降のグループはまだ忘却されません（[#1384](https://github.com/rigortype/rigor/issues/1384)）。 | 以下を参照。 | `$~`: `Dynamic[top]`。その他: `String?`。 |
 | `$_` | メソッドフレーム、`$~`の隣（[#1359](https://github.com/rigortype/rigor/issues/1359)）。 | 暗黙的selfの`gets`（[#1415](https://github.com/rigortype/rigor/issues/1415)）を含むリーダー条件のエッジ（まだ暗黙的selfの`readline`は含まれません、[#1458](https://github.com/rigortype/rigor/issues/1458)）（[最終行（`$_`）のナローイング](../control-flow-analysis/#最終行_のナローイング)）、および書き込み。 | 同セクションに基づく、スロットを設定する可能性のあるコード。別々にバインドする2つのアームは、非バインドの状態で合流します。 | 以下を参照。`ensure`節はバインドされた`$_`を`Dynamic[top]`として読み取ります。 | `Dynamic[top]`、宣言された`String?`になることは決してありません（ADR-117 WD6）。 |
 | `$!`、`$@` | 実行中の実行コンテキストの最も近いrescueフレーム（`rescue`節が呼び出すメソッドもその例外を読み取ります、[#1360](https://github.com/rigortype/rigor/issues/1360)）。 | `rescue`節へのエントリー（[レスキューとサブプロセスのグローバル](../control-flow-analysis/#レスキューとサブプロセスのグローバル)）。rescue修飾子の値はそれらがバインドされた状態で型付けされます（`x = (Integer("12") rescue $!)`は`12 \| StandardError`を読み取ります）。フォールバック自身のノードは非バインドの状態で記録されるため、そこでのチェックされた読み取りは非バインドとして読み取り、そこでの書き込みはバインドされた値を取ります（`(Integer(s) rescue (w = $!))`は`w`を`StandardError?`のまま残します）。クラスによって`$!`またはその`=> e`ローカル変数をガードする節はいずれもバインドしません（[#1447](https://github.com/rigortype/rigor/issues/1447)）。 | `begin`または修飾子を通過した後に、それが開始した場所で保持していた状態に復元されます。`ensure`節はそれらを非バインドとして読み取ります。 | 以下を参照。メソッド本体は非バインドで開始します。 | `Dynamic[top]` |
-| `$?` | スレッド: 呼び出されたメソッドが実行するサブプロセスは呼び出し元の`$?`を設定し、ファイバーはそのスレッドのものを共有します（[#1360](https://github.com/rigortype/rigor/issues/1360)）。 | それを`nil`にリセットする可能性のある呼び出しを保持しないファイルにおいて、確実にサブプロセスを実行した文（同セクション）。 | rescue節へのエントリー、rescueをフォールスルーする可能性のある文、再試行（retry）された本体、`$?`が非バインドであるパスとの合流。ガードのナローイングはプロセス全体のグローバル変数と同様に復元されます。 | 以下を参照。メソッド本体は非バインドで開始します。 | `Dynamic[top]` |
+| `$?` | スレッド: 呼び出されたメソッドが実行するサブプロセスは呼び出し元の`$?`を設定し、ファイバーはそのスレッドのものを共有します（[#1360](https://github.com/rigortype/rigor/issues/1360)）。 | それを`nil`にリセットする可能性のある呼び出しを保持しないファイルにおいて、確実にサブプロセスを実行した文（同セクション）。 | rescue節へのエントリー、rescueをフォールスルーする可能性のある文、再試行（retry）された本体、`$?`が非バインドであるパスとの合流。rescueを保持するループまたはブロック本体の先頭では、バインディングは維持され、それに対するレポートは保留されます。ガードのナローイングはプロセス全体のグローバル変数と同様に復元されます。 | 以下を参照。メソッド本体は非バインドで開始します。 | `Dynamic[top]` |
 | その他のすべてのグローバル変数: ストリーム、区切り文字、`$VERBOSE`、`$0`、プログラム自身のグローバル変数 | プロセス。 | フロー内の書き込み、およびファイルがグローバル変数を書き込む本体のエントリーにおけるプログラムグローバルなシード（[#1362](https://github.com/rigortype/rigor/issues/1362)）。 | コードがグローバル変数を再バインドする可能性のある場所でガードのナローイングが復元されます（[グローバル変数と定数のガード](../control-flow-analysis/#グローバル変数と定数のガード)、[#1429](https://github.com/rigortype/rigor/issues/1429)）;呼び出しがそのグローバル変数に書き込むプロジェクトメソッドに到達しうる場所で書き込みのバインディングが終了します（[#2314](https://github.com/rigortype/rigor/issues/2314)）。 | ブロックはフローのバインディングを読み取ります。 | `Dynamic[top]`;ストリームの`IO`は[#1366](https://github.com/rigortype/rigor/issues/1366)のものです。 |
 
 ブロック、クロージャ、または新しい実行コンテキストが何を読み取るか:

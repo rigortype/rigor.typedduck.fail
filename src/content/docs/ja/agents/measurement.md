@@ -3,9 +3,9 @@ title: "Rigorの測定"
 description: "rigortype/rigor docs/agents/measurement.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/agents/measurement.md"
 sourcePath: "docs/agents/measurement.md"
-sourceSha: "2189a086849345802f3e105a3743208c2319dbf2dabf9d7f10a5f168c3686c86"
-sourceCommit: "b1e99ca95ebfd90e6e7e2def32cb678fe8b8b652"
-sourceDate: "2026-12-31T00:22:02+09:00"
+sourceSha: "bd6b56714ee3b84327e95b23d70cd022c8c7e8c15957b7de1988ea3810194c9d"
+sourceCommit: "3408f561468c4335d2af36ee5e571b86d2f6310e"
+sourceDate: "2027-01-02T17:30:30+09:00"
 translationStatus: "translated"
 sidebar:
   order: 9050
@@ -22,7 +22,7 @@ sidebar:
 呼び出しを直感的でないものにしている要因が2つあります。エンジンとそのネイティブの`rbs`/`prism` gemはこのリポジトリのFlakeシェルとバンドルの内部でのみ解決されるため、呼び出しは常に`bundle exec`を経由する必要があります。また、ベースラインのパスと設定の検出はいずれもcwdベースであるため、cwdは**ターゲット**でなければなりません。代わりにRigorリポジトリから実行すると`.rigor-baseline.yml`に`../rigor-survey/...`が書き込まれ、それらのパスは診断ストリームと一致しないため、ベースラインは何も抑制しなくなります。
 
 ```sh
-nix develop --command bash -c '
+bin/dev bash -c '
   cd ~/repo/ruby/rigor-survey/<project> &&
   BUNDLE_GEMFILE=<rigor>/Gemfile bundle exec <rigor>/exe/rigor <subcommand>'
 ```
@@ -121,7 +121,7 @@ Rubyに真実を尋ねるハーネスは、各行のプログラムをCRuby（�
 
 - `spec/tool/oracle_rows_spec.rb`は、どの`stale`行も引用していないピン留め済みissueや、どの行も名指ししていない列挙済みルールがあると失敗するため、行を`sound`に反転させるPRはそのissueも一緒に落とします;
 - `registry.yml`がピン留めするissueをクローズするPRは、`tool/oracle_rows.rb --check-issues`を実行し、同じPR内でそれを引用する行をピン留めし直します;
-- 別の理由（重複、再スコープ）でクローズされたissueは、もはやオープンではないピン留め済みissueを残します。`nix develop --command ruby tool/oracle_rows.rb --check-issues`はすべてのピン留め済みissueについて`gh`に問い合わせ、クローズされたものとそれを引用する行を名指しして1で終了します: 各行を現在そのメカニズムを追跡しているオープンなissueへ付け替えるか、該当するものがないコンテンツファクト行については#601へ付け替えてください。
+- 別の理由（重複、再スコープ）でクローズされたissueは、もはやオープンではないピン留め済みissueを残します。`bin/dev ruby tool/oracle_rows.rb --check-issues`はすべてのピン留め済みissueについて`gh`に問い合わせ、クローズされたものとそれを引用する行を名指しして1で終了します: 各行を現在そのメカニズムを追跡しているオープンなissueへ付け替えるか、該当するものがないコンテンツファクト行については#601へ付け替えてください。
 
 **公開される集計**。`ruby tool/oracle_rows.rb`は、ピン留めされた状態を状態別・ハーネス別のMarkdownテーブルとして出力します。何も実行はしません: CIがすべてのピンを保持しているため、集計値は真実です。リリース準備ではこれを`--check-issues`付きで実行し、そのテーブルをリリースPRの本文に載せるため（[`rigor-release-prep`](https://github.com/rigortype/rigor/blob/master/.claude/skills/rigor-release-prep/SKILL.md)）、各リリースは偽陽性コーパスを状態別・ハーネス別の1つの数値として述べます。合計はRubyプログラムのみをカウントします: ファイルがCRuby以外の`witness`を名指しするハーネス（`slot-landing-sites`、その行は`SlotLanding`カーネルと比較されるエンジンサイト）は、合計の後の独立した行に出力され、合計には加算されません。
 
@@ -207,4 +207,4 @@ base=$(git merge-base HEAD origin/master) && rm -rf tmp/ratchet-base && mkdir -p
 
 ### verify-changedのspecコスト表の更新
 
-`tool/spec_costs.tsv`は、`bin/verify-changed`の時間予算のためにミラーディレクトリ配下または隣接する各specのコストを値付けします（#3289）。通常のPRはこれを編集しません: 新しいspecはデフォルトで値付けされ、削除されたspecの行は無視されます。既知の安価なspecが未カバー行に載り続ける場合、多くのspecファイルを分割または移動した後、あるいは`spec_costs_spec`がテーブルの大部分が有効またはカバー済みでなくなったと報告した場合は、`nix develop --command bundle exec ruby tool/spec_costs.rb`（またはその一部のみを更新するにはspecディレクトリとファイルを指定）で更新してください。誰でも実行できます;ヘッダーに近い負荷のホスト上で一度に1つずつ実行し、結果を単独の小さなPRとしてプッシュしてください。新しい値の2倍以内の行はそのまま残るため、差分は本当に動いたspecのみになります。
+`tool/spec_costs.tsv`は、`bin/verify-changed`の時間予算のためにミラーディレクトリ配下または隣接する各specのコストを値付けします（#3289）。通常のPRはこれを編集しません: 新しいspecはデフォルトで値付けされ、削除されたspecの行は無視されます。既知の安価なspecが未カバー行に載り続ける場合、多くのspecファイルを分割または移動した後、あるいは`spec_costs_spec`がテーブルの大部分が有効またはカバー済みでなくなったと報告した場合は、`bin/dev bundle exec ruby tool/spec_costs.rb`（またはその一部のみを更新するにはspecディレクトリとファイルを指定）で更新してください。誰でも実行できます;ヘッダーに近い負荷のホスト上で一度に1つずつ実行し、結果を単独の小さなPRとしてプッシュしてください。新しい値の2倍以内の行はそのまま残るため、差分は本当に動いたspecのみになります。

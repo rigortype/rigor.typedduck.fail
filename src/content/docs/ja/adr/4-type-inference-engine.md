@@ -3,8 +3,9 @@ title: "ADR-4: 型推論エンジンと`Scope#type_of`クエリ"
 description: "rigortype/rigor docs/adr/4-type-inference-engine.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/adr/4-type-inference-engine.md"
 sourcePath: "docs/adr/4-type-inference-engine.md"
-sourceSha: "06bf1ef68d9b1997e3d23fa5e816525863d6e18659139af08c09b6145758db6a"
-sourceCommit: "56b1b2e9fc99c4ddb90fb741f2885c63bbf5a5b4"
+sourceSha: "97d315b9a44eca7362ae4aaf1ad16440b28012e5d05083ce1934e4797b531c72"
+sourceCommit: "3408f561468c4335d2af36ee5e571b86d2f6310e"
+sourceDate: "2027-01-02T17:49:25+09:00"
 translationStatus: "translated"
 sidebar:
   order: 4004
@@ -86,7 +87,7 @@ Slice 1のレビューがOption C（双対API）の方が使いやすいと結�
 
 PHPStanは、Rigorが早期に採用する1つの機能を公開します。すなわち`$scope->getType($node)`は、実際のパーサノードと、`Type`値を直接埋め込んだ*合成*ノードの両方を受け付けます。PHPStanの`TypeExpr`により、呼び出し元は偽のASTを構築せずに「`$scope->getType(new Add(new LNumber(1), new TypeExpr(new IntType())))`は何を推論するか？」を尋ねることができます。プラグインは同じ形状を使ってリファクタをシミュレートし、値を絞り込み、メソッド戻り値型規則をプローブします。
 
-Rigorはディスパッチャースライスを待つのではなく、Slice 1の強化でこれを導入します。契約は[`docs/internal-spec/inference-engine.md`](../../internal-spec/inference-engine/)の*仮想ノード*にあります。出荷される最小サーフェスは`Rigor::AST::Node`（マーカーモジュール）と`Rigor::AST::TypeNode`です。追加の合成種別（呼び出し式・コンテナリテラル・ナローイング（narrowing）ラッパー）は、それらを実際に消費するスライスと一緒に着地します。
+Rigorはディスパッチャースライスを待つのではなく、Slice 1の強化でこれを導入します。契約は[`docs/internal-spec/inference-engine.md`](../../internal-spec/inference-engine/)の*仮想ノード（`Rigor::AST`）*にあります。出荷される最小サーフェスは`Rigor::AST::Node`（マーカーモジュール）と`Rigor::AST::TypeNode`です。追加の合成種別（呼び出し式・コンテナリテラル・ナローイング（narrowing）ラッパー）は、それらを実際に消費するスライスと一緒に着地します。
 
 ### 拒絶された選択肢: 演算子メソッドディスパッチのために型クラスを特殊化する
 
@@ -168,7 +169,7 @@ Slice 3は2つのフェーズで着地します。
 
 追加:
 
-5. `Rigor::Inference::StatementEvaluator#initialize(on_enter:)`キーワード（デフォルトは`nil`）。非`nil`のとき、callableは`(node, scope)`とともにすべての`evaluate(node)`呼び出しの開始時に1度呼び出され、すべての再帰的`sub_eval`を通じてスレッドされます。契約は[`docs/internal-spec/inference-engine.md`](../../internal-spec/inference-engine/)の「文レベル評価」で束縛されます。
+5. `Rigor::Inference::StatementEvaluator#initialize(on_enter:)`キーワード（デフォルトは`nil`）。非`nil`のとき、callableは`(node, scope)`とともにすべての`evaluate(node)`呼び出しの開始時に1度呼び出され、すべての再帰的`sub_eval`を通じてスレッドされます。契約は[`docs/internal-spec/inference-engine.md`](../../internal-spec/inference-engine/)の「制御フロー、特殊変数、および`StatementEvaluator`の不変条件」で束縛されます。
 6. `Rigor::Inference::ScopeIndexer`モジュールに、訪れていない式内部ノードのスコープエントリーを埋める`index`ファクトリーと`propagate` DFSウォーカーを持ちます。
 7. `Rigor::CLI::TypeOfCommand`と`Rigor::Inference::CoverageScanner#scan`は、ノードごとの`type_of`呼び出しをインデクサーのルックアップを通じてルーティングします。
 
@@ -180,7 +181,7 @@ Slice 3は2つのフェーズで着地します。
 `type-scan lib`カバレッジは13.71%から13.70%認識されないへ移動します — ノイズの範囲内です。lib/はユーザー定義の`ConstantReadNode`/`ConstantPathNode`参照、ユーザー型レシーバー（そのRBSは登録されていない）に対する`CallNode`、加えてローカルがメソッド引数（StatementEvaluatorは束縛しない）であるメソッド本体が支配しています。統合の価値はトップレベルローカル変数パターンを持つコードで実在し測定可能です。ドッグフードサンプルlib/はそのパターンを頻繁に行使しません。上記のCLI挙動向上が観測可能な証明です。
 
 **DefNode対応スコープビルダー（このコミットも出荷）:** StatementEvaluatorのカタログは現在`Prism::ClassNode`・`Prism::ModuleNode`・`Prism::SingletonClassNode`・`Prism::DefNode`を含みます。クラス／モジュール本体とメソッド本体は*新鮮な*スコープ下で評価され（Rubyのクラススコープとメソッドスコープは外側のローカルを見ません）、評価器は`ClassFrame.new(name:, singleton:)`フレームの小さな`class_context:`スタックをスレッドし、ネストされた`def`がそのレキシカルなオーナーを知るようにします。新しい`Rigor::Inference::MethodParameterBinder.new(environment:, class_path:, singleton:).bind(def_node)`はdefの引数リストを`name -> Rigor::Type`マップに翻訳し、すべての名前をデフォルトで`Dynamic[Top]`にし、利用可能な場合は周囲のクラスのRBSシグネチャからオーバーライドします。引数型は、マッチするスロットを持つすべてのオーバーロードにわたってunionされます（したがって並列の`()`オーバーロードがそれを省略しても、`Array#first(n)`の`(int)`オーバーロードは依然として`n`を束縛します）。位置スロットは位置でマッチされ、キーワードスロットはrequiredとoptional両方のキーワードマップにわたって名前でマッチされます。`*rest`と`**kw_rest`は`Array[T]`と`Hash[Symbol, V]`としてラップされます。`def self.foo`と`class << self`内の`def foo`は両方とも`RbsLoader#singleton_method`を通じてルーティングされます。追加または拡張されたコンポーネント:
-8. `Rigor::Inference::MethodParameterBinder`は「defの引数リストを束縛マップに翻訳する」ための新しい公開サーフェスです。その契約は[`docs/internal-spec/inference-engine.md`](../../internal-spec/inference-engine/)の「メソッドパラメータ束縛」で束縛されます。
+8. `Rigor::Inference::MethodParameterBinder`は「defの引数リストを束縛マップに翻訳する」ための新しい公開サーフェスです。その契約は[`docs/internal-spec/inference-engine.md`](../../internal-spec/inference-engine/)の「`CallLadder`境界」で束縛されます。
 9. `Rigor::Inference::StatementEvaluator`は今や`eval_def`・`eval_class_or_module`・`eval_singleton_class`ハンドラを定義し、すべての`sub_eval`を通じて`class_context:`スタックをスレッドします。フレームの修飾名は`Prism::ClassNode#constant_path`からレンダリングされるため、`class A::B; class C`は`"A::B::C"`の`class_path`を生成し、`class << self`は最内フレームをシングルトンモードにフリップします。
 
 具体的な挙動の向上（CLIスモークプローブを通じて検証）:
@@ -206,7 +207,7 @@ Slice 2の定数畳み込みルールブックの背後にRBSバックのディ�
 - `Rigor::Inference::MethodDispatcher::RbsDispatch`は`(receiver, method_name)`をRBSインスタンスメソッドに解決します。レシーバークラス名は`Constant`（`value.class.name`を介して）・`Nominal`（`class_name`）・`Dynamic`（`static_facet`へ再帰）から導出されます。`Top`・`Bot`・他のレシーバーは`nil`を返します。`Union`レシーバーは各メンバーを順次ディスパッチします — すべてのメンバーが解決すると結果はunionされます。任意のメンバーがミスしたら、ディスパッチ全体が`nil`を返します。
 - `MethodDispatcher.dispatch`は`environment:`キーワードを受け付け、`ConstantFolding` → `RbsDispatch`をチェーンします。定数畳み込みは適用可能なときも依然として勝つため、`1 + 2`は`Constant[3]`の精度を保ちます。畳み込み器が証明できない呼び出しのみがRBSへフォールスルーします。
 - `Rigor::Environment#nominal_for_name(name)`はまず静的クラスレジストリを参照し、次に`RbsLoader#class_known?`に尋ね、名前のために`Nominal`を合成します。`ExpressionTyper#type_of_constant_read`と`type_of_constant_path`はこの組み合わせルックアップを使うため、`Encoding::Converter`や他のRBS専用コア定数はハードコードレジストリを膨らませずに解決されます。
-- `ExpressionTyper#call_type_for`はディスパッチャー後に*Dynamic起源伝播*ティアを追加します。すなわちレシーバーが`Dynamic[T]`で正の規則がどれも解決しなかったとき、結果はフォールバックトレーサーを発火させずに静かに`Dynamic[Top]`へ劣化します。これは認識されたセマンティック結果（Dynamicが感染する）であり、フェイルソフト的妥協ではありません。[`inference-engine.md`](../../internal-spec/inference-engine/)の*メソッドディスパッチ境界*に文書化されています。
+- `ExpressionTyper#call_type_for`はディスパッチャー後に*Dynamic起源伝播*ティアを追加します。すなわちレシーバーが`Dynamic[T]`で正の規則がどれも解決しなかったとき、結果はフォールバックトレーサーを発火させずに静かに`Dynamic[Top]`へ劣化します。これは認識されたセマンティック結果（Dynamicが感染する）であり、フェイルソフト的妥協ではありません。[`inference-engine.md`](../../internal-spec/inference-engine/)の*メソッドディスパッチとCall Ladder*に文書化されています。
 
 `rigor type-scan lib`でのカバレッジ向上: Slice 3 phase 1後の22.3%認識されないからSlice 4 phase 1後の**15.1%**まで下がりました。`CallNode`認識されない率は82.8%から38.5%に下がります。残る認識されない量は、ユーザー定義の`ConstantReadNode`/`ConstantPathNode`（Rigor自身の`Rigor::*`型はコアRBSにありません）と、`Nominal[<user type>]`レシーバーに対する`CallNode`が支配しています。Slice 4 phase 2（プロジェクトRBSロードとstdlib登録）とSlice 5（ジェネリクス・オーバーロード・シェイプ推論）が両方のバケットを削っていきます。
 
@@ -256,7 +257,7 @@ Slice 5は2つのフェーズで着地します。ロードマップは元々`Tu
 
 **Phase 2はサブフェーズで着地**。phase 1で出荷されたキャリアと射影ベースのディスパッチは、漸進的な精度向上の余地を残します。
 
-**Phase 2 sub-phase 1（このサブフェーズはこのコミットで出荷） — シェイプ対応要素ディスパッチ**。`ConstantFolding`と`RbsDispatch`の間に挿入される新しいティアである`Rigor::Inference::MethodDispatcher::ShapeDispatch`を追加します。契約は[`docs/internal-spec/inference-engine.md`](../../internal-spec/inference-engine/)の「メソッドディスパッチ境界」で束縛されます。ティアは、`Tuple`と`HashShape`の要素アクセスメソッドを射影された`Array#[]`/`Hash#fetch`の答えではなく位置ごと／キーごとの精密な型に解決します。追加されたコンポーネント:
+**Phase 2 sub-phase 1（このサブフェーズはこのコミットで出荷） — シェイプ対応要素ディスパッチ**。`ConstantFolding`と`RbsDispatch`の間に挿入される新しいティアである`Rigor::Inference::MethodDispatcher::ShapeDispatch`を追加します。契約は[`docs/internal-spec/inference-engine.md`](../../internal-spec/inference-engine/)の「メソッドディスパッチとCall Ladder」で束縛されます。ティアは、`Tuple`と`HashShape`の要素アクセスメソッドを射影された`Array#[]`/`Hash#fetch`の答えではなく位置ごと／キーごとの精密な型に解決します。追加されたコンポーネント:
 
 1. `ShapeDispatch.try_dispatch(receiver:, method_name:, args:)`は精密な要素／値型を返すか、次のティアに委ねるために`nil`を返します。認識されるTupleカタログは`first`/`last`/`size`/`length`/`count`（無引数）に加えて単一の`Constant[Integer]`引数を伴う`[]`/`fetch`です。認識されるHashShapeカタログは`size`/`length`（無引数）に加えて単一の`Constant[Symbol|String]`引数を伴う`[]`/`fetch`/`dig`です。範囲外インデックス・キー欠落の`fetch`・複数引数`dig`・非静的キーは`RbsDispatch`に委ねられ、射影の答えが適用され続けます。
 2. `MethodDispatcher.dispatch`は新しいティアを`RbsDispatch`の上にスレッドします。phase 1の射影は依然としてミス時に適用されます。すなわち`tuple.map`・`shape.transform_values`・他の反復呼び出しは以前の挙動を保ちます。
@@ -299,7 +300,7 @@ Slice 6は2つのフェーズで着地します。Phase 1は`IfNode`/`UnlessNode
 
 **Phase 1（このサブフェーズはこのコミットで出荷） — ローカル束縛での真偽値性とnilナローイング**。追加されたコンポーネント:
 
-1. `Rigor::Inference::Narrowing`は、型レベルプリミティブ（`narrow_truthy`・`narrow_falsey`・`narrow_nil`・`narrow_non_nil`）と述語レベル解析器`predicate_scopes(node, scope) -> [truthy_scope, falsey_scope]`を公開する純粋なモジュールです。契約は[`docs/internal-spec/inference-engine.md`](../../internal-spec/inference-engine/)の「ナローイング（Slice 6 phase 1）」で束縛されます。
+1. `Rigor::Inference::Narrowing`は、型レベルプリミティブ（`narrow_truthy`・`narrow_falsey`・`narrow_nil`・`narrow_non_nil`）と述語レベル解析器`predicate_scopes(node, scope) -> [truthy_scope, falsey_scope]`を公開する純粋なモジュールです。契約は[`docs/internal-spec/inference-engine.md`](../../internal-spec/inference-engine/)の「`OptimisticOrigin`、`CertaintyGate`、およびDoubtマーク」で束縛されます。
 2. Slice 6 phase 1の述語カタログは、`LocalVariableReadNode`（束縛されたローカルの真値／偽値ナローイング）・`recv.nil?`と単項`!recv`の`CallNode`（呼び出しが引数もブロックも運ばないときのみ）・`ParenthesesNode`/`StatementsNode`（本体／最後の文へ再帰）・短絡する`AndNode`/`OrNode`（`Scope#join`を通じてサブエッジを合成）です。それ以外は「ナローイングなし」にフォールスルーします — 両エッジはエントリースコープを変更せずに返すため、カバーされていない形状ではSlice 3 phase 2の挙動が保たれます。
 3. `Rigor::Inference::StatementEvaluator`は今やナローイング対応です。`eval_if`は`then`分岐を述語の真値スコープ下で、`else`分岐を偽値スコープ下で評価します。`eval_unless`は2つをスワップします。`eval_and_or`はRHSをLHSの真値スコープ下（`&&`）またはLHSの偽値スコープ下（`||`）で入ります。分岐マージでの半束縛のnil注入は変わりません。
 
@@ -450,8 +451,7 @@ Slice 1のサーフェスは[`internal-type-api.md`](../../internal-spec/interna
 - [`docs/adr/3-type-representation.md`](../3-type-representation/) — 型オブジェクト表現とOQ1/OQ2の根拠。
 - [`docs/adr/15-ractor-concurrency.md`](../15-ractor-concurrency/) — Environment分割 / Ractorプール移行プラン。
 - [`docs/internal-spec/internal-type-api.md`](../../internal-spec/internal-type-api/) — 型オブジェクト公開契約。
-- [`docs/internal-spec/implementation-expectations.md`](../../internal-spec/implementation-expectations/) — エンジンサーフェス契約。
-- [`docs/internal-spec/inference-engine.md`](../../internal-spec/inference-engine/) — `Scope#type_of`の公開契約。
+- [`docs/internal-spec/inference-engine.md`](../../internal-spec/inference-engine/) — `Scope#type_of`およびエンジンサーフェスの公開契約。
 - [`docs/type-specification/relations-and-certainty.md`](../../type-specification/relations-and-certainty/) — 部分型（subtype）・漸進的一貫性・3値セマンティクス。
 - [`docs/type-specification/value-lattice.md`](../../type-specification/value-lattice/) — `Dynamic[T]`代数。
 - [`docs/type-specification/normalization.md`](../../type-specification/normalization/) — 決定的正規化規則。

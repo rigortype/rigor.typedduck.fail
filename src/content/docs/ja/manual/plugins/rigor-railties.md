@@ -3,9 +3,9 @@ title: "rigor-railties"
 description: "rigortype/rigor docs/manual/plugins/rigor-railties.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/manual/plugins/rigor-railties.md"
 sourcePath: "docs/manual/plugins/rigor-railties.md"
-sourceSha: "ea31a356e8ab5e77bbac4dd83affde18512047f5bd76ba68ae594f6c7d87bc1e"
-sourceCommit: "8f1c6b5e5cc439f191ba074ff41d80685221de87"
-sourceDate: "2026-12-24T12:41:47+09:00"
+sourceSha: "b77bec8a0ea741f8b8289686492d5a3f174b73012c0a6335fbf7a1871c82e2eb"
+sourceCommit: "3408f561468c4335d2af36ee5e571b86d2f6310e"
+sourceDate: "2027-01-02T17:49:25+09:00"
 translationStatus: "translated"
 sidebar:
   order: 9050
@@ -33,7 +33,7 @@ plugins:
 effects: {}
 ```
 
-`rigor-railties`を列挙すると、`Gemfile.lock`のゲートなしで有効化されます。`Rails.`リーダーの型付けには追加の設定は不要です。エフェクトの貢献は`effects:`が有効なときは常にアクティブです（プロジェクトで`effects: false`が設定されている場合のみ不活性になります）。エフェクトモデルについては[ADR-103](../../../adr/103-effect-labels/)を、マニフェストサーフェス（surface）については[plugin.md](../../../internal-spec/plugin/) § Effect contributionsを参照してください。
+`rigor-railties`を列挙すると、`Gemfile.lock`のゲートなしで有効化されます。`Rails.`リーダーの型付けには追加の設定は不要です。エフェクトの貢献は`effects:`が有効なときは常にアクティブです（プロジェクトで`effects: false`が設定されている場合のみ不活性になります）。エフェクトモデルについては[ADR-103](../../../adr/103-effect-labels/)を、マニフェストサーフェス（surface）については[plugin.md](../../../internal-spec/plugin/) § `Rigor::Plugin::Manifest`を参照してください。
 
 ## `Rails.`シングルトンリーダー
 
@@ -99,6 +99,6 @@ effects:
 
 ## 制限事項
 
-- **診断なし**。 `rigor-railties`自体は検出結果を出力しません。`effect.envelope-exceeded`は、プロジェクトが`effects.envelopes:`の下に記述した境界に基づいてエンジンから出力されます。
-- **ActiveSupportの純粋性やクロックは含まない**。 `blank?` / `present?` / `try`および残りの`core_ext`に対する`%a{pure}`アノテーション、ならびにクロック、通知バス、`ActiveSupport::CurrentAttributes`は[`rigor-activesupport-core-ext`](../rigor-activesupport-core-ext/)に属します。
+- **診断なし**。`rigor-railties`自体は検出結果を出力しません。`effect.envelope-exceeded`は、プロジェクトが`effects.envelopes:`の下に記述した境界に基づいてエンジンから出力されます。
+- **ActiveSupportの純粋性やクロックは含まない**。`blank?` / `present?` / `try`および残りの`core_ext`に対する`%a{pure}`アノテーション、ならびにクロック、通知バス、`ActiveSupport::CurrentAttributes`は[`rigor-activesupport-core-ext`](../rigor-activesupport-core-ext/)に属します。
 - **ビューテンプレートは対象外**。テンプレートがエフェクト単位になるまで、`render`は`template-not-analysed`テイントを保持します。

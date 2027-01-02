@@ -3,9 +3,9 @@ title: "エフェクトラベル"
 description: "rigortype/rigor docs/type-specification/effect-labels.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/type-specification/effect-labels.md"
 sourcePath: "docs/type-specification/effect-labels.md"
-sourceSha: "cf4e1a339616c9289814c0c0a4cb7a42550ee4c033d5e56719d485b7a314c071"
-sourceCommit: "b1e99ca95ebfd90e6e7e2def32cb678fe8b8b652"
-sourceDate: "2026-12-31T04:54:05+09:00"
+sourceSha: "31b5399318c80da94eebbada768b8a556d65d871ec6137e8de06428c200fd235"
+sourceCommit: "3408f561468c4335d2af36ee5e571b86d2f6310e"
+sourceDate: "2027-01-02T18:00:52+09:00"
 translationStatus: "translated"
 sidebar:
   order: 2050
@@ -94,7 +94,7 @@ PHPStanの`warns`およびその他の名前付きグローバル状態パート
 
 プラグインはマニフェストの`effect_labels:`で、その`effect_root:`が名指す所有者の下に拡張します。プラグイン層はプロジェクトの層より**前に**畳み込まれるので、プロジェクトはフレームワークの語彙を再宣言せずに、エンベロープや`tolerated:`でプラグインが開いたラベルを名指せます。拒否は拒否したプラグインのラベルだけを落とし、エフェクトレポート上で警告として表面化します——1つのプラグインの越権が別のプラグインの名前をMUST NOT奪ってはなりません。
 
-> **執筆時点で実装済み**（[#387](https://github.com/rigortype/rigor/issues/387)）: プラグイン層。プラグインが名指すルートを開いてよいかは`Rigor::Plugin::FirstParty`——これはエンジン自身がバンドルするプラグインか——が決め、開いてはならないプラグインは警告付きで自身のidにちなんだルートを保ちます。マニフェストのフィールドは[`plugin.md`](../../internal-spec/plugin/) §エフェクトの寄与で仕様化されています。
+> **執筆時点で実装済み**（[#387](https://github.com/rigortype/rigor/issues/387)）: プラグイン層。プラグインが名指すルートを開いてよいかは`Rigor::Plugin::FirstParty`——これはエンジン自身がバンドルするプラグインか——が決め、開いてはならないプラグインは警告付きで自身のidにちなんだルートを保ちます。マニフェストのフィールドは[`plugin.md`](../../internal-spec/plugin/) § `Rigor::Plugin::Manifest`で仕様化されています。
 
 ### 語彙の進化
 
@@ -127,7 +127,7 @@ PHPStanの`warns`およびその他の名前付きグローバル状態パート
 
 ## エフェクトサマリー
 
-> **執筆時点で部分的に実装済み**。証明レーン・網羅性ビット・汚染原因は、`effects:`ブロックが存在するときは常に[#379](https://github.com/rigortype/rigor/issues/379)のコレクターによって計算され、`rigor effects`がそれを出力します;それらがどう生成されるかは[`effect-summaries.md`](../../internal-spec/effect-summaries/)です。その**カタログ化された**起点は、クラスごとの既定姿勢と引数依存のナローイングを伴う[#380](https://github.com/rigortype/rigor/issues/380)の手で監査された`data/effects/core.yml`から来ます;カタログの契約はアナライザー内部であり、[`effect-summaries.md`](../../internal-spec/effect-summaries/) §カタログで仕様化されています。**宣言レーン**には2つのプロデューサーがあります: Rigorが決して解析しなかったコードへの呼び出しに色を付けるプロジェクトの`effects.attribution:`表（[#385](https://github.com/rigortype/rigor/issues/385)、§帰属）と、[#386](https://github.com/rigortype/rigor/issues/386)の呼び出しサイトでのエンベロープのインポート（§呼び出しサイトでの宣言レーン）。[#381](https://github.com/rigortype/rigor/issues/381)のスナップショットはそれらをレビューされるファイルへコミットします;[#382](https://github.com/rigortype/rigor/issues/382)までは*実行間で*何もキャッシュされません。
+> **執筆時点で部分的に実装済み**。証明レーン・網羅性ビット・汚染原因は、`effects:`ブロックが存在するときは常に[#379](https://github.com/rigortype/rigor/issues/379)のコレクターによって計算され、`rigor effects`がそれを出力します;それらがどう生成されるかは[`effect-summaries.md`](../../internal-spec/effect-summaries/)です。その**カタログ化された**起点は、クラスごとの既定姿勢と引数依存のナローイングを伴う[#380](https://github.com/rigortype/rigor/issues/380)の手で監査された`data/effects/core.yml`から来ます;カタログの契約はアナライザー内部であり、[`effect-summaries.md`](../../internal-spec/effect-summaries/) § Unit Scan & Catalogueで仕様化されています。**宣言レーン**には2つのプロデューサーがあります: Rigorが決して解析しなかったコードへの呼び出しに色を付けるプロジェクトの`effects.attribution:`表（[#385](https://github.com/rigortype/rigor/issues/385)、§帰属）と、[#386](https://github.com/rigortype/rigor/issues/386)の呼び出しサイトでのエンベロープのインポート（§呼び出しサイトでの宣言レーン）。[#381](https://github.com/rigortype/rigor/issues/381)のスナップショットはそれらをレビューされるファイルへコミットします;[#382](https://github.com/rigortype/rigor/issues/382)までは*実行間で*何もキャッシュされません。
 
 **エフェクトサマリー**（effect summary）は1つのメソッドを記述します。2つのレーンと1つのビットを運びます:
 
@@ -154,7 +154,7 @@ PHPStanの`warns`およびその他の名前付きグローバル状態パート
 | `method-missing` | ディスパッチがアナライザーのモデル化しない`method_missing`に到達した |
 | `unresolved-self-call` | プロジェクトが知る定義を持たない暗黙的self呼び出し |
 | `unresolved-super` | プロジェクト自身の祖先関係がそのターゲットを定義しない`super` |
-| `unevaluated-call` | アナライザーが評価しなかった呼び出し（条件を畳み込んだ分岐内や型付けしない位置にあるものなど）で、レシーバーの型が未知であるもの |
+| `unevaluated-call` | アナライザーが評価しなかった呼び出し（条件を畳み込んだ分岐内にあるものなど）で、レシーバーの型が未知であるもの |
 | `opaque-callable` | アナライザーが本体まで追えなかったブロックまたはproc |
 | `unknown-ownership` | レシーバーがフレーム所有であると証明できなかった変更呼び出し;その変更は証明された書き込みラベルではなく汚染として記録される |
 | `plugin-attribution` | 信頼ティアが解消しないソースから寄与されたラベル |
@@ -164,7 +164,7 @@ PHPStanの`warns`およびその他の名前付きグローバル状態パート
 
 このenumは閉じています。新しい原因はこの文書への変更であり、プロデューサーの自由な選択ではありません。
 
-> 執筆時点で`method-missing`・`template-not-analysed`・`budget`は予約済みで未生成です;他の9つにはプロデューサーがあります（`plugin-attribution`は[#385](https://github.com/rigortype/rigor/issues/385)以降、設定された帰属表から;`unresolved-super`は[#446](https://github.com/rigortype/rigor/issues/446)以降;`unevaluated-call`は[#4441](https://github.com/rigortype/rigor/issues/4441)以降）。どの形がどの原因に到達するかは[`effect-summaries.md`](../../internal-spec/effect-summaries/) §汚染です。
+> 執筆時点で`method-missing`・`template-not-analysed`・`budget`は予約済みで未生成です;他の9つにはプロデューサーがあります（`plugin-attribution`は[#385](https://github.com/rigortype/rigor/issues/385)以降、設定された帰属表から;`unresolved-super`は[#446](https://github.com/rigortype/rigor/issues/446)以降;`unevaluated-call`は[#4441](https://github.com/rigortype/rigor/issues/4441)以降）。どの形がどの原因に到達するかは[`effect-summaries.md`](../../internal-spec/effect-summaries/) § Unit Scan & Catalogueです。
 
 ## エフェクトエンベロープ
 
@@ -302,7 +302,7 @@ effects:
 
 ### プラグイン層
 
-> **執筆時点で実装済み**（[#387](https://github.com/rigortype/rigor/issues/387)）: プラグインの帰属とプラグインのフレームワークエッジ。[ADR-103](../../adr/103-effect-labels/) WD10のRails語彙全体がその上に構築されています。マニフェストのサーフェスは[`plugin.md`](../../internal-spec/plugin/) §エフェクトの寄与;テーブルがどうコンパイルされ参照されるかは[`effect-summaries.md`](../../internal-spec/effect-summaries/) §プラグイン層です。
+> **執筆時点で実装済み**（[#387](https://github.com/rigortype/rigor/issues/387)）: プラグインの帰属とプラグインのフレームワークエッジ。[ADR-103](../../adr/103-effect-labels/) WD10のRails語彙全体がその上に構築されています。マニフェストのサーフェスは[`plugin.md`](../../internal-spec/plugin/) § `Rigor::Plugin::Manifest`;テーブルがどうコンパイルされ参照されるかは[`effect-summaries.md`](../../internal-spec/effect-summaries/) § Envelopes, Liskov, and Pluginsです。
 
 フレームワークをモデル化するプラグインは、そのマニフェストの`effect_attributions:`を通じて、または出荷するRBS内の`%a{…}`アノテーションを通じて、そこへの呼び出しを帰属させます。どちらも`effects.attribution:`とまったく同じように**宣言**レーンに着地します。異なるのは汚染であり、それはチャネルではなく[ADR-103](../../adr/103-effect-labels/) WD6の階梯に従います:
 
@@ -348,7 +348,7 @@ effects:
 
 - そのサマリーが**網羅的（exhaustive）**であること。非網羅的なサマリーは「これらのエフェクト、および潜在的により多くのエフェクト」と読める（§ エフェクトサマリー）ため、まさに上界が主張してはならない内容です。
 - そのサマリーが**未解消（undischarged）**であること: 推移的な証明レーンと判定レーンが一致していること。これは上記の不変条件4であり、ポリシーによって許容された`telemetry`フットプリントが書き出される`%a{pure}`を獲得することを防ぎます —— そのようなメソッドはそれを許容したプロジェクトに対してのみクリーンと読め、そのプロジェクト自身の`--no-tolerated-effects`監査を含む他の何者に対してもクリーンとは読めません。
-- そのクロージャ内のすべての呼び出し先が**記述済み（claimed）**であること: カタログ、プラグイン行、エンベロープ、またはクロージャが読み取るプロジェクト定義によって記述されていること。網羅性は「すべての呼び出しが解決されたか」に答え;本条件は「すべての呼び出し先のフットプリントが既知であるか」に答えます。そしてこの2つは、モデルが意図的にドロップするサイトにおいてまさに乖離します —— プロジェクト定義に解決されない通常の呼び出しエッジは、汚染されるのではなくドロップされます。そのような呼び出しの多くは、カタログに行を持たない継承呼び出しまたはgem呼び出しだからです。その姿勢はレポートと判定に対しては正しく、どちらも証明レーンを読みます;書き出される境界に対しては誤りであるため、出力は2つ目の問いを参照しなければなりません（MUST）。実装はサマリーの傍らに他のいかなるコンシューマーも読まないビットとしてこれを保持します（[`docs/internal-spec/effect-summaries.md`](../../internal-spec/effect-summaries/) § ユニットのスキャンが記録するものおよび § 伝播）: それは汚染でもラベルでもなく、網羅性ビット、レポート、スナップショット、または診断のいずれも変更してはなりません（MUST NOT）。
+- そのクロージャ内のすべての呼び出し先が**記述済み（claimed）**であること: カタログ、プラグイン行、エンベロープ、またはクロージャが読み取るプロジェクト定義によって記述されていること。網羅性は「すべての呼び出しが解決されたか」に答え;本条件は「すべての呼び出し先のフットプリントが既知であるか」に答えます。そしてこの2つは、モデルが意図的にドロップするサイトにおいてまさに乖離します —— プロジェクト定義に解決されない通常の呼び出しエッジは、汚染されるのではなくドロップされます。そのような呼び出しの多くは、カタログに行を持たない継承呼び出しまたはgem呼び出しだからです。その姿勢はレポートと判定に対しては正しく、どちらも証明レーンを読みます;書き出される境界に対しては誤りであるため、出力は2つ目の問いを参照しなければなりません（MUST）。実装はサマリーの傍らに他のいかなるコンシューマーも読まないビットとしてこれを保持します（[`docs/internal-spec/effect-summaries.md`](../../internal-spec/effect-summaries/) § Unit Scan & Catalogueおよび § Merging and Propagation）: それは汚染でもラベルでもなく、網羅性ビット、レポート、スナップショット、または診断のいずれも変更してはなりません（MUST NOT）。
 - メソッドが**独自の記述された境界を保持していない**こと。メソッド上、そのクラス上、`effects.envelopes:`内（`namespace:`または`match:`による）、あるいはrbs-inlineアノテーション内のエンベロープは、このまさにそのメソッドに関する作者の言明です;それは伝播されるのではなくチェックされるため、サマリーの`≤`レーンに入ることは決してなく、テーブルのみを読むエミッターはそれを見ることができません。その上に推論されたアノテーションを書き込むと、契約が書かれた本体についての推論によって契約を置き換えてしまいます。レジストリが認識しないラベルを持つアノテーションは記述済みとしてカウントされます: それは⊤と読め何も束縛しませんが、それを上書きすると未知ラベルレポートがアタッチされているアノテーションを削除してしまいます —— レポートが要求する修復の逆です。
 - その**宣言レーンが空**であり、証明レーンがすでに認めていないラベルを持たないこと。呼び出し先のインポートされたエンベロープは、汚染も証明ラベルも持たずに呼び出し元の`≤`レーンに着地するため、本体全体が1つのエンベロープされた呼び出しであるメソッドは`[] ≤ [io.network.http]`と読めます;そこに`%a{pure}`を注釈すると、プロジェクトが保持する主張を、何も導出していない境界で上書きしてしまいます。ラベル付きの表記も同様に見送られます: 文法は宣言ごとに1つの境界を保持し、「これを証明し、あれを主張する」と述べることはできません。
 - 書き出される境界は**証明された**集合であり、解消された集合では決してないこと。
@@ -377,7 +377,7 @@ effects:
 
 ## エフェクトスナップショット
 
-> **執筆時点で実装済み**（[#381](https://github.com/rigortype/rigor/issues/381)）: `rigor effects update` / `check` / `diff` / `explain`、`effects.snapshot.{path,reach,gate}`、そして最小限の`effects.tolerated:`。ファイルのレイアウト、その省略規則、差分カテゴリー、ゲートの意味論はアナライザー内部であり、[`effect-summaries.md`](../../internal-spec/effect-summaries/) §スナップショット文書で仕様化されています。エントリーポイントの**プリセット**はフレームワークをモデル化するプラグインが`effect_entry_points:`マニフェストフィールド（[#387](https://github.com/rigortype/rigor/issues/387)）を通じて名前を付け、`effects.snapshot.reach:`で名前によって採用されます。rigor-railtiesは`rails`（コントローラーアクション、ジョブの`perform`、メーラーアクション、チャネルのコールバック）を出荷し、各Railsコンポーネントプラグインは自身のスライスを出荷します。プラグインは検証されている設定*から*ロードされるので、`reach:`の名前は設定ロード時に**形**を、スナップショットが構築されるとき——登録された集合が完全になる最初の時点——に**存在**をチェックされます。
+> **執筆時点で実装済み**（[#381](https://github.com/rigortype/rigor/issues/381)）: `rigor effects update` / `check` / `diff` / `explain`、`effects.snapshot.{path,reach,gate}`、そして最小限の`effects.tolerated:`。ファイルのレイアウト、その省略規則、差分カテゴリー、ゲートの意味論はアナライザー内部であり、[`effect-summaries.md`](../../internal-spec/effect-summaries/) § Snapshot, Failure Isolation, and Cachingで仕様化されています。エントリーポイントの**プリセット**はフレームワークをモデル化するプラグインが`effect_entry_points:`マニフェストフィールド（[#387](https://github.com/rigortype/rigor/issues/387)）を通じて名前を付け、`effects.snapshot.reach:`で名前によって採用されます。rigor-railtiesは`rails`（コントローラーアクション、ジョブの`perform`、メーラーアクション、チャネルのコールバック）を出荷し、各Railsコンポーネントプラグインは自身のスライスを出荷します。プラグインは検証されている設定*から*ロードされるので、`reach:`の名前は設定ロード時に**形**を、スナップショットが構築されるとき——登録された集合が完全になる最初の時点——に**存在**をチェックされます。
 
 エフェクトフットプリントが検証される主たる方法はエンベロープではなくコミットされた記録です: `.rigor-effects.yml`は各メソッドの*直接*サマリーと宣言されたエントリーポイントでの推移的リーチを保持し、その差分はレビューされ、そのドリフトをCIゲートが報告します。そのヘッダーは上で定義した語彙バージョンを運ぶので、語彙のバンプは記録を再解釈するのではなく失効させます。スナップショットは診断を出さず、`rigor check`のストリームに決して入りません。
 

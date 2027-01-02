@@ -3,8 +3,9 @@ title: "チェンジログ — 0.1.xアーカイブ"
 description: "rigortype/rigor docs/CHANGELOG-0.1.x.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/CHANGELOG-0.1.x.md"
 sourcePath: "docs/CHANGELOG-0.1.x.md"
-sourceSha: "a66ad5fcc55ccd78cbe9593b1fe3258e14c8be8c01ee5b20d36546c46e310b64"
-sourceCommit: "fa100695fdad83b324fbb8d1f649cd432a91d887"
+sourceSha: "f31095378c4b0553b9a1c202f706a7d99f90aeafa5f9a7a28b905c0435ad54ae"
+sourceCommit: "3408f561468c4335d2af36ee5e571b86d2f6310e"
+sourceDate: "2026-10-08T00:26:44+09:00"
 translationStatus: "translated"
 sidebar:
   order: 9050
@@ -16,7 +17,7 @@ sidebar:
 
 このファイルは`0.1.0`から`0.1.19`までの静的アーカイブであり、プロジェクトのアーカイブルールに従ってメインの[`CHANGELOG.md`](https://github.com/rigortype/rigor/blob/master/CHANGELOG.md)から移動されました: **マイナーバンプ後の最初のリリース（例: `0.1.x` → `0.2.x`バンプ後の最初のリリースである`0.2.1`）の時点で、以前のマイナーの範囲全体が`docs/CHANGELOG-<old-prefix>.md`アーカイブファイルに移動されます**。
 
-現在のサイクルのリリースノートは[`CHANGELOG.md`](https://github.com/rigortype/rigor/blob/master/CHANGELOG.md)に存在します。`0.2.x`ブロックは同じルールに従い、`0.3.1`の時点で[`docs/CHANGELOG-0.2.x.md`](../changelog-0.2.x/)に移動しました。
+現在のサイクルのリリースノートは[`CHANGELOG.md`](https://github.com/rigortype/rigor/blob/master/CHANGELOG.md)に存在します。`0.2.x`ブロックは同じルールに従い、`0.3.1`の時点で[`docs/CHANGELOG-0.2.x.md`](../changelog-02x/)に移動しました。
 
 ## [0.1.19] - 2026-06-13
 

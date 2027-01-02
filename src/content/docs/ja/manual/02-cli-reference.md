@@ -3,9 +3,9 @@ title: "CLIコマンドリファレンス"
 description: "rigortype/rigor docs/manual/02-cli-reference.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/manual/02-cli-reference.md"
 sourcePath: "docs/manual/02-cli-reference.md"
-sourceSha: "df5bd5557d3de64703beff61daca822166781e13a4d0c99974005762c72d6a5e"
-sourceCommit: "b1e99ca95ebfd90e6e7e2def32cb678fe8b8b652"
-sourceDate: "2026-12-25T20:56:13+09:00"
+sourceSha: "c221a583ed6aae793e3a37891379615857c965cee419ab2c5e3a7b586a24c2ea"
+sourceCommit: "3408f561468c4335d2af36ee5e571b86d2f6310e"
+sourceDate: "2027-01-02T16:41:06+09:00"
 translationStatus: "translated"
 sidebar:
   order: 9002
@@ -478,7 +478,7 @@ rigor doctor [--config PATH] [--format text|json]
 
 チェック項目:
 - **設定監査** — 未解決の`signature_paths:`、不明な`libraries:`、無効な`disable:` / `severity_overrides:`トークン。
-- **RBS環境の健全性** — RBSクラスユニバースが構築されているか確認（クラス数が非ゼロ）。
+- **RBS環境の健全性** — RBSクラスユニバースが構築されているか確認（クラス数が非ゼロ）し、隔離されたシグネチャやドロップされたインラインRBSソースについて警告します。
 - **プラグインロードエラー**＆**プラグインインストールスキュー** — 設定されたプラグインがエンジンと同じ`rigortype`インストールからロードされたかチェック（スキューは警告）。
 - **ベースラインドリフト** — 現在の診断を保存済みベースラインと比較。
 - **プラグインギャップ** — `Gemfile.lock`の`DEPENDENCIES`を`plugins:`と比較（欠落しているバンドル済みプラグインごとに警告; gemモデル化プラグインが1つもリストされていない場合は失敗; `.rigor.yml` / `.rigor.dist.yml`がない場合はスキップ）。

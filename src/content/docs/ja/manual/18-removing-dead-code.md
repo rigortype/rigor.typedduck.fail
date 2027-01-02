@@ -3,9 +3,9 @@ title: "`rigor unused`でデッドコードを取り除く"
 description: "rigortype/rigor docs/manual/18-removing-dead-code.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/manual/18-removing-dead-code.md"
 sourcePath: "docs/manual/18-removing-dead-code.md"
-sourceSha: "3b86fbbb3224a36c4296f6ff9cb471ecd32f78ff05cd00490392a511816b0c07"
-sourceCommit: "b1e99ca95ebfd90e6e7e2def32cb678fe8b8b652"
-sourceDate: "2026-12-25T16:46:09+09:00"
+sourceSha: "cfe5db025d9f8655fb3f40e04cde805ea6fc93a7a86060945b7a71b9e6b1a17f"
+sourceCommit: "3408f561468c4335d2af36ee5e571b86d2f6310e"
+sourceDate: "2027-01-02T16:41:06+09:00"
 translationStatus: "translated"
 sidebar:
   order: 9018
@@ -60,7 +60,7 @@ Reachability
   ```
 
   繰り返し指定可能; globはプロジェクトルートおよび作業ディレクトリからの相対宣言パスにマッチします。
-- `paths:`外の**ファイルレベルの参照**（イニシャライザ、`.rake`タスク）は、宣言が`paths:`からのみ来るのに対し参照はプロジェクト全体から収穫されるため、名指ししたものを自動的にルートにします。
+- `paths:`外の**ファイルレベルの参照**（イニシャライザ、`.rake`タスク、`Rakefile`、`config.ru`、シバンスクリプト）は、宣言が`paths:`からのみ来るのに対し参照はプロジェクト全体から収穫されるため、名指ししたものを自動的にルートにします。
 
 ### `paths:`を広げることはレバーではない
 

@@ -3,8 +3,9 @@ title: "ADR-115 — piによるマルチモデルエージェントハーネス�
 description: "rigortype/rigor docs/adr/115-pi-multi-model-harness.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/adr/115-pi-multi-model-harness.md"
 sourcePath: "docs/adr/115-pi-multi-model-harness.md"
-sourceSha: "f47bd7d82d5a0bbb3170339eab16cf081ba9f2fae19d39cb00342a58a82bd97e"
-sourceCommit: "56b1b2e9fc99c4ddb90fb741f2885c63bbf5a5b4"
+sourceSha: "4dd33b3342f5f2a160439feec1e45e9a70af250ff40689489a7ac6ea5bbdc1a0"
+sourceCommit: "3408f561468c4335d2af36ee5e571b86d2f6310e"
+sourceDate: "2027-01-01T10:31:38+09:00"
 translationStatus: "translated"
 sidebar:
   order: 4115
@@ -49,7 +50,7 @@ Rigorが所有する3つのフローが視野にある（v1はAを優先し、B�
 
 **Rigor内部でインキュベート**し、まずは**自社ソフトウェア**のワークフローを対象として、**pi上のロール拘束型マルチモデルハーネス**を採用する。
 
-**基準:**ロールは、（1）入力契約と受け入れゲートが上位ティアのロールによってすでに固定されており、かつ（2）失敗モードがポリシー設定ではなくローカルなもの（不良なレーンは破棄または書き直される）である場合にのみ、より安価／高速なモデルを使用できる。タスクが方向性決定、契約、またはマージ判断を設定する場合、それはOpus/Grokクラス（または敵対的エンジンレビューのためのFable）に留まる。ドキュメント専用の品質作業にはGemini Flashを使用できる。
+**基準:**ロールは、（1）入力契約と受け入れゲートが上位ティアのロールによってすでに固定されており、かつ（2）失敗モードがポリシー設定ではなくローカルなもの（不良なレーンは破棄または書き直される）である場合にのみ、より安価／高速なモデルを使用できる。タスクが方向性決定、契約、またはマージ判断を設定する場合、それはOpus/Grokクラス（または敵対的エンジンレビューのためのFable）に留まる；メンテナーは2027-01-01にオーケストレーターを着地を含めてMuse Sparkに割り当てた（§「2027-01-01改訂」）。ドキュメント専用の品質作業にはGeminiを使用できる。
 
 ### WD1 ── 自社ソフトウェア優先
 
@@ -62,8 +63,8 @@ v1はRigor（および後の同型なSteins）をターゲットとする。外�
 | `architect` | Opus / Grok | 方向性決定、契約、計画 |
 | `lane` | DeepSeek Flash | ワークツリー並列の模倣; head SHAをpushして終了 |
 | `reviewer` | Fable（またはOpus/Grokクラス） | エンジン変更の敵対的レビュー |
-| `docs` | Gemini Flash | JA公開＋ENドキュメント完成; **ドキュメント専用** |
-| `orchestrator` | Opus / Grokクラス | issue選択、CI監視、マージ判断 |
+| `docs` | Gemini | JA公開＋ENドキュメント完成; **ドキュメント専用** |
+| `orchestrator` | Muse Spark（Opus / Grokクラスはフォールバック） | issue選択、CI監視、マージ判断 |
 
 束縛はpiのプロンプトテンプレート／スキル内に存在するため、自由な`/model`切り替えによってarchitectタスクが静かに降格されることはない。これら5つの外側の周辺ドラフトにはOpenCodeを引き続き利用できる。
 
@@ -87,9 +88,23 @@ miseはランタイムとパッケージマネージャーのみにとどまる�
 2. **N個**の互いに素なワークツリーレーン（DeepSeek Flashクラス）がそれらの契約の下で実装する。
 3. 各レーンが**そのhead SHAをpushして停止する**（CIウォッチャーなし）。
 4. `orchestrator`（または外部ポーリング＋再開）がCIを所有する。
-5. 敵対的レビュアーが結果を判定する: **デフォルトは共同プライマリペアのGrok:xhigh + `devin/swe-2`:highであり、両方がApproveしなければならない**;実装が複雑と判断された場合は**Opus:high**を追加;複雑な設計には**Fable:mediumを確保**。最終的な`Approved`には、diffに合わせた**PR本文改訂ドラフト**および**提案PRコメント**を含めなければならない（主張は現実に一致しなければならない）。任意の`Needs fix` → 修正ループ。
+5. 敵対的レビュアーが結果を判定する: **デフォルトは共同プライマリペアのGrok:xhigh + Muse Wonder:highであり、両方がApproveしなければならない**（`docs/agents/parallel-lanes.md` §「Reviewer contract」の下でPRが標準ティアである場合、MuseパスはMuse Sparkで実行される）;実装が複雑と判断された場合は**Opus:high**を追加;複雑な設計には**Fable:mediumを確保**（ペアに追加されるものであり、その代わりではない）。最終的な`Approved`には、diffに合わせた**PR本文改訂ドラフト**および**提案PRコメント**を含めなければならない（主張は現実に一致しなければならない）。任意の`Needs fix` → 修正ループ。
 
 調査（B）およびドキュメント（C）はそのパスが一度着地するまで待つ。`agents/pi-harness/`内のスタブは受け入れ証明ではない;エンドツーエンドの実行こそが証明である。
+
+## 2027-01-01改訂 — Muse SparkオーケストレーターはPRを着地させてよい
+
+*MuseがPRを着地させてよいかどうかという、[#3922](https://github.com/rigortype/rigor/issues/3922)の決定1の最初の問いに対するメンテナーの決定。*オーケストレーターとしてのMuse Spark（キューセッションの親を含む、同じ帯域）は、人間が1件ずつ確認することなくPRをreadyにマークしてキューに入れてよい。これまではすべての`Approved`なPRを人間に引き渡していた。
+
+- **条件**。[`contribution-flow.md`](../../agents/contribution-flow/) §「Landing a pull request」ステップ3がすべての無人ループに対して定める条件であり、ステップ6を含む。それ以外のすべては人間を待つ: 重大な決定、重大な指摘、未解決の`Needs fix`、advisory warning、代理レビュアーによるパス。advisory warningはフル実行でのみ表示されるため、そのPRはDraftではなくreadyにマークされた状態で待つ。
+- **独立性**。両方の共同プライマリが承認しなければならないため、Sparkが着地させるすべてのPRは別モデルファミリーのGrokによって承認されている。これはMuseパスがSpark自身で実行される標準ティアのPRで最も重要である。
+- **機構**。Sparkは`agents/pi-harness/scripts/land-approved.sh`によってのみ着地させる。このスクリプトはまずPR上のレビュー記録を読み取り、GrokとMuseレビュアーの両方が着地対象のまさにそのheadを承認しており、どの記録も反対しておらず、レポートのように見えるすべてのコメントが明確な記録である場合を除き停止する。次に`land-when-green.sh`を実行する。これは移動したhead、失敗した`CI required`、およびadvisory warningを拒否し、`bin/land-pr`を実行する。Spark自身が記録を投稿するため、このチェックは欠落した・古い・または不都合なレビューを捕捉するのであって、偽の記録を捕捉するものではない。決定が重大なものかどうか、OpusやFableが必要だったかどうか、およびMuseパスが適切なティアで実行されたかどうかは、依然としてオーケストレーターの指示に委ねられる。
+- **他のモデル**。他のいかなるMuseモデルも、どのロールにおいても着地させない。また、いかなるモデルのレビュアーやレーンも着地させない。この規則は`agents/pi-harness/roles/orchestrator.md` §「Landing」にある。
+- **人間の記録**。メンテナーは引き続き重大な決定を最初に行い、それ以外の決定をリリース前に承認キューから追認する（ADR-123）。
+
+代替案: 人間がすべてのPRを着地させる（以前の規則）、または決定する前に1件の実際のPRでMuse Wonderのレビューを試行する。メンテナーはどちらも選ばなかった。これが決定された時点で、WonderのレビューもSparkによる着地も実際のPRでは実行されていなかった。これを取り消すには、ハーネスのオーケストレーターおよびキューの指示において人間への引き渡しを復元する。
+
+この改訂は、このフローがMetaのAcceptable Use Policyのhuman-oversight条項を満たすかどうかを述べるものではない（#3922の同じ決定で問われている）。その問いはそこでは未決のまま残される。
 
 ## 却下／先送りした代替案
 

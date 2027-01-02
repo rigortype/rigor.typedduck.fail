@@ -3,9 +3,9 @@ title: "Rigorのインストール"
 description: "rigortype/rigor docs/manual/01-installation.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/manual/01-installation.md"
 sourcePath: "docs/manual/01-installation.md"
-sourceSha: "31e32036279027ac4b7a0d545551fe85faa500bcbbed6e8e9537139714235450"
-sourceCommit: "b1e99ca95ebfd90e6e7e2def32cb678fe8b8b652"
-sourceDate: "2026-12-26T00:54:18+09:00"
+sourceSha: "7f54c7228c43e79099fd6616bec98346cf22cc2f0ea4ce3b74c1000e2f01edd7"
+sourceCommit: "3408f561468c4335d2af36ee5e571b86d2f6310e"
+sourceDate: "2027-01-02T02:34:12+09:00"
 translationStatus: "translated"
 sidebar:
   order: 9001
@@ -68,6 +68,7 @@ mise use --pin gem:rigortype
 
 - **`mise use`はプロジェクトレベルです**。カレントディレクトリに`mise.toml`を書き込み、すぐにツールをインストールします。
 - **`mise.toml`をコミットしてください**。`--pin`は正確な`rigortype`バージョン（`"gem:rigortype" = "X.Y.Z"`）を記録するため、貢献者とCIが同じバージョンを解決します。`--pin`なしでは、miseは`"latest"`を書き込みます。
+- **インラインRBSコメントには新しい`rbs`が必要です**。コードにインラインRBSコメント（`# @rbs`、`#:`、`# @extrbs`）が含まれる場合は、`mise exec ruby@4.0 -- gem install rbs`も実行してください。[下記の注記](#シンプルな代替手段-gem-install)を参照してください。
 - **プロジェクトのツールには`-g`を避けてください**。`mise use -g`はグローバル設定に書き込み、リポジトリに何も記録せず、`-g ruby@4.0`はデフォルトのRubyを変更してしまいます。
 
 gemは`rigortype`、インストールされる実行ファイルは`rigor`です。プロジェクトのバンドルに`rbs`が含まれている場合、`PATH`上の`gem:rigortype`の`rbs`がそれをシャドウする可能性があります。[インストールガイドの`rbs`シャドウに関する注記](../../install/#ケースa--miseが利用可能推奨)を参照してください。
@@ -169,6 +170,8 @@ BUNDLE_GEMFILE=.github/rigor/Gemfile BUNDLE_FROZEN=true mise exec ruby@4.0 -- bu
 ```sh
 gem install rigortype -v 0.5.1
 ```
+
+コードにインラインRBSコメント（`# @rbs`、`#:`、`# @extrbs`）が含まれる場合は、`gem install rbs`も実行してください。Rigorは`rbs` 4.1以降のパーサーでそれらを読み取りますが、すでに古い`rbs`をバンドルしているRubyはそのまま古いバージョンを使い続けます。
 
 gemは`rigortype`、実行ファイルは`rigor`です。開発マシンではこれを避けてください: プロジェクトごとに何も記録されず、その`#!/usr/bin/env ruby`シバンは`PATH`が4.0より古いRubyを解決する任意のディレクトリで失敗します（インストール時のRubyに各ツールを紐付けるmiseの`gem:`バックエンドとは異なります）。
 

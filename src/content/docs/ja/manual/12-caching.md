@@ -3,9 +3,9 @@ title: "キャッシング"
 description: "rigortype/rigor docs/manual/12-caching.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/manual/12-caching.md"
 sourcePath: "docs/manual/12-caching.md"
-sourceSha: "bcaabab844cd3492402773b37ba7774b4f2d5287623ce07955cbd6bb091db717"
-sourceCommit: "0956dfc9b5afc57c839a1dbdbc6346b4f5fe16ed"
-sourceDate: "2026-12-23T01:50:31+09:00"
+sourceSha: "edc3dfb45c7b2974ea4ce1aa304cc60948dd3276c3d83f7d992e5358caafe7a4"
+sourceCommit: "3408f561468c4335d2af36ee5e571b86d2f6310e"
+sourceDate: "2027-01-02T16:41:06+09:00"
 translationStatus: "translated"
 sidebar:
   order: 9012
@@ -27,8 +27,9 @@ cache:
 各エントリーは、その結果が依存するすべてのもののハッシュをキーとしています:
 
 - 入力となったソースファイルと`.rbs`ファイルの**コンテンツ**、
-- 使用中の**gem**（名前とロックされたバージョン）、
+- 使用中の**gem**（名前とロックされたバージョン）、加えてRigor自身の`rbs`および`prism`バージョン、
 - アクティブな**プラグイン**（IDとバージョン）、
+- Rigorを実行している**Ruby**（Ruby 4.0でキャッシュされた結果がRuby 4.1に提供されないようにするため）、
 - 関連する**設定**、および**Rigor自身**（gemバージョン、加えてgitチェックアウトから実行している場合はRigor自身のソースハッシュ）。
 
 破損した、または読み取れないエントリーはミスとして扱われ、上書きされます。スキーマのアップグレード時は最初の書き込み可能な実行で古いキャッシュがパージされます。

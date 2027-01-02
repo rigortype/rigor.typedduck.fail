@@ -3,9 +3,9 @@ title: "RBS互換型"
 description: "rigortype/rigor docs/type-specification/rbs-compatible-types.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/type-specification/rbs-compatible-types.md"
 sourcePath: "docs/type-specification/rbs-compatible-types.md"
-sourceSha: "3a47f9ac074c6b443d40753023d5f832b8aacb0084a7626241ba2ba139c5a696"
-sourceCommit: "b1e99ca95ebfd90e6e7e2def32cb678fe8b8b652"
-sourceDate: "2026-12-26T02:55:41+09:00"
+sourceSha: "b42a502d77a13a9c1afbc5f058c9942eb432dd4f0e5eb72f584ffd295ed24fe4"
+sourceCommit: "3408f561468c4335d2af36ee5e571b86d2f6310e"
+sourceDate: "2027-01-02T04:34:19+09:00"
 translationStatus: "translated"
 sidebar:
   order: 2050
@@ -52,6 +52,12 @@ RigorはRBS構文で文書化されたすべての型形式をサポートしま
 内部型が無効なRBSコンテキストでこれらのマーカーのいずれかを含む場合、消去パスは最も近い有効な保守的型に書き直し、精度損失を報告しなければなりません（MUST）。エクスポート中の精度損失の診断ポリシーは[diagnostic-policy.md](../diagnostic-policy/)にあります。
 
 ## 個別形式の注記
+
+### 型エイリアス
+
+エイリアスはその展開が終了しないとき、`untyped`（`Dynamic[top]`）として読み取られなければなりません（MUST、[#4162](https://github.com/rigortype/rigor/issues/4162)）。すなわち、オプショナル・ユニオン・インターセクションおよび他のエイリアスのみを通じて自分自身に到達するエイリアス（`type spin[T] = spin[T]?`、`type a = a | Integer`、あるいは`type a = b`と`type b = a?`の組など）、および同様にしてそれらのいずれかに到達するエイリアス（`type c = Integer | a`など）です。失われるのはそのエイリアスのみであり、シグネチャおよびファイルの残りの部分は通常どおり読み取られます。Rigorはそのエイリアスに対する診断を報告しません。
+
+クラスまたはインターフェースの型引数、タプル、レコード、およびprocは展開を終了させるため、`type json = nil | String | Array[json]`はその型を保持します。ジェネリックエイリアスの引数は、エイリアスの本体がそのパラメータを置いた場所でのみカウントされます: `type id[T] = T`では`type a = id[a]`は終了せず、`type box[T] = Array[T]`では`type a = box[a]`は終了します。
 
 ### オプショナル
 

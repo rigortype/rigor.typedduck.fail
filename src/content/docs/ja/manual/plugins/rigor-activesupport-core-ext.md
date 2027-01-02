@@ -3,9 +3,9 @@ title: "rigor-activesupport-core-ext"
 description: "rigortype/rigor docs/manual/plugins/rigor-activesupport-core-ext.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/manual/plugins/rigor-activesupport-core-ext.md"
 sourcePath: "docs/manual/plugins/rigor-activesupport-core-ext.md"
-sourceSha: "b2613e8fef50ecfd9de8de9cc0a724a6e0a1170e7c445510b7a8f2749ed0d8b1"
-sourceCommit: "0956dfc9b5afc57c839a1dbdbc6346b4f5fe16ed"
-sourceDate: "2026-12-23T01:50:31+09:00"
+sourceSha: "d7529341edc2f2e8973b6036ac635e726d3e4df708acbd1c11d3b271a80ab8aa"
+sourceCommit: "3408f561468c4335d2af36ee5e571b86d2f6310e"
+sourceDate: "2027-01-02T04:51:09+09:00"
 translationStatus: "translated"
 sidebar:
   order: 9050
@@ -20,7 +20,7 @@ plugins:
   - rigor-activesupport-core-ext
 ```
 
-> **このプラグインは必要ないかもしれません**。 `activesupport`がRBSを同梱せずに`Gemfile.lock`にあるときはいつでも、Rigorはバンドルされたcore-ext RBSオーバーレイを自動ロードします（[ADR-72](../../../adr/72-gemfile-lock-gated-rbs-overlays/)）。**より充実したサーフェス**が欲しいときにこのプラグインをロードしてください（ロードされると、自動オーバーレイは身を引きます）。
+> **このプラグインは必要ないかもしれません**。`activesupport`がRBSを同梱せずに`Gemfile.lock`にあるときはいつでも、Rigorはバンドルされたcore-ext RBSオーバーレイを自動ロードします（[ADR-72](../../../adr/72-gemfile-lock-gated-rbs-overlays/)）。**より充実したサーフェス**が欲しいときにこのプラグインをロードしてください（ロードされると、自動オーバーレイは身を引きます）。
 
 `rbs collection install`も`activesupport`を提供している場合、Rigorはプラグインのシグネチャを最初に試行し、コレクションのものにフォールバックします。あなた自身の`sig/`またはインラインRBSが優先され、プラグインの一致するメソッドは1行の`rbs.coverage.plugin-signature-stood-down` info行とともに身を引きます。
 
@@ -88,7 +88,7 @@ Time.now.time_zone           # call.undefined-method
 
 ## 制限事項
 
-- **保守的な戻り値型:** `#html_safe`は`String`を返し、`#try` / `#try!`は`untyped`を返します。
+- **保守的な戻り値型:** `#try` / `#try!`は`untyped`を返します。`#html_safe`は`String`を返しますが、いずれかのシグネチャ（`sig/`、インラインRBS、gemまたは他のプラグインのシグネチャ）がそのクラスを`String`配下で宣言している場合は`ActiveSupport::SafeBuffer`を返します。
 - **`duration / x`は型付けされない**（`1.day / 2` vs `1.day / 1.hour`はオペランドに依存します）。
 - **`duration + Time`は型付けされない**（`30.minutes + Time.now`は実行時にraiseします;`Time.now + 30.minutes`は`Time`です）。
 - **プロジェクト固有のモンキーパッチ**はカバーされません;`pre_eval:`を使ってください（[ADR-17](../../../adr/17-monkey-patch-pre-evaluation/)）。

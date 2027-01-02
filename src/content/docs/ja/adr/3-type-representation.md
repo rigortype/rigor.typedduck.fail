@@ -3,9 +3,9 @@ title: "ADR-3: 内部型表現"
 description: "rigortype/rigor docs/adr/3-type-representation.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/adr/3-type-representation.md"
 sourcePath: "docs/adr/3-type-representation.md"
-sourceSha: "7c4cf96b3bab199f39de4f9701f66ec2638465643a3e50663d9f80a9668d5497"
-sourceCommit: "56b1b2e9fc99c4ddb90fb741f2885c63bbf5a5b4"
-sourceDate: "2026-09-03T19:00:16+09:00"
+sourceSha: "134d3cecf80804247133a4af94c22926a03d98786958d7d6dc7c0c49f971846f"
+sourceCommit: "3408f561468c4335d2af36ee5e571b86d2f6310e"
+sourceDate: "2027-01-02T17:32:58+09:00"
 translationStatus: "translated"
 sidebar:
   order: 4003
@@ -61,7 +61,7 @@ RigorはRubyを対象とします。Rubyの3つの特性がPHPStanモデルか�
 
 内部型表現の決定済みの部分——不変値オブジェクト、構造的等値性、型クラス間の継承なし、`Rigor::Trinary`を返すケイパビリティクエリ、`Array<Type>`を返すリファインメントプロジェクション、ラッパーとしての複合形式、結果オブジェクトを返す関係クエリ、ファクトリールートの正規化、メソッドサーフェス、モジュールレイアウト、診断表示ルーティング——は[`docs/internal-spec/internal-type-api.md`](../../internal-spec/internal-type-api/)において規範的です。エンジンとプラグインのコードはそのドキュメントに従わなければなりません（MUST）。このADRは設計の根拠、以下の却下/延期オプション、および計画チェックリストのために保持されます。移動した契約に対して拘束力があるものとして扱ってはなりません（MUST NOT）。
 
-それらの型オブジェクトを取り囲むエンジンサーフェス契約（`Scope`、ファクト（fact）ストア、エフェクトモデル、ケイパビリティロール推論、正規化、RBS消去ルーティング、公開安定性ルール）は[`docs/internal-spec/implementation-expectations.md`](../../internal-spec/implementation-expectations/)において規範的です。
+それらの型オブジェクトを取り囲むエンジンサーフェス契約（`Scope`、ファクト（fact）ストア、エフェクトモデル、正規化、RBS消去ルーティング、公開安定性ルール）は[`docs/internal-spec/inference-engine.md`](../../internal-spec/inference-engine/)および[`docs/internal-spec/effect-summaries.md`](../../internal-spec/effect-summaries/)において規範的です。
 
 ## 作業決定
 
@@ -159,7 +159,7 @@ OQ3は`Type::Difference`の着地（点除去半分）と`Type::Refined`（述�
 Rigorドキュメント:
 
 - [`docs/internal-spec/internal-type-api.md`](../../internal-spec/internal-type-api/) — このADRによって決定された型オブジェクトサーフェスの規範的公開契約。
-- [`docs/internal-spec/implementation-expectations.md`](../../internal-spec/implementation-expectations/) — 型オブジェクトを取り囲むエンジンサーフェス契約。
+- [`docs/internal-spec/inference-engine.md`](../../internal-spec/inference-engine/) — 型オブジェクトを取り囲むエンジンサーフェス契約。
 - [`docs/adr/1-types.md`](../1-types/) — 型モデルセマンティクス、動的起源代数、3値の確実性。
 - [`docs/adr/2-extension-api.md`](../2-extension-api/) — 型値を消費する拡張サーフェス。
 - [`docs/type-specification/relations-and-certainty.md`](../../type-specification/relations-and-certainty/) — サブタイピング（subtyping）、<ruby>漸進的一貫性<rp>（</rp><rt>gradual consistency</rt><rp>）</rp></ruby>、3値の確実性。

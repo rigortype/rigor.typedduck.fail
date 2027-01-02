@@ -3,9 +3,9 @@ title: "ADR-123 — マージキューによる着地と事後承認"
 description: "rigortype/rigor docs/adr/123-merge-queue-and-post-hoc-approval.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/adr/123-merge-queue-and-post-hoc-approval.md"
 sourcePath: "docs/adr/123-merge-queue-and-post-hoc-approval.md"
-sourceSha: "5f01ab46a8a0985babc4ce136378185327abbf2410ab948d249a0d1cdd959924"
-sourceCommit: "56b1b2e9fc99c4ddb90fb741f2885c63bbf5a5b4"
-sourceDate: "2026-11-14T06:38:19+09:00"
+sourceSha: "9d37557c049c0965d23551e1d1f57040064f93325a513e8eda30fbe7373e5968"
+sourceCommit: "3408f561468c4335d2af36ee5e571b86d2f6310e"
+sourceDate: "2026-12-31T20:25:47+09:00"
 translationStatus: "translated"
 sidebar:
   order: 4123
@@ -41,6 +41,8 @@ headの一致でも十分ではない。check runはheadに紐づくが、実行
 *2026-11-13改訂（CI負荷対策のユーザー委任に基づくコーディネーターの決定）。* Draft PRに対する`pull_request`実行は軽量ゲート（変更検出、コードPRでは`lint`、ノーコードPRでは`docs-check`）とする。重いジョブはスキップされ、`CI required`もスキップされるため、結論はSKIPPEDとなる。したがって、Draftのheadは`bin/land-pr`に対して緑と読まれることはなく、ツリーをattestすることもない。GitHub自身のロールアップおよびマージボックスはSKIPPEDの必須チェックを成功として数えるため、そこではフル実行の`CI required`が存在するまでDraftのheadが緑に見えるが、そのウィンドウは許容する。なぜなら、常にフルで実行されるキューを経由しない限り何も`master`へ到達しないためである。フル実行は`gh pr ready`時（`ready_for_review`イベント）およびreadyなPRへのプッシュごとに開始される。pushおよび`merge_group`実行は変更なし。GitHub Actionsは同時に約20ジョブを実行し、1回のフル実行は約20ジョブであるのに対し、以前は1つのPRが3回のフル実行（Draftプッシュ、レビュー修正プッシュ、キュー）を消費していた。2026-11-12には6件のマージで45回の`merge_group`実行と69回の`pull_request`実行を要した。レビューは今後、軽量実行とローカルの`make verify-changed`を読むようになり、着地するものは依然としてready実行とキュー（またはキューによるready実行のattestation再利用）によって2回フルで検査される。その際、headは複数の`CI required` check runを持ち得るため、`bin/land-pr`はcheck-run IDによる最新のもの（`bin/ci-required`）を読む。アドバイザリーであるengine-allocationおよびtype_of-shadowの結果はフル実行にのみ存在するため、`land-when-green.sh`はそこでそれらを読み、いずれかが警告を出した場合は着地前に停止する。コストとして、specの失敗は`gh pr ready`の後にのみ表面化し、修正プッシュと再度のフル実行を要する。
 
 *2026-11-15改訂（メンテナーの決定）。*マージキューは`merge_group`実行がテストしたまさにそのコミットを`master`に載せるため、それに続く`push`実行は着地のたびに同一のフルCIを再実行していた。2026-11-12（UTC）には、`merge_group`実行73回および`pull_request`実行116回に加えて、`ci.yml`はそのような`push`実行を26回実行した。全ジョブを合算すると、その日の`merge_group`実行は実行時間7,838分に対してランナー待ちに15,060分を費やし、`push`実行は2,902分に対して3,503分を費やした。その日4つのエントリーが`checks_timed_out`でキューから外れた。`CI required`に合格した`master`への`merge_group`実行は、`pull_request`実行と同様にそのツリーをattestするようになった。`master`への`push`実行はその結果を再利用してスイートをスキップするが、それは署名者が`merge_group`実行であり、かつその証明書がプッシュされたコミット自身を`ci.yml`が実行されたコミットとして名指ししている場合に限られる。独自の`gh-readonly-queue` ref上で`merge_group`実行を開始できるのはGitHubのマージキューだけである。各リーダーはトリガーでフィルタリングする: キューは`pull_request`署名者のみを受け入れ、プッシュは`merge_group`署名者のみを受け入れる。直接プッシュ、ルックアップ失敗、および約100秒以内にattestationが書き込まれない場合は、従来どおりフルCIを実行する。再利用されたpush実行は`master`のキャッシュ（シャードのタイミングファイル、RuboCopのキャッシュ、ウォームセルフチェックのキャッシュ、各Rubyジョブのbundleキャッシュ、Nixストアキャッシュ）を一切保存しない。キューが静かな時間帯に実行される毎日の`schedule`実行が`master`をフルで検査し、それらを更新する。コストとして、最大1日間、PR実行が古いキャッシュを復元するか、`Gemfile.lock`変更後にはキャッシュなしでコールドな`bundle install`を実行する可能性がある。これにより処理は遅くなるが、結果は変わらない。同じ日に、`master merge queue`ルールセット内のキューの`check_response_timeout`が120分から240分に引き上げられ、ランナー待ちのエントリーがドロップされて再ビルドされることはなくなった。
+
+*2026-12-31改訂（`master`のpushがスイートを再実行するのを止めるためのメンテナーの要請による）。*attestationを書き込むジョブがランナーを待機中または実行中である間は、`push`実行の100秒間は最大45分間実行されなくなった。2026-12-31 10:00 UTCまでの13時間で、そのジョブは14回のpushのうち2回でキュー投入から164秒後および429秒後に開始し、両方ともフルCI（各約240ランナー分）を再実行した。何がattestationとみなされるかは変わらず、ジョブのルックアップに失敗した場合は100秒間が従来どおり残る。コスト: push実行の「Detect code changes」ジョブがランナーを1つ保持し、待機する間`master`のステータスはpendingのままになる。
 
 **2. 明示された境界線より下の決定は前例によって行い、事後に追認する**。*重大*ではない決定（`contribution-flow.md` §「Decisions and the approval queue」の一覧）は、最も近い前例に従ってコーディネーターが行い、そのPRとともに着地する。PRは承認キューのエントリーを運ぶ。すなわち、なぜ決定が必要だったか、選択肢とそのトレードオフ、従った前例、および取り消し方法を記載する。重大な決定は引き続き着地前にメンテナーを待つ。*基準: マージ後に取り消すコストが高いかユーザーに見える場合にのみ事前に待ち、それ以外はリリースが出荷するまで可逆である。*
 

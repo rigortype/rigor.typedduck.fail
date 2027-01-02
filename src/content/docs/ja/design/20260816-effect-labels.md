@@ -3,8 +3,9 @@ title: "エフェクトラベル — Rigorのためのオプトインのエフ�
 description: "rigortype/rigor docs/design/20260816-effect-labels.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/design/20260816-effect-labels.md"
 sourcePath: "docs/design/20260816-effect-labels.md"
-sourceSha: "d17182ec7037884b68f19bb0928288cd22c6f619052dd828f8263294c3cda0ac"
-sourceCommit: "2d0ffe6f38d01cfd850527c57987b27487b414d4"
+sourceSha: "a82332842380653189ec0c4f5f979ed2a0a39bf4a8c5a84c5eae79cc4e6f9ab7"
+sourceCommit: "3408f561468c4335d2af36ee5e571b86d2f6310e"
+sourceDate: "2027-01-02T17:32:58+09:00"
 translationStatus: "translated"
 sidebar:
   order: 20265816
@@ -42,7 +43,7 @@ rigortype組織は両方のアナライザーを運用しているので、共�
 
 | 既存の用語 | 場所 | 今日の意味 |
 | --- | --- | --- |
-| **エフェクトモデル** | [implementation-expectations.md](../../internal-spec/implementation-expectations/) §エンジンサーフェス;ハンドブック[appendix-type-theory §エフェクトシステム](../../handbook/appendix-type-theory/) | エンジン内部の変更 / 非局所脱出 / クロージャエスケープ / 無効化のファクト、「作者によるシグネチャの一部ではない」 |
+| **エフェクトモデル** | [inference-engine.md](../../internal-spec/inference-engine/);ハンドブック[appendix-type-theory §エフェクトシステム](../../handbook/appendix-type-theory/) | エンジン内部の変更 / 非局所脱出 / クロージャエスケープ / 無効化のファクト、「作者によるシグネチャの一部ではない」 |
 | **フローエフェクト**、**フローエフェクトバンドル** | [rbs-extended.md §フローエフェクト](../../type-specification/rbs-extended/)、`Rigor::FlowContribution` | ナローイングのファクト（predicate / assert）と変更 / 無効化 / 例外のスロット |
 | **エンベロープ** | `CONTEXT.md`（`Dynamic[T]`「エンベロープ`T`内と信じられる」）、ADR-100「FPエンベロープ」、依存関係ソースの「実装エンベロープ」 | すでに無関係な3つの意味 |
 

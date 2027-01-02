@@ -3,9 +3,9 @@ title: "型作成の契約"
 description: "rigortype/rigor docs/agents/type-authoring.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/agents/type-authoring.md"
 sourcePath: "docs/agents/type-authoring.md"
-sourceSha: "3007d7167b6a95fba23b442df29b38478120c60174f430967327b4920fead49b"
-sourceCommit: "0956dfc9b5afc57c839a1dbdbc6346b4f5fe16ed"
-sourceDate: "2026-12-23T02:04:38+09:00"
+sourceSha: "6c9231176a7eeedcc47e296fbe9ee2b6495a09f5c8b2943129315df959490ed5"
+sourceCommit: "3408f561468c4335d2af36ee5e571b86d2f6310e"
+sourceDate: "2027-01-02T09:48:33Z"
 translationStatus: "translated"
 sidebar:
   order: 9050
@@ -48,7 +48,7 @@ Rigorが生成または検査していない型を書き留めてはなりませ
 **各オーバーロードのパラメータリストはその`def`に適合しなければなりません**（#3335）。宣言は、sig-genが候補にするか否かにかかわらず、任意のファイルでsig-genの走査がそのクラス・メソッド・種別に対して記録したすべての`def`と比較されます。それらのいずれかが、そのオーバーロードが許容するすべての呼び出しを受け入れる場合に適合します。位置引数の個数はdefの範囲内に収まらなければなりません（`*rest`は上限を取り払います）。defが`**rest`を持たない限り、オーバーロードが名指しするすべてのキーワードはdefが受け取るものでなければなりません。キーワードパラメータも`**nil`も持たないdefはキーワードを位置Hashとして受け取るため、そこでは空きのあるオプショナルまたはrestスロットが残っていれば適合します。defが必須とするすべてのキーワードはオーバーロードでも必須でなければならず、オーバーロードの`**rest`はdefにもそれを必要とします。宣言されたブロックは、ブロックを受け取るか、`yield`するか、`block_given?`や`iterator?`を呼ぶか、または`super`を呼ぶdefを必要とします。オーバーロードはオプショナルな位置引数、オプショナルなキーワード、またはブロックを省略でき、オプショナルを必須にすることができます。`...`はその前の位置引数以降であれば何でも受け入れ、`(?)`は免除されます。記録された`def`がない宣言は、比較されるのではなく理由別に免除としてカウントされます: `attr_*`、`alias`、`define_method`、`Data`/`Struct`メンバー、継承されたメソッドまたは実行時に定義されたメソッド。このカウントはすべてのメソッド行が比較されたかそれらのバケットの1つに入れられたことのみを証明し、バケットに入れられた行に`def`がなかったことを証明するものではありません。パラメータの型は引き続き著者の責任です。
 
 レポートは次のコマンドで出力します:
-`nix develop --command bundle exec ruby -Ilib -Ispec/support -e 'require "sig_provenance_auditor"; SigProvenanceAuditor.report'`。
+`bin/dev bundle exec ruby -Ilib -Ispec/support -e 'require "sig_provenance_auditor"; SigProvenanceAuditor.report'`。
 
 ### 宣言された`void`を尊重する
 
@@ -73,4 +73,4 @@ Rubyのすべてのメソッドは最後の式を返すため、本体はほぼ�
 - **コードがパスするようにするコミットの中でダウングレードを削除する**。albaのSteepfileは6つの診断を`:information`にリストしていました。`03b37e7`は`BlockTypeMismatch`を削除し、それが露出させた箇所を修正しました;他の2つのコミットは、修正すべき箇所が残っていなかったため、`UnexpectedSuper`と`UnexpectedKeywordArgument`を完全に削除しました。1コミットにつき1診断で、残り3つとなりました。変更を着地させるためにダウングレードを追加してはならず、隠されていた箇所を修正せずにダウングレードを外してはなりません。
 - **呼び出しサイトの前にシグネチャを修正する**。`03b37e7`はブロックに`[self: …]`型を与え、各proc契約を1回命名しました（単なる`Proc?`の代わりに`metadata_proc`、`instance_proc?`、`converter`、および`check`）。`# steep:ignore`を維持したのは3つのソース行のみで、それぞれシグネチャが表現できない1つの式に対するものであり、型アサーションは値を導入する行に移動しました。
 - **チェッカーに合わせるためにシグネチャを広げてはならない**。alba#576では、無名クラスが`nil`を返すにもかかわらず`_ClassContext#name`は`-> String`のままとされました: その変更はシグネチャ限定のものであり、`String?`にするとSteepが`nesting`を拒絶してしまうためです（`nesting`は2回目の`name`呼び出しを絞り込みません。`n = name`とすれば絞り込まれます）。メンテナーの回答は、型を正直に保ち、コードを変更することでした。シグネチャ限定のスコープは、作業を止めてそう指摘する理由であって、より広い型を記述する理由ではありません。
-- **`%a{implicitly-returns-nil}`を伴うコアの`-> String`は、すべてのチェッカーからnilを隠してしまう**。albaで発生する例外のnilは別の場所にあります: `resource_name`は`self.class.name.end_with?`を呼び出し、`self.class`は`Class`と宣言されており、そのコアの`name`は`-> String`に加えてそのアノテーションを持つため、`Alba.serialize(obj) { root_key!; … }`は`NoMethodError`を発生させ、SteepもRigorもそれを報告しません。`RbsDispatch`は意図的にアノテーションを読み飛ばします（[inference-engine.md](../../internal-spec/inference-engine/) § "Optimistic Nil-Free Lookup & `OptimisticOrigin`"）。そのような呼び出しはコード内でガードし、値を生成する呼び出しサイトをチェックしてください;型に依存してはなりません。
+- **`%a{implicitly-returns-nil}`を伴うコアの`-> String`は、すべてのチェッカーからnilを隠してしまう**。albaで発生する例外のnilは別の場所にあります: `resource_name`は`self.class.name.end_with?`を呼び出し、`self.class`は`Class`と宣言されており、そのコアの`name`は`-> String`に加えてそのアノテーションを持つため、`Alba.serialize(obj) { root_key!; … }`は`NoMethodError`を発生させ、SteepもRigorもそれを報告しません。`RbsDispatch`は意図的にアノテーションを読み飛ばします（[inference-engine.md](../../internal-spec/inference-engine/) § "`OptimisticOrigin`, `CertaintyGate`, and Doubt Marks"）。そのような呼び出しはコード内でガードし、値を生成する呼び出しサイトをチェックしてください;型に依存してはなりません。

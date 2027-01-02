@@ -3,9 +3,9 @@ title: "Rigorのインストール — AIエージェント向け手順"
 description: "rigortype/rigor docs/install.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/install.md"
 sourcePath: "docs/install.md"
-sourceSha: "59f87a31f8be3b0a1b192016a619cbaa38ded937092d157b5f201e4aabc06e55"
-sourceCommit: "b1e99ca95ebfd90e6e7e2def32cb678fe8b8b652"
-sourceDate: "2026-12-26T00:54:18+09:00"
+sourceSha: "1f0f24eb6081ac7c83e4536610478c786543ed483c0a3561a878a71caf04df0d"
+sourceCommit: "3408f561468c4335d2af36ee5e571b86d2f6310e"
+sourceDate: "2027-01-02T02:34:12+09:00"
 translationStatus: "translated"
 sidebar:
   order: 9050
@@ -130,6 +130,8 @@ mise use ruby@4.0
 mise use --pin gem:rigortype@<LATEST>
 ```
 
+プロジェクトにインラインRBSコメント（`# @rbs`、`#:`、`# @extrbs`）がある場合は、`mise exec ruby@4.0 -- gem install rbs`も実行してください: それらには`rbs` 4.1以降が必要であり、RigorをインストールしてもRubyに同梱されている古い`rbs`は置き換わりません。
+
 `mise use`はツールをインストールし、一ステップでバージョンを`mise.toml`に書き込みます。バージョンを共有するために`mise.toml`をコミットしてください。上記のようにバージョンを明示的に指定してください。明示的なバージョン指定であれば、隔離によって`mise latest`から隠されている場合でもインストールされます。
 
 `--pin`は正確なRigorバージョン（`"gem:rigortype" = "X.Y.Z"`）を記録します。これがないとmiseは`"gem:rigortype" = "latest"`と書き込み、各マシンが最初にインストールするときにそのとき最新のものへ再解決します——つまりコミットされた`latest`はチームに1つの共有バージョンを与えません。トレードオフとして、pinはひとりでに動かず、`mise outdated`はpinされたツールを遅れているとは報告できません。アップグレードは新しいバージョンを指定して`mise use --pin gem:rigortype@<version>`を再実行します。`mise upgrade --bump gem:rigortype`は素の`mise use`と同じ隔離を経由します。
@@ -174,6 +176,8 @@ asdfにはgemバックエンドがないため、プロジェクトの傍らにR
 gem install rigortype -v <LATEST>
 rigor --version
 ```
+
+プロジェクトにインラインRBSコメント（`# @rbs`、`#:`、`# @extrbs`）がある場合は、`gem install rbs`も実行してください: それらには`rbs` 4.1以降が必要であり、Rubyに同梱されている古い`rbs`はRigorをインストールしても置き換わりません。
 
 ---
 

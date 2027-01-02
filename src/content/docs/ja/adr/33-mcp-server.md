@@ -3,9 +3,9 @@ title: "ADR-33 — MCPサーバーのパッケージング"
 description: "rigortype/rigor docs/adr/33-mcp-server.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/adr/33-mcp-server.md"
 sourcePath: "docs/adr/33-mcp-server.md"
-sourceSha: "7d2c10c78c27953f2b574f94ccd69eaa4a52b7604582f4f00e09de555cbef281"
-sourceCommit: "b1e99ca95ebfd90e6e7e2def32cb678fe8b8b652"
-sourceDate: "2026-12-24T15:54:21+09:00"
+sourceSha: "a1a96aedcbda70d893719a08ed71f63b04ad9b3bb580968cbb93436a49b08ab3"
+sourceCommit: "3408f561468c4335d2af36ee5e571b86d2f6310e"
+sourceDate: "2027-01-02T17:49:25+09:00"
 translationStatus: "translated"
 sidebar:
   order: 4033
@@ -83,7 +83,7 @@ ADR-0のゼロランタイム依存スタンスが拘束力を持つ。MCP stdio
 
 `rigor mcp`は両方の時代を提供し、**リクエストごとにそのリクエストのみから**1つを選択する:
 
-- `server/discover`、または`_meta`がプロトコルバージョンを名指ししている`initialize`以外の任意のリクエストは2026-07-28ルールを取り、その結果はリビジョンがすべての結果に要求する`resultType`とサーバー情報を運ぶ: バージョン検査、エラーコード、結果エンベロープ、およびキャッシュヒントは[`mcp.md` § Protocol eras](../../internal-spec/mcp/#protocol-eras)にある。
+- `server/discover`、または`_meta`がプロトコルバージョンを名指ししている`initialize`以外の任意のリクエストは2026-07-28ルールを取り、その結果はリビジョンがすべての結果に要求する`resultType`とサーバー情報を運ぶ: バージョン検査、エラーコード、結果エンベロープ、およびキャッシュヒントは[`mcp.md` § Protocol eras](../../internal-spec/mcp/#protocol-eras-per-request)にある。
 - それ以外のすべて（`initialize`を含む）はレガシープロトコルであり、以前とバイト単位で同一である。
 
 根拠:
@@ -176,4 +176,4 @@ Claude Codeの制限はクライアントのものであり変更され得る。
 
 ## 改訂2026-12-24 — ナビゲーションツールは1つのプロジェクトワールドを保持する
 
-WD4のステートレスなディスパッチ（`tools/call`ごとに1つのワールド）は、`rigor_definition`、`rigor_references`、および`rigor_symbols`にはもはや当てはまらない。これらは[ADR-142](../142-agent-navigation-commands/) WD6の決定どおり、呼び出しごとにディスクの状態へ最新化される1つの保持ワールドを共有する（[#4183](https://github.com/rigortype/rigor/issues/4183)）。各コマンドは引き続き同じargv上でインプロセス実行され、他のすべてのツールはWD4のままである。何が保持されるか、そのキー、および各呼び出しが何を比較するかは[`mcp.md` §「The held world」](../../internal-spec/mcp/#the-held-world)にある。
+WD4のステートレスなディスパッチ（`tools/call`ごとに1つのワールド）は、`rigor_definition`、`rigor_references`、および`rigor_symbols`にはもはや当てはまらない。これらは[ADR-142](../142-agent-navigation-commands/) WD6の決定どおり、呼び出しごとにディスクの状態へ最新化される1つの保持ワールドを共有する（[#4183](https://github.com/rigortype/rigor/issues/4183)）。各コマンドは引き続き同じargv上でインプロセス実行され、他のすべてのツールはWD4のままである。何が保持されるか、そのキー、および各呼び出しが何を比較するかは[`mcp.md` §「The held world」](../../internal-spec/mcp/#navigation-tools-and-held-world)にある。

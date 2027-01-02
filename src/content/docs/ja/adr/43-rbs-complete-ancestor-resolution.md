@@ -3,9 +3,9 @@ title: "ADR-43 — RBS完全な祖先解決（許可リストによる継承メ�
 description: "rigortype/rigor docs/adr/43-rbs-complete-ancestor-resolution.mdの翻訳です。"
 editUrl: "https://github.com/rigortype/rigor/edit/master/docs/adr/43-rbs-complete-ancestor-resolution.md"
 sourcePath: "docs/adr/43-rbs-complete-ancestor-resolution.md"
-sourceSha: "6ac306cbce558b573b4c27095396769837fa989f17e909ab2cf67627c91bd56e"
-sourceCommit: "386dbefb78394afe8be1bc8af033dce7b64106ba"
-sourceDate: "2026-11-15T09:50:10+09:00"
+sourceSha: "e419ca156cf04903731286cbcb706c1909ec6dd149d4f6924a487bad0b160949"
+sourceCommit: "3408f561468c4335d2af36ee5e571b86d2f6310e"
+sourceDate: "2026-12-31T20:27:48+09:00"
 translationStatus: "translated"
 sidebar:
   order: 4043
@@ -208,7 +208,7 @@ rigor-graphql、rigor-sorbet）は実行時にメソッドサーフェスが生�
   `make check-plugins`が`rigor check plugins/*/lib examples/*/lib`を実行する（libディレ
   クトリのみ──`demo/`ツリーは意図的にモデル化されていないフレームワークDSLを動かす
   ものであり、クリーンな対象ではない）。これは`make verify`に連結され、CIではコールド
-  セルフチェックのバリアントで「Run plugin-contract check」ステップとしてゲートされる。
+  セルフチェックのバリアントではなく「Acceptance gates（cold analysis）」ジョブの「Plugin-contract check」ステップとしてゲートされる。
   これによりバンドル済みプラグインファイルのすべてに契約が自己強制される──strictな
   Steepターゲットには実現できなかったこと（ノートの§「Option A」）を、SteepのFPの壁
   なしに実現する。グリーンなツリーに到達するには、解決そのものとは無関係な16件の既存
